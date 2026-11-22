@@ -1085,6 +1085,19 @@ body .product-chart[data-mode="bazi"] .bazi-reverse-disclaimer { display: block;
   }
 }
 
+@media (max-width: 360px) {
+  body .product-chart[data-mode="bazi"] .bazi-headband__hero-top {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  body .product-chart[data-mode="bazi"] .bazi-headband__hero-calendar {
+    padding: 8px 0 0;
+    border-left: 0;
+    border-top: 1px dashed #d4d4d8;
+  }
+}
+
 @media (max-width: 720px) {
   body .product-chart[data-mode="bazi"] .bazi-reading-workspace {
     grid-template-columns: minmax(0, 1fr);

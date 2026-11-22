@@ -4,15 +4,22 @@
  * at the far right edge of the page.
  */
 @media (min-width: 721px) {
-  html:has(.product-chart),
-  body:has(.product-chart) {
+  html:has(.page-shell.product-chart) {
     height: auto !important;
     min-height: 100% !important;
     overflow-x: hidden !important;
     overflow-y: auto !important;
   }
 
+  body:has(.page-shell.product-chart) {
+    height: auto !important;
+    min-height: 100% !important;
+    overflow: visible !important;
+  }
+
   html body .page-shell.product-chart {
+    --paipan-agent-header-space: 120px;
+    --paipan-agent-height: max(340px, calc(100dvh - var(--paipan-agent-header-space)));
     height: auto !important;
     min-height: 100dvh !important;
     max-height: none !important;
@@ -48,15 +55,24 @@
     overflow: visible !important;
   }
 
+  /* Let the document flow include the full chart before placing the footer. */
+  html body .page-shell.product-chart:is([data-mode="bazi"], [data-mode="ziwei"]) > .paipan-workspace > #qimen-chart > .canvas-panel {
+    flex: 1 0 auto !important;
+  }
+
+  html body .page-shell.product-chart:is([data-mode="bazi"], [data-mode="ziwei"]) .canvas-panel__content {
+    min-height: 0 !important;
+  }
+
   html body .page-shell.product-chart > .paipan-workspace > #qimen-agent,
   html body .page-shell.product-chart > .analysis-layout--classic > .classic-agent-rail {
     position: sticky !important;
     top: 8px !important;
     align-self: start !important;
     width: 100% !important;
-    height: calc(100dvh - 16px) !important;
-    min-height: calc(100dvh - 16px) !important;
-    max-height: calc(100dvh - 16px) !important;
+    height: var(--paipan-agent-height) !important;
+    min-height: var(--paipan-agent-height) !important;
+    max-height: var(--paipan-agent-height) !important;
     overflow: hidden !important;
   }
 
@@ -85,5 +101,17 @@
 
   html body .page-shell.product-chart [data-agent-conversation="viewport"]::-webkit-scrollbar {
     display: none !important;
+  }
+}
+
+@media (min-width: 1560px) {
+  html body .page-shell.product-chart {
+    --paipan-agent-header-space: 88px;
+  }
+}
+
+@media (721px <= width <= 1024px) {
+  html body .page-shell.product-chart {
+    --paipan-agent-header-space: 160px;
   }
 }

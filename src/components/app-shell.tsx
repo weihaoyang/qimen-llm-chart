@@ -1923,7 +1923,6 @@ export function AppShell({ platformConfig }: AppShellProps) {
           Qimen/Bazi/Ziwei, including single-chart and sequence evidence. */}
       {mode !== "combined" && !chartAnalysisOpen ? agentInspector : null}
 
-      {mode !== "research" ? null : <div className="research-sidebar-note">研究工具与 Agent 已在同一工作区显示；选择工具后，Agent 会收到对应的结构化文本和 JSON。</div>}
     </aside>
   );
 

@@ -26,10 +26,12 @@ export function CombinedMap({ qimen, bazi, ziwei, agent, onQuestion }: Props) {
   ];
   const send = (intent: string) => onQuestion(`${question.trim() || `我想分析${topics[topic].name}方面的决策`}。${intent}。请分别引用奇门、八字与紫微的盘面事实，区分一致、分歧和资料不足；不要虚构成功率或把术数解读当作确定事实。当前查阅的八字大运：${selectedPeriod?.ganZhi ?? "未选择"}，${selectedPeriod?.startYear ?? ""}—${selectedPeriod?.endYear ?? ""}；这不代表奇门已重新起局或紫微已切换流年。`);
   return <main className={styles.workspace} aria-label="三盘推演地图">
-    <header className={styles.heading}><div><span>THREE PERSPECTIVES / ONE QUESTION</span><h2>三盘推演地图<span>↗</span></h2></div><p>长期结构 / 当下情境 / 人生领域</p></header>
-    <p className={styles.note}>用法：① 选一个议题 → ② 点节点看原始依据 → ③ 把议题带入 Agent 做联合解读。三盘的口径与时间尺度不同：只对同一议题、同一层级的字段下结论，不强行对齐；连线只表示资料关联。</p>
-    <form className={styles.question} onSubmit={e => { e.preventDefault(); send("请开始联合推演"); }}><input aria-label="联合推演问题" value={question} onChange={e => setQuestion(e.target.value)} placeholder="你正在面对什么选择？例如：今年是否适合换工作" maxLength={220} /><button type="submit">带入 Agent ↗</button></form>
     <div className={styles.columns}><div className={styles.reading}>
+      <div>
+        <header className={styles.heading}><div><span>THREE PERSPECTIVES / ONE QUESTION</span><h2>三盘推演地图<span>↗</span></h2></div><p>长期结构 / 当下情境 / 人生领域</p></header>
+        <p className={styles.note}>用法：① 选一个议题 → ② 点节点看原始依据 → ③ 把议题带入 Agent 做联合解读。三盘的口径与时间尺度不同：只对同一议题、同一层级的字段下结论，不强行对齐；连线只表示资料关联。</p>
+        <form className={styles.question} onSubmit={e => { e.preventDefault(); send("请开始联合推演"); }}><input aria-label="联合推演问题" value={question} onChange={e => setQuestion(e.target.value)} placeholder="你正在面对什么选择？例如：今年是否适合换工作" maxLength={220} /><button type="submit">带入 Agent ↗</button></form>
+      </div>
       <section className={styles.panel}><div className={styles.sectionTitle}><span>01 / 关联地图</span><small>点击节点查看原始依据</small></div>
         <div className={styles.topics}>{topics.map((t,i) => <button key={t.name} aria-pressed={topic===i} onClick={() => setTopic(i)}>{t.name}</button>)}</div>
         <div className={styles.map}>
