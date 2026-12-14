@@ -27,7 +27,7 @@
     "@cometpisces/tarot-kit": "^0.2.0",
     "@douyinfe/semi-ui": "^2.102.0",
     "@radix-ui/react-tooltip": "^1.2.16",
-    "@singseq/platform-sdk": "https://codeload.github.com/weihaoyang/singseq-platform-sdk/tar.gz/8ba59cdc762602a34930101f6443bc6f9c2cdcbd",
+    "@singseq/platform-sdk": "https://codeload.github.com/weihaoyang/singseq-platform-sdk/tar.gz/d2f0564389087d4ea505ecfa275b7941b67f5f5b",
     "@tailwindcss/postcss": "^4.3.2",
     "@types/canvas-confetti": "^1.9.0",
     "3meta": "^2.6.0",
