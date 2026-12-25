@@ -1249,3 +1249,118 @@ html body .page-shell.product-chart .observatory-hero__materials > button {
   z-index: 21 !important;
 }
 
+/* ==========================================================================
+   Round 1 — Information Architecture & Spatial Chrome Distillation
+   3-zone top bar rhythm, unified time capsule, zero duplicate time rows,
+   clean single-line mobile top pills & single-line mobile 6-palace header.
+   ========================================================================== */
+html body .page-shell.product-chart .observatory-hero .chart-toolbar__time-group {
+  gap: 8px !important;
+  padding: 3px 4px 3px 10px !important;
+  border: 1px solid var(--paipan-border) !important;
+  border-radius: 8px !important;
+  background: var(--paipan-ground) !important;
+}
+
+html body .page-shell.product-chart .observatory-hero .chart-toolbar__readout span {
+  font-size: 9.5px !important;
+  font-weight: 550 !important;
+  color: var(--paipan-slate) !important;
+  letter-spacing: 0.04em !important;
+}
+
+html body .page-shell.product-chart .observatory-hero .chart-toolbar__readout time {
+  font-family: var(--paipan-font-mono) !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  font-variant-numeric: tabular-nums !important;
+  color: var(--paipan-ink) !important;
+}
+
+html body .page-shell.product-chart .observatory-hero .platform-account {
+  padding-left: 10px !important;
+  margin-left: 2px !important;
+  border-left: 1px solid var(--paipan-border) !important;
+  gap: 6px !important;
+}
+
+html body .page-shell.product-chart .chart-time-stepper {
+  justify-content: flex-end !important;
+  padding: 4px 0 6px !important;
+  margin: 0 0 4px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+html body .page-shell.product-chart .chart-time-stepper .datetime-stepper {
+  gap: 5px !important;
+}
+
+html body .page-shell.product-chart .chart-time-stepper .datetime-stepper button {
+  min-height: 26px !important;
+  padding: 2px 9px !important;
+  border: 1px solid var(--paipan-border) !important;
+  border-radius: 6px !important;
+  background: var(--paipan-paper) !important;
+  color: var(--paipan-ink) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+
+@media (max-width: 720px) {
+  html body .page-shell.product-chart .mobile-hero__actions .mobile-account-trigger {
+    min-height: 30px !important;
+    padding: 4px 10px !important;
+    border-radius: 6px !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 0 !important;
+  }
+
+  html body .page-shell.product-chart .mobile-hero__actions .mobile-account-trigger span {
+    font-size: 11.5px !important;
+    font-weight: 600 !important;
+    line-height: 1.2 !important;
+  }
+
+  html body .page-shell.product-chart .chart-time-stepper {
+    justify-content: stretch !important;
+    padding: 2px 0 4px !important;
+  }
+
+  html body .page-shell.product-chart .chart-time-stepper .datetime-stepper {
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+  }
+
+  /* Prevent 6宫 乾 外盘 from wrapping into 3 vertical lines on 375px phones */
+  html body .page-shell.product-chart[data-mode="qimen"] .palace-head {
+    flex-wrap: nowrap !important;
+    gap: 3px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="qimen"] .palace-head > :first-child {
+    display: inline-flex !important;
+    align-items: baseline !important;
+    gap: 2px !important;
+    white-space: nowrap !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="qimen"] .palace-badges {
+    flex-wrap: nowrap !important;
+    gap: 2px !important;
+    flex-shrink: 0 !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="qimen"] .palace-badge {
+    padding: 1px 3px !important;
+    font-size: 8.5px !important;
+    white-space: nowrap !important;
+  }
+}
+

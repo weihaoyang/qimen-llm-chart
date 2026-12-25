@@ -403,7 +403,7 @@ describe("AppShell", () => {
     expect(screen.queryByRole("dialog", { name: "出处与原文资料库" })).not.toBeInTheDocument();
   }, 60000);
 
-  it("guides first-time users to 改时间 and 复制盘面资料", async () => {
+  it("keeps first load clean and opens 引导 & 高亮指引 on demand via 使用说明", async () => {
     localStorage.removeItem("qmdj-first-run-guide-dismissed");
     render(<AppShell platformConfig={{
       baseUrl: "https://platform.singseq.com",
@@ -412,39 +412,36 @@ describe("AppShell", () => {
 
     await screen.findByRole("heading", { name: "知几" }, { timeout: 30000 });
 
-    // 首次进入就能看到引导，且直接点名两个"找不到"的入口
-    const guide = screen.getByRole("complementary", { name: "第一次使用引导" });
-    expect(guide).toBeInTheDocument();
-    expect(screen.getByText("第一次用？四步上手")).toBeInTheDocument();
-    // 引导里直接写出「当前盘面是哪一份」
-    expect(guide.textContent ?? "").toMatch(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/);
-    // 当前时间是单独的状态，不混进动作的名称，读屏仍可取到它。
+    // 布局自解释：首屏不主动贴引导横幅，也不自动弹分步指引遮罩
+    expect(screen.queryByRole("complementary", { name: "第一次使用引导" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "分步指引" })).not.toBeInTheDocument();
+
+    // 当前时间是单独的状态，读屏仍可取到它
     const timeButton = screen.getByRole("button", { name: "改时间" });
     expect(timeButton).toHaveAccessibleDescription(/当前盘面时间.*\d{4}-\d{2}-\d{2} \d{2}:\d{2}/);
     expect(screen.getByText("当前盘面时间")).toBeVisible();
-    // 「带我走一遍」= 分步高亮指引：把「在哪点」逐个指出来
-    fireEvent.click(screen.getByRole("button", { name: /带我走一遍/ }));
+
+    // 用户按需点击「使用说明」时才展开引导与高亮指引
+    fireEvent.click(screen.getByRole("button", { name: "使用说明" }));
+    const guide = screen.getByRole("complementary", { name: "第一次使用引导" });
+    expect(guide).toBeInTheDocument();
+    expect(guide.textContent ?? "").toMatch(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/);
+
+    fireEvent.click(screen.getByRole("button", { name: "高亮指引" }));
     const tour = screen.getByRole("dialog", { name: "分步指引" });
     expect(tour).toBeInTheDocument();
-    expect(screen.getByText(`1 / 4`)).toBeInTheDocument();
+    expect(screen.getByText("1 / 4")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "跳过" }));
     expect(screen.queryByRole("dialog", { name: "分步指引" })).not.toBeInTheDocument();
-    // 桌面端要点明「右侧就是 AI 对话区」，并给容易误解的入口加用途提示
-    expect(screen.getByText(/右侧是 AI 对话区/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "出生档案" }).getAttribute("title") ?? "").toContain("导入 / 导出");
-    // AI 面板已收敛：默认模式下不再有重复的「盘面分析」抽屉按钮
-    expect(screen.queryByRole("button", { name: /盘面分析/ })).not.toBeInTheDocument();
-    // 「现在就去改时间」是真按钮：点它应直接打开排盘资料面板
+
+    // 「现在就去改时间」直接打开排盘资料面板
     fireEvent.click(screen.getByRole("button", { name: "现在就去改时间" }));
     expect(screen.getByRole("tab", { name: "单张" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "取消" }));
 
-    // 关闭后持久化隐藏，并用「使用说明」重新打开
-    fireEvent.click(screen.getByRole("button", { name: "知道了，不再显示" }));
+    // 关闭后收起引导
+    fireEvent.click(screen.getByRole("button", { name: "关闭" }));
     expect(screen.queryByRole("complementary", { name: "第一次使用引导" })).not.toBeInTheDocument();
-    expect(localStorage.getItem("qmdj-first-run-guide-dismissed")).toBe("1");
-
-    fireEvent.click(screen.getByRole("button", { name: "使用说明" }));
-    expect(screen.getByRole("complementary", { name: "第一次使用引导" })).toBeInTheDocument();
   }, 60000);
 
   it("在非奇门体系里也能直接前后推移排盘时间", async () => {
@@ -458,28 +455,9 @@ describe("AppShell", () => {
 
     const stepper = await screen.findByRole("group", { name: "快速调整排盘时间" });
     expect(stepper).toBeInTheDocument();
-    // 排盘时间就显示在步进器旁，四个推移按钮（−/+ 时辰、−/+ 1 天）都可用
     expect(screen.getByLabelText("盘面时间快速调整").textContent ?? "").toMatch(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/);
     for (const label of ["− 时辰", "+ 时辰", "− 1天", "+ 1天"]) {
       expect(screen.getByRole("button", { name: label })).toBeEnabled();
     }
-  }, 60000);
-
-  it("首次进入自动走一次分步指引，且只自动一次", async () => {
-    localStorage.removeItem("qmdj-guided-tour-seen");
-    render(<AppShell platformConfig={{
-      baseUrl: "https://platform.singseq.com",
-      productCode: "qimen",
-    }} />);
-
-    await screen.findByRole("heading", { name: "知几" }, { timeout: 30000 });
-    // 首次进入会自动弹出（延迟 1.2s 让页面先稳定），并记下"已走过"
-    expect(await screen.findByRole("dialog", { name: "分步指引" }, { timeout: 5000 })).toBeInTheDocument();
-    expect(localStorage.getItem("qmdj-guided-tour-seen")).toBe("1");
-    expect(screen.getByText(`1 / ${4}`)).toBeInTheDocument();
-
-    // 跳过之后不再出现（也不会在本次会话里重弹）
-    fireEvent.click(screen.getByRole("button", { name: "跳过" }));
-    expect(screen.queryByRole("dialog", { name: "分步指引" })).not.toBeInTheDocument();
   }, 60000);
 });

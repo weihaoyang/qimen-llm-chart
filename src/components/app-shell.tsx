@@ -140,7 +140,7 @@ import { ZiweiFlyingPanel } from "./ziwei-flying-panel";
 import { TcmYunqiPanel } from "./tcm-yunqi-panel";
 import { ChartMaterials } from "./chart-materials";
 import { FirstRunGuide, useFirstRunGuide } from "./first-run-guide";
-import { GuidedTour, GUIDED_TOUR_STEPS, useGuidedTourSeen } from "./guided-tour";
+import { GuidedTour, GUIDED_TOUR_STEPS } from "./guided-tour";
 import { ProvenanceLibrary } from "./provenance-library";
 import parameterStyles from "./parameters-drawer.module.css";
 import { buildAstroChart } from "@/lib/astro/chart";
@@ -599,30 +599,14 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
   const [baziPairOpen, setBaziPairOpen] = useState(false);
   const [chartAnalysisOpen, setChartAnalysisOpen] = useState(false);
   const [sourceLibraryOpen, setSourceLibraryOpen] = useState(false);
-  // 第一次使用引导：默认按「未关闭」渲染（SSR 也有），用户点「知道了」后持久化隐藏；
-  // 「使用说明」按钮可在本次会话内重新打开。
+  // 布局自解释：首屏不主动弹出说明横幅或阻断式遮罩，仅在用户点「使用说明」时按需展开。
   const firstRunGuide = useFirstRunGuide();
   const [guideReopened, setGuideReopened] = useState(false);
-  const guideVisible = guideReopened || !firstRunGuide.dismissed;
-  // 分步高亮指引（只在用户点「带我走一遍」时挂载，因此内部序号从 0 开始即可）。
+  const guideVisible = guideReopened;
+  // 分步高亮指引（仅在用户点「高亮指引」时按需挂载）。
   const [tourOpen, setTourOpen] = useState(false);
   const [tourIndex, setTourIndex] = useState(0);
-  // 首次进入自动走一次指引（每个浏览器只自动一次；跳过/Esc 也算走过，之后可在「使用说明」里再打开）。
-  const guidedTourSeen = useGuidedTourSeen();
   const [tourAutoStarted, setTourAutoStarted] = useState(false);
-  const markTourSeen = guidedTourSeen.markSeen;
-  useEffect(() => {
-    if (guidedTourSeen.seen) return undefined;
-    if (typeof window === "undefined") return undefined;
-    if (window.matchMedia?.("(max-width: 720px)")?.matches) return undefined;
-    const timer = window.setTimeout(() => {
-      markTourSeen();
-      setTourAutoStarted(true);
-      setTourOpen(true);
-      setTourIndex(0);
-    }, 1200);
-    return () => window.clearTimeout(timer);
-  }, [guidedTourSeen.seen, markTourSeen]);
 
   // Keep the original profile summary for onboarding. The toolbar below
   // uses the visible chart time instead, including the selected sequence item.
@@ -880,11 +864,6 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       key,
       { ...state, usageAvailable: 0, usageConsumed: 0 },
     ])) as Record<WorkbenchMode, AgentModeState>);
-  };
-
-  const handlePlatformSwitchAccount = async () => {
-    await handlePlatformLogout();
-    await handlePlatformLogin();
   };
 
   const qimenStructuredText = useMemo(() => {
@@ -1856,12 +1835,11 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       {/* 屏幕阅读器用的分区标题：宫格里的宫名是 h3，缺一个 h2 会让标题层级跳级（Lighthouse
           heading-order 实测命中）。sr-only 是绝对定位，不占网格行、不影响盘面布局。 */}
       <h2 className="sr-only">{MODE_META[mode].title}</h2>
-      {/* 排盘时间前后推移：任何体系都用得到（研究页是 K 线，不需要）。 */}
+      {/* 排盘时间前后推移：桌面端顶栏已展示当前盘面时间，此处仅保留紧凑步进键（屏幕阅读器保留完整读数）。 */}
       {mode !== "research" ? (
         <div className="chart-time-stepper" aria-label="盘面时间快速调整">
-          <span>{isMobile ? "快速推移" : "排盘时间"}</span>
-          {/* On mobile the selected time is already in the masthead. */}
-          {!isMobile ? <strong suppressHydrationWarning>{formState.datetime.replace("T", " ")}</strong> : null}
+          <span className="sr-only">{isMobile ? "快速推移" : "排盘时间"}</span>
+          {!isMobile ? <strong className="sr-only" suppressHydrationWarning>{formState.datetime.replace("T", " ")}</strong> : null}
           <DateTimeStepper onShift={shiftChartDateTime} />
         </div>
       ) : null}
@@ -2203,23 +2181,40 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
 
   const platformAccount = (
     <div className="platform-account" aria-label="平台账户与 AI 权益">
-      <button type="button" className="platform-account__button" onClick={openPlatformAccount}>购买 AI 次数</button>
-      <button type="button" className="platform-account__button" onClick={() => { setProductCenterOpen(true); if (platformWorkspace.status === "authenticated") void refreshPlatformAccount().catch(() => undefined); }}>用户中心</button>
       {platformWorkspace.status === "checking" ? (
-        <span className="platform-account__status">正在读取账户…</span>
+        <span className="platform-account__status">读取中…</span>
       ) : platformWorkspace.status === "authenticated" ? (
         <>
-          <span className="platform-account__status">
+          <button
+            type="button"
+            className="platform-account__button"
+            onClick={() => { setProductCenterOpen(true); void refreshPlatformAccount().catch(() => undefined); }}
+            title="用户中心与 AI 额度"
+          >
             {platformWorkspace.profile?.display_name || platformWorkspace.profile?.phone_number || "已登录"}
-            <small>{platformWorkspace.usage ? Number.isFinite(platformWorkspace.usage.available) ? `AI 可用 ${platformWorkspace.usage.available} 次` : "AI 不限次数" : "权益已连接"}</small>
-          </span>
-          <button type="button" className="platform-account__button" onClick={() => void handlePlatformSwitchAccount()}>切换账户</button>
-          <button type="button" className="platform-account__button" onClick={() => void handlePlatformLogout()}>退出登录</button>
+            {platformWorkspace.usage ? (Number.isFinite(platformWorkspace.usage.available) ? ` · 余${platformWorkspace.usage.available}次` : " · 不限次") : ""}
+          </button>
+          <button type="button" className="platform-account__button" onClick={openPlatformAccount}>额度</button>
+          <button type="button" className="platform-account__button" onClick={() => void handlePlatformLogout()}>退出</button>
         </>
       ) : (
         <>
-          <span className="platform-account__status">未登录统一账户</span>
-          <button type="button" className="platform-account__button is-primary" disabled={platformLoginBusy} onClick={() => void handlePlatformLogin()}>{platformLoginBusy ? "正在打开登录…" : "登录平台账户"}</button>
+          <button
+            type="button"
+            className="platform-account__button"
+            onClick={() => { setProductCenterOpen(true); }}
+          >
+            用户中心
+          </button>
+          <button
+            type="button"
+            className="platform-account__button is-primary"
+            disabled={platformLoginBusy}
+            aria-label="登录平台账户"
+            onClick={() => void handlePlatformLogin()}
+          >
+            {platformLoginBusy ? "打开中…" : "登录"}
+          </button>
           {platformLoginError || platformWorkspace.error ? <span className="platform-account__error" role="alert">{platformLoginError || platformWorkspace.error}</span> : null}
         </>
       )}
@@ -2388,12 +2383,16 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
             {/* 两个入口成组靠右：早先它们各自作为 space-between 的一项，中间被撑出近百像素空档。 */}
             <div className="mobile-hero__actions">
               <button type="button" className="mobile-account-trigger" onClick={() => setMobileAccountOpen(true)} aria-haspopup="dialog" aria-expanded={mobileAccountOpen}>
-                <span>{platformWorkspace.status === "checking" ? "读取账户…" : platformWorkspace.status === "authenticated" ? (platformWorkspace.profile?.display_name || platformWorkspace.profile?.phone_number || "已登录") : "未登录"}</span>
-                <small>{platformWorkspace.usage ? Number.isFinite(platformWorkspace.usage.available) ? `AI 可用 ${platformWorkspace.usage.available} 次` : "AI 不限次数" : "账户与权益"}</small>
+                <span>
+                  {platformWorkspace.status === "checking"
+                    ? "账户…"
+                    : platformWorkspace.status === "authenticated"
+                      ? (platformWorkspace.profile?.display_name || platformWorkspace.profile?.phone_number || "已登录")
+                      : "登录 / 账户"}
+                </span>
               </button>
               <button type="button" className="mobile-account-trigger" aria-haspopup="dialog" onClick={() => setSourceLibraryOpen(true)}>
                 <span>资料库</span>
-                <small>出处与原文</small>
               </button>
             </div>
           </div>

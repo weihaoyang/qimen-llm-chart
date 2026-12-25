@@ -86,7 +86,7 @@ export function FirstRunGuide({
         </button>
       </div>
       <div className="first-run-guide__head">
-        <b>第一次用？四步上手</b>
+        <b>快速上手</b>
         <span className="first-run-guide__head-actions">
           <button
             type="button"
@@ -94,15 +94,15 @@ export function FirstRunGuide({
             aria-expanded={expanded}
             onClick={() => setExpanded((value) => !value)}
           >
-            {expanded ? "收起说明" : "展开四步说明"}
+            {expanded ? "收起" : "展开四步"}
           </button>
           {onStartTour ? (
             <button type="button" className="first-run-guide__start" onClick={onStartTour}>
-              带我走一遍（在界面上高亮指出来）
+              高亮指引
             </button>
           ) : null}
           <button type="button" className="first-run-guide__dismiss" onClick={onDismiss}>
-            知道了，不再显示
+            关闭
           </button>
         </span>
       </div>

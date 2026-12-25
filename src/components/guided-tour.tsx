@@ -18,26 +18,26 @@ export const GUIDED_TOUR_STEPS: readonly GuidedTourStep[] = [
   {
     id: "time",
     selector: '[data-tour="time"]',
-    title: "① 先设时间",
-    body: "点这里改出生时间（或问事时间），填好后点「应用并重新排盘」。第一次用请先做这一步——当前盘面用的还是默认资料。",
+    title: "设时间",
+    body: "修改出生或问事时间并立即重排。",
   },
   {
     id: "tabs",
     selector: '[data-tour="tabs"]',
-    title: "② 选体系",
-    body: "点标签切换体系（奇门 / 八字 / 紫微 / 七政四余 / 太乙神数…）。体系多，用两侧的 ‹ › 翻页。",
+    title: "切体系",
+    body: "切换奇门、八字、紫微、星盘等体系，用 ‹ › 翻页。",
   },
   {
     id: "materials",
     selector: '[data-tour="materials"]',
-    title: "③ 取用盘面资料",
-    body: "点这里可复制或下载「结构化文本 · JSON · 文献」，直接贴给 AI、存档或换设备继续。",
+    title: "复制盘面",
+    body: "一键复制或导出结构化文本、JSON 与出处文献。",
   },
   {
     id: "ai",
     selector: '[data-tour="ai"]',
-    title: "④ 问 AI",
-    body: "桌面右侧就是 AI 对话区：直接在下方输入框提问（可拖拽调宽）；手机点底部「AI 盘面分析」。",
+    title: "AI 追问",
+    body: "围绕当前盘面直接提问或切换推演模式。",
   },
 ];
 
