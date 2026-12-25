@@ -7,27 +7,68 @@
   to { transform: rotate(360deg); }
 }
 
-/* Shared workbench tokens. */
+/* Shared workbench tokens — 宣纸墨韵 · 现代东方精密仪器 (see DESIGN.md). */
 
 html:has(.product-chart), body:has(.product-chart), .product-chart {
-  --paipan-ink: #121214;
-  --paipan-paper: #ffffff;
-  --paipan-ground: #f4f1ea;
-  --paipan-accent: #ffbe1a;
-  --paipan-accent-hover: #ffca36;
-  --paipan-yellow: #ffbe1a;
-  --paipan-red: #e63946;
-  --paipan-violet: #475569;
-  /* 次要文字色：#71717a 在浅底（#f4f1ea）上对比度 4.17:1，达不到 AA 的 4.5:1（Lighthouse
-     color-contrast 实测命中排盘时间标签、格局提示、页脚备案链接）。#5c5c66 在浅底 5.9:1、
-     白底 6.6:1，仍属"次要灰"但读得清。 */
-  --paipan-slate: #5c5c66;
-  --paipan-slate-light: #e4e4e7;
-  --paipan-shadow: 3px 3px 0 var(--paipan-ink);
-  --paipan-shadow-sm: 2px 2px 0 var(--paipan-ink);
-  --paipan-shadow-lg: 4px 4px 0 var(--paipan-ink);
-  --paipan-font: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
-  --paipan-font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --paipan-ink: #1d1b18;
+  --paipan-paper: #fdfcf8;
+  --paipan-ground: #f5f2ea;
+  --paipan-surface-muted: #efece3;
+  --paipan-border: rgba(29, 27, 24, 0.12);
+  --paipan-border-strong: rgba(29, 27, 24, 0.24);
+  --paipan-primary: #1d2d44;
+  --paipan-primary-hover: #2a3e5c;
+  --paipan-accent: #e5b84b;
+  --paipan-accent-hover: #d9a738;
+  --paipan-accent-soft: #fbf3dc;
+  --paipan-yellow: #c89428;
+  --paipan-red: #b43b2b;
+  --paipan-jade: #1f6e56;
+  --paipan-violet: #4b5563;
+  /* 次要文字色：#5e5a50 在素宣底（#f5f2ea）上对比度 ~6.0:1，玉版宣底（#fdfcf8）上 ~6.6:1，满足 WCAG AA。 */
+  --paipan-slate: #5e5a50;
+  --paipan-slate-light: #e5e0d4;
+  --paipan-shadow-sm: 0 1px 2px rgba(29, 27, 24, 0.05);
+  --paipan-shadow: 0 3px 10px -3px rgba(29, 27, 24, 0.08), 0 1px 2px rgba(29, 27, 24, 0.04);
+  --paipan-shadow-lg: 0 12px 30px -12px rgba(29, 27, 24, 0.14), 0 2px 6px -2px rgba(29, 27, 24, 0.05);
+  --paipan-radius-sm: 4px;
+  --paipan-radius: 6px;
+  --paipan-radius-lg: 8px;
+  --paipan-font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+  --paipan-font: "PingFang SC", "Hiragino Sans GB", "HarmonyOS Sans SC", "Noto Sans SC", "Microsoft YaHei", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --paipan-font-mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, ui-monospace, monospace;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Theme native browser surfaces (selection, caret, scrollbars, focus). */
+.product-chart ::selection {
+  background: rgba(200, 148, 40, 0.22);
+  color: var(--paipan-ink);
+}
+
+.product-chart * {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(29, 27, 24, 0.2) transparent;
+}
+
+.product-chart *::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.product-chart *::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.product-chart *::-webkit-scrollbar-thumb {
+  background: rgba(29, 27, 24, 0.18);
+  border-radius: 999px;
+}
+
+.product-chart *::-webkit-scrollbar-thumb:hover {
+  background: rgba(29, 27, 24, 0.32);
 }
 
 /* 视觉隐藏、保留给屏幕阅读器。用绝对定位（不是 display:none），因此不占网格行 —— 用来给

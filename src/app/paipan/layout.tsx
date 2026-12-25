@@ -17,6 +17,7 @@ import "./qimen-workbench.css";
 import "./divination.css";
 import "./mobile.css";
 import "./agent-scroll.css";
+import "./editorial-craft.css";
 
 export default function PaipanLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return children;

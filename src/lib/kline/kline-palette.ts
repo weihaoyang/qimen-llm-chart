@@ -14,23 +14,23 @@
  */
 export const KLINE_PALETTE = {
   /** `--paipan-ink` — candle outlines, wicks, axis text. */
-  ink: "#121214",
+  ink: "#1d1b18",
   /** `--paipan-paper` — chart surface. */
-  paper: "#ffffff",
+  paper: "#fdfcf8",
   /** `--paipan-ground` — plot background behind the candles. */
-  ground: "#f4f1ea",
-  /** `--paipan-red` — rising candles (up = 朱红, the workbench's auspicious colour). */
-  rise: "#e63946",
+  ground: "#f5f2ea",
+  /** `--paipan-red` — rising candles (up = 朱砂印泥, the workbench's auspicious colour). */
+  rise: "#b43b2b",
   /** `.kline-panel__candle.is-down` fill — falling candles. */
   fall: "#196b58",
   /** `--paipan-yellow` — the "today" marker and the peak annotation. */
-  accent: "#ffbe1a",
+  accent: "#c89428",
   /** `--paipan-violet` — secondary labels. */
-  violet: "#475569",
+  violet: "#4b5563",
   /** `--paipan-slate` — tertiary text. */
-  slate: "#5c5c66",
+  slate: "#5e5a50",
   /** `--paipan-slate-light` — brush track, grid. */
-  slateLight: "#e4e4e7",
+  slateLight: "#e5e0d4",
   /** `.kline-panel__grid` stroke — dashed grid lines. */
   grid: "#d9d0c2",
   /** Body copy under the chart (`#655d53` in `paipan.css`). */

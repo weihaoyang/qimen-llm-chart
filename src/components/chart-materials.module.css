@@ -4,14 +4,15 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 12px;
-  border: 2px solid #191919;
-  background: #fffdf7;
-  color: #191919;
-  font-weight: 750;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #5e5a50;
+  font-weight: 550;
   cursor: pointer;
   pointer-events: auto;
-  box-shadow: 2px 2px 0 #191919;
+  box-shadow: none;
   white-space: nowrap;
 }
 
@@ -21,7 +22,8 @@
   z-index: 1000;
   display: flex;
   justify-content: flex-end;
-  background: #19191970;
+  background: rgba(29, 27, 24, 0.36);
+  backdrop-filter: blur(2px);
 }
 
 .backdrop { position: absolute; inset: 0; background: transparent; cursor: default; }
@@ -40,18 +42,19 @@
   max-width: 100vw;
   box-sizing: border-box;
   border: 0;
-  border-left: 3px solid #191919;
+  border-left: 1px solid rgba(29, 27, 24, 0.16);
+  box-shadow: -12px 0 36px -14px rgba(29, 27, 24, 0.2);
   padding: 0;
-  color: #191919;
-  background: #fffdf7;
+  color: #1d1b18;
+  background: #fdfcf8;
 }
 
 .drawer header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 20px;
-  border-bottom: 2px solid #191919;
+  padding: 18px 20px;
+  border-bottom: 1px solid rgba(29, 27, 24, 0.1);
 }
 
 .drawer h2 {
