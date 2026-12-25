@@ -1,17 +1,14 @@
+/* Parameters Drawer — 宣纸墨韵 · 现代东方精密仪器 (see DESIGN.md) */
+
 .overlay {
   position: fixed;
   inset: 0;
-  z-index: 90;
+  z-index: 1000;
   display: flex;
   justify-content: flex-end;
-  background: rgba(20,20,18,.72);
+  background: rgba(29, 27, 24, 0.36);
   backdrop-filter: blur(3px);
 }
-
-/* Click-to-dismiss is a real control, so it is a real <button> rather than a
-  clickable <div>: the panel is a sibling, because a button may not contain the
-  dialog it dismisses. Kept out of the tab order (-1) because Escape and the
-  header close button already cover the keyboard path. */
 
 .backdrop {
   position: absolute;
@@ -30,88 +27,98 @@
 .panel {
   position: relative;
   z-index: 1;
-  width: min(700px,100vw);
+  width: min(640px, 100vw);
   height: 100dvh;
   display: flex;
   flex-direction: column;
   overflow: hidden;
   box-sizing: border-box;
-  color: #171714;
-  background: #f5f0e6;
-  border-left: 4px solid #171714;
-  box-shadow: -12px 0 #e7c52f;
+  color: #1d1b18;
+  background: #fdfcf8;
+  border-left: 1px solid rgba(29, 27, 24, 0.14);
+  box-shadow: -16px 0 40px -16px rgba(29, 27, 24, 0.22);
 }
 
 .head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 18px;
-  padding: 28px 30px 24px;
-  background: #f3c623;
-  border-bottom: 4px solid #171714;
+  gap: 16px;
+  padding: 18px 24px;
+  background: #f5f2ea;
+  border-bottom: 1px solid rgba(29, 27, 24, 0.1);
 }
 
+/* Remove decorative all-caps eyebrow kicker above heading (craft-floor rule). */
 .head small {
-  display: block;
-  font: 900 11px/1.2 ui-monospace,monospace;
-  letter-spacing: .2em;
+  display: none;
 }
 
 .head h2 {
-  margin: 8px 0 0;
-  font: 950 38px/.95 Arial Black,Impact,sans-serif;
+  margin: 0;
+  font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  color: #1d1b18;
 }
 
-.head button,.foot button {
+.head button,
+.foot button {
   cursor: pointer;
-  min-height: 44px;
-  padding: 10px 16px;
-  color: #171714;
-  background: #f5f0e6;
-  border: 3px solid #171714;
-  border-radius: 0;
-  box-shadow: 4px 4px #171714;
-  font: 900 12px/1 ui-monospace,monospace;
+  min-height: 36px;
+  padding: 6px 14px;
+  color: #1d1b18;
+  background: #fdfcf8;
+  border: 1px solid rgba(29, 27, 24, 0.18);
+  border-radius: 6px;
+  box-shadow: 0 1px 2px rgba(29, 27, 24, 0.04);
+  font: 600 12.5px/1.2 "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
 }
 
-.head button:hover,.foot button:hover {
-  transform: translate(2px,2px);
-  box-shadow: 2px 2px #171714;
+.head button:hover,
+.foot button:hover {
+  background: #efece3;
+  border-color: rgba(29, 27, 24, 0.34);
 }
 
 .body {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 24px 30px 34px;
-  scrollbar-color: #171714 #e8e1d5;
+  padding: 20px 24px 28px;
 }
 
 .body h3 {
-  margin: 0 0 8px;
-  font: 900 18px/1.1 Arial Black,Impact,sans-serif;
+  margin: 0 0 6px;
+  font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: #1d1b18;
 }
 
 .body p {
-  max-width: 56ch;
-  margin: 0 0 18px;
-  color: #5a554c;
-  font-size: 13px;
+  max-width: 58ch;
+  margin: 0 0 14px;
+  color: #5e5a50;
+  font-size: 12.5px;
   line-height: 1.6;
 }
 
 .body p:first-of-type {
-  padding-bottom: 18px;
-  border-bottom: 2px solid #171714;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(29, 27, 24, 0.1);
 }
 
 .body p:nth-of-type(2) {
-  padding: 12px 14px;
-  color: #171714;
-  background: #e7c52f;
-  border-left: 5px solid #171714;
-  font-weight: 700;
+  padding: 10px 12px;
+  color: #5c3b09;
+  background: #fbf3dc;
+  border: 1px solid rgba(200, 148, 40, 0.28);
+  border-radius: 6px;
+  font-weight: 550;
 }
 
 .body :global(.command-bar) {
@@ -124,7 +131,7 @@
 
 .body :global(.command-bar__group--inputs) {
   display: grid !important;
-  grid-template-columns: repeat(2,minmax(0,1fr)) !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   gap: 14px !important;
 }
 
@@ -132,33 +139,49 @@
   display: flex !important;
   flex-direction: column !important;
   min-width: 0 !important;
-  gap: 7px !important;
-  color: #171714 !important;
+  gap: 6px !important;
+  color: #1d1b18 !important;
 }
 
 .body :global(.control-field-wide) {
-  grid-column: 1/-1 !important;
+  grid-column: 1 / -1 !important;
 }
 
-.body :global(.control-field>span),.body :global(.control-field--true-solar>label),.body :global(.checkbox-field span) {
-  font: 900 11px/1.1 ui-monospace,monospace !important;
-  letter-spacing: .04em;
-  text-transform: uppercase;
+.body :global(.control-field > span),
+.body :global(.control-field--true-solar > label),
+.body :global(.checkbox-field span) {
+  font: 600 12px/1.2 "PingFang SC", "Noto Sans SC", system-ui, sans-serif !important;
+  color: #5e5a50 !important;
 }
 
-.body input,.body select,.body :global(.control-select),.body :global(.control-field__input-wrap) {
+.body input,
+.body select,
+.body :global(.control-select),
+.body :global(.control-field__input-wrap) {
   box-sizing: border-box;
   width: 100%;
-  min-height: 46px !important;
-  color: #171714 !important;
-  background: #fffdf8 !important;
-  border: 3px solid #171714 !important;
-  border-radius: 0 !important;
+  min-height: 40px !important;
+  color: #1d1b18 !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(29, 27, 24, 0.18) !important;
+  border-radius: 6px !important;
+  box-shadow: 0 1px 2px rgba(29, 27, 24, 0.03) !important;
+  transition: border-color 130ms ease, box-shadow 130ms ease;
 }
 
-.body input,.body select {
-  padding: 10px 12px !important;
-  font-weight: 700;
+.body input:focus,
+.body select:focus,
+.body :global(.control-field__input-wrap:focus-within) {
+  border-color: #1d2d44 !important;
+  box-shadow: 0 0 0 2px rgba(29, 45, 68, 0.14) !important;
+  outline: none !important;
+}
+
+.body input,
+.body select {
+  padding: 8px 11px !important;
+  font-size: 13.5px !important;
+  font-weight: 550 !important;
 }
 
 .body :global(.control-field__input-wrap) {
@@ -169,14 +192,16 @@
 
 .body :global(.control-field__input-wrap) svg {
   flex: 0 0 auto;
-  width: 18px;
+  width: 16px;
+  color: #5e5a50;
   margin-right: 7px;
 }
 
 .body :global(.control-field__input-wrap) input {
-  min-height: 40px !important;
+  min-height: 36px !important;
   padding-left: 0 !important;
   border: 0 !important;
+  box-shadow: none !important;
 }
 
 .body :global(.sidebar-quick-controls__actions) {
@@ -184,25 +209,24 @@
 }
 
 .body :global(.sidebar-quick-controls) {
-  margin: 0 0 20px;
-  padding: 16px;
-  background: #df392b;
-  border: 3px solid #171714;
-  box-shadow: 5px 5px #171714;
+  margin: 0 0 16px;
+  padding: 12px 14px;
+  background: #f5f2ea !important;
+  border: 1px solid rgba(29, 27, 24, 0.12) !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
 }
 
-/* Sequence inputs live outside the main field grid. Keep each label and
-   control in its own track so the label can never overlap the preceding row. */
 .body :global(.command-bar__section--sequence) {
   display: block !important;
-  margin-top: 18px !important;
+  margin-top: 16px !important;
   padding-top: 2px !important;
 }
 
 .body :global(.sequence-controls) {
   display: grid !important;
   grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 14px !important;
+  gap: 12px !important;
   align-items: start !important;
 }
 
@@ -210,27 +234,27 @@
   display: flex !important;
   flex-direction: column !important;
   min-width: 0 !important;
-  gap: 7px !important;
+  gap: 6px !important;
 }
 
 .body :global(.sequence-controls .control-field > span) {
   display: block !important;
   min-height: 14px !important;
-  color: #171714 !important;
-  font: 900 11px/1.2 ui-monospace, monospace !important;
+  color: #5e5a50 !important;
+  font: 600 11.5px/1.2 "PingFang SC", system-ui, sans-serif !important;
   white-space: nowrap;
 }
 
 .body :global(.sequence-controls .control-field__input-wrap) {
   display: flex !important;
   align-items: center !important;
-  min-height: 46px !important;
+  min-height: 40px !important;
 }
 
 .body :global(.sequence-controls .control-field__input-wrap input),
 .body :global(.sequence-controls .control-input),
 .body :global(.sequence-controls .control-select) {
-  min-height: 46px !important;
+  min-height: 40px !important;
   box-sizing: border-box !important;
 }
 
@@ -241,7 +265,7 @@
 @media (max-width: 720px) {
   .body :global(.sequence-controls) {
     grid-template-columns: 1fr !important;
-    gap: 12px !important;
+    gap: 10px !important;
   }
 
   .body :global(.sequence-controls .command-button) {
@@ -250,101 +274,133 @@
 }
 
 .body :global(.sidebar-quick-controls__heading) {
-  color: #fffdf8;
+  color: #1d1b18 !important;
+}
+
+.body :global(.sidebar-quick-controls__heading > div:first-child) {
+  color: #1d1b18 !important;
+}
+
+.body :global(.sidebar-quick-controls__heading span) {
+  font-size: 13.5px !important;
+  font-weight: 650 !important;
+  color: #1d1b18 !important;
+}
+
+.body :global(.sidebar-quick-controls__heading small) {
+  font-size: 11.5px !important;
+  color: #5e5a50 !important;
 }
 
 .body :global(.quick-chart-toggle) {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 6px;
+  padding: 3px;
+  border-radius: 7px;
+  background: #e9e4d8;
 }
 
 .body :global(.quick-chart-toggle button) {
-  min-height: 42px;
-  border: 3px solid #171714;
-  border-radius: 0;
-  background: #fffdf8;
-  color: #171714;
-  font-weight: 900;
+  min-height: 36px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: #5e5a50;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease;
 }
 
 .body :global(.quick-chart-toggle button.is-active) {
-  background: #171714;
-  color: #f3c623;
+  background: #1d1b18;
+  color: #fdfcf8;
+  box-shadow: 0 1px 3px rgba(29, 27, 24, 0.16);
 }
 
 .body :global(.datetime-stepper) {
   display: grid;
-  grid-template-columns: repeat(4,1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 6px;
   margin-top: 8px;
 }
 
 .body :global(.datetime-stepper button) {
   min-height: 34px;
-  padding: 5px 4px;
-  color: #171714;
-  background: #e7c52f;
-  border: 2px solid #171714;
-  border-radius: 0;
-  font: 900 10px ui-monospace,monospace;
+  padding: 5px 6px;
+  color: #1d1b18;
+  background: #f5f2ea;
+  border: 1px solid rgba(29, 27, 24, 0.16);
+  border-radius: 6px;
+  font: 600 11.5px/1 "PingFang SC", system-ui, sans-serif;
+  cursor: pointer;
+  transition: background 120ms ease, border-color 120ms ease;
 }
 
 .body :global(.datetime-stepper button:hover) {
-  background: #fffdf8;
+  background: #ebe6d9;
+  border-color: rgba(29, 27, 24, 0.34);
 }
 
 .error {
-  margin-top: 18px !important;
-  padding: 12px 14px !important;
-  color: #fffdf8 !important;
-  background: #171714 !important;
-  border-left: 6px solid #df392b;
-  font-weight: 800;
+  margin-top: 14px !important;
+  padding: 10px 12px !important;
+  color: #8f2a1d !important;
+  background: #fdf0ed !important;
+  border: 1px solid rgba(180, 59, 43, 0.28) !important;
+  border-radius: 6px !important;
+  font-weight: 600 !important;
 }
 
 .foot {
   display: flex;
   justify-content: flex-end;
-  gap: 12px;
-  padding: 20px 30px 24px;
-  background: #171714;
-  border-top: 4px solid #171714;
+  gap: 10px;
+  padding: 14px 24px 18px;
+  background: #f5f2ea;
+  border-top: 1px solid rgba(29, 27, 24, 0.1);
 }
 
 .foot button {
-  color: #fffdf8;
-  background: transparent;
-  border-color: #fffdf8;
-  box-shadow: 4px 4px #e7c52f;
+  color: #5e5a50;
+  background: #fdfcf8;
+  border-color: rgba(29, 27, 24, 0.18);
+  box-shadow: none;
 }
 
 .foot button:last-child {
-  color: #171714;
-  background: #f3c623;
-  border-color: #f3c623;
-  box-shadow: 4px 4px #fffdf8;
+  color: #fdfcf8;
+  background: #1d2d44;
+  border-color: #1d2d44;
+  box-shadow: 0 2px 6px -2px rgba(29, 45, 68, 0.3);
 }
 
-@media (max-width:720px) {
+.foot button:last-child:hover {
+  background: #2a3e5c;
+  border-color: #2a3e5c;
+}
+
+@media (max-width: 720px) {
   .overlay {
     align-items: flex-end;
   }
   .panel {
     width: 100%;
-    height: min(92dvh,820px);
-    border: 3px solid #171714;
-    border-bottom: 0;
-    box-shadow: 0 -8px #e7c52f;
+    height: min(92dvh, 820px);
+    border: 0;
+    border-top: 1px solid rgba(29, 27, 24, 0.16);
+    border-radius: 14px 14px 0 0;
+    box-shadow: 0 -12px 36px -12px rgba(29, 27, 24, 0.24);
   }
   .head {
-    padding: 20px 18px 18px;
+    padding: 14px 18px;
   }
   .head h2 {
-    font-size: 30px;
+    font-size: 19px;
   }
   .body {
-    padding: 18px 18px 28px;
+    padding: 16px 18px 24px;
   }
   .body :global(.command-bar__group--inputs) {
     grid-template-columns: 1fr !important;
@@ -354,10 +410,10 @@
     grid-column: auto !important;
   }
   .body :global(.datetime-stepper) {
-    grid-template-columns: repeat(2,1fr);
+    grid-template-columns: repeat(2, 1fr);
   }
   .foot {
-    padding: 16px 18px 20px;
+    padding: 12px 18px calc(14px + env(safe-area-inset-bottom));
   }
   .foot button {
     flex: 1;
@@ -366,46 +422,47 @@
 
 .body :global(.datetime-wheels) {
   display: grid;
-  grid-template-columns: 1.35fr repeat(4,1fr);
-  gap: 7px;
-  padding: 12px;
-  background: #df392b;
-  border: 3px solid #171714;
-  box-shadow: 5px 5px #171714;
+  grid-template-columns: 1.35fr repeat(4, 1fr);
+  gap: 8px;
+  padding: 10px 12px;
+  background: #f5f2ea;
+  border: 1px solid rgba(29, 27, 24, 0.12);
+  border-radius: 8px;
+  box-shadow: none;
 }
 
 .body :global(.datetime-wheel) {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
 }
 
 .body :global(.datetime-wheel span) {
-  color: #fffdf8;
-  font: 900 10px ui-monospace,monospace;
+  color: #5e5a50;
+  font: 600 11px/1.2 "PingFang SC", system-ui, sans-serif;
   text-align: center;
 }
 
 .body :global(.datetime-wheel select) {
-  min-height: 54px !important;
-  padding: 8px 5px !important;
+  min-height: 44px !important;
+  padding: 6px 4px !important;
   text-align: center;
-  color: #171714 !important;
-  background: #f3c623 !important;
-  border: 3px solid #171714 !important;
+  color: #1d1b18 !important;
+  background: #ffffff !important;
+  border: 1px solid rgba(29, 27, 24, 0.18) !important;
+  border-radius: 6px !important;
+  font-variant-numeric: tabular-nums !important;
 }
 
-@media (max-width:720px) {
+@media (max-width: 720px) {
   .body :global(.datetime-wheels) {
-    grid-template-columns: repeat(3,1fr);
+    grid-template-columns: repeat(3, 1fr);
   }
   .body :global(.datetime-wheel:first-child) {
-    grid-column: 1/-1;
+    grid-column: 1 / -1;
   }
 }
 
-/* Lunar fields are a complete calendar, not a single column of the paired
-   settings grid. The leap toggle keeps a normal-sized checkbox. */
 .body :global(.datetime-wheels.lunar-datetime-wheels) {
   grid-template-columns: minmax(0, 1.2fr) repeat(4, minmax(0, 1fr)) minmax(0, 1fr);
   align-items: end;
@@ -415,13 +472,15 @@
 
 .body :global(.lunar-datetime-wheels legend) {
   padding: 2px 6px;
-  color: #171714;
-  background: #f5f0e6;
-  font-size: 12px;
-  font-weight: 800;
+  color: #5e5a50;
+  background: #fdfcf8;
+  font-size: 11.5px;
+  font-weight: 600;
 }
 
-.body :global(.lunar-datetime-wheels .datetime-wheel) { min-width: 0; }
+.body :global(.lunar-datetime-wheels .datetime-wheel) {
+  min-width: 0;
+}
 
 .body :global(.lunar-datetime-wheels .lunar-leap-option) {
   display: flex;
@@ -429,39 +488,42 @@
   justify-content: center;
   gap: 6px;
   min-width: 0;
-  min-height: 54px;
-  padding: 0 4px;
-  color: #171714;
-  background: #fffdf8;
-  border: 3px solid #171714;
+  min-height: 44px;
+  padding: 0 6px;
+  color: #1d1b18;
+  background: #ffffff;
+  border: 1px solid rgba(29, 27, 24, 0.18);
+  border-radius: 6px;
   cursor: pointer;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
   white-space: nowrap;
 }
 
 .body :global(.lunar-leap-option input[type="checkbox"]) {
   appearance: auto;
-  accent-color: #213456;
+  accent-color: #1d2d44;
   flex: 0 0 auto;
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   min-height: 0 !important;
   margin: 0;
   padding: 0 !important;
 }
 
 .body :global(.lunar-leap-option:focus-within) {
-  outline: 2px solid #213456;
+  outline: 2px solid #1d2d44;
   outline-offset: 2px;
 }
 
-@media (max-width:720px) {
+@media (max-width: 720px) {
   .body :global(.datetime-wheels.lunar-datetime-wheels) {
     grid-template-columns: minmax(0, 1.2fr) repeat(2, minmax(0, 1fr));
     column-gap: 6px;
     row-gap: 10px;
     padding: 8px;
   }
-  .body :global(.lunar-datetime-wheels .datetime-wheel) { grid-column: auto; }
+  .body :global(.lunar-datetime-wheels .datetime-wheel) {
+    grid-column: auto;
+  }
 }

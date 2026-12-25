@@ -58,28 +58,38 @@
 }
 
 .drawer h2 {
-  margin: 6px 0 0;
-  font-size: 24px;
+  margin: 0;
+  font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
+  font-size: 20px;
+  font-weight: 700;
 }
 
 .drawer small {
-  font: 11px monospace;
-  letter-spacing: .12em;
+  display: none;
 }
 
 .drawer button {
   display: inline-flex;
   gap: 6px;
   align-items: center;
-  background: transparent;
-  color: #191919;
-  border: 1px solid #191919;
-  padding: 8px 12px;
+  background: #fdfcf8;
+  color: #1d1b18;
+  border: 1px solid rgba(29, 27, 24, 0.18);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 550;
   cursor: pointer;
+  transition: background 130ms ease, border-color 130ms ease;
 }
 
-.drawer button:focus-visible,.trigger:focus-visible {
-  outline: 3px solid #bd482b;
+.drawer button:hover {
+  background: #f0ece3;
+}
+
+.drawer button:focus-visible,
+.trigger:focus-visible {
+  outline: 2px solid #1d2d44;
   outline-offset: 2px;
 }
 
@@ -90,13 +100,15 @@
 
 .drawer nav {
   display: flex;
-  gap: 8px;
-  padding: 16px 20px 0;
+  gap: 6px;
+  padding: 14px 20px 0;
 }
 
 .drawer nav button[aria-pressed=true] {
-  background: #f3c537;
-  font-weight: 800;
+  background: #1d2d44;
+  border-color: #1d2d44;
+  color: #fdfcf8;
+  font-weight: 600;
 }
 
 .actions {

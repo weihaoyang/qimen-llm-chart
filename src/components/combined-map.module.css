@@ -1,88 +1,119 @@
+/* 三盘联合 — 宣纸墨韵 · 现代东方精密仪器 (see DESIGN.md) */
+
 .workspace {
   flex: 0 0 auto;
   min-height: 0;
   overflow: visible;
-  padding: 20px;
-  color: #191919;
-  background: #f5f2e9;
-  font-family: system-ui,sans-serif;
+  padding: 16px 18px;
+  color: #1d1b18;
+  background: #f5f2ea;
+  font-family: "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
 }
 
 .heading {
   display: flex;
   justify-content: space-between;
-  gap: 20px;
+  gap: 18px;
   align-items: end;
-  margin-bottom: 22px;
+  margin-bottom: 14px;
 }
 
-.heading div>span {
-  font: 700 10px monospace;
-  letter-spacing: .16em;
+/* Remove decorative all-caps eyebrow kicker above heading (craft-floor rule). */
+.heading div > span {
+  display: none;
 }
 
 .heading h2 {
-  font-size: 32px;
+  font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", Georgia, serif;
+  font-size: 24px;
+  font-weight: 700;
   line-height: 1.2;
-  margin: 8px 0 0;
-  letter-spacing: -.04em;
+  margin: 0;
+  letter-spacing: 0.02em;
+  color: #1d1b18;
 }
 
 .heading h2 span {
-  color: #b34a29;
-  margin-left: 18px;
+  color: #b43b2b;
+  margin-left: 10px;
+  font-size: 18px;
 }
 
-.heading p,.note {
-  font-size: 12px;
-  color: #615d53;
-  line-height: 1.7;
+.heading p,
+.note {
+  font-size: 12.5px;
+  color: #5e5a50;
+  line-height: 1.65;
+  margin: 0;
 }
 
 .question {
   display: flex;
-  border: 2px solid #191919;
-  background: white;
-  box-shadow: 3px 3px 0 #191919;
+  border: 1px solid rgba(29, 27, 24, 0.2);
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 2px 8px -3px rgba(29, 27, 24, 0.07);
+  overflow: hidden;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.question:focus-within {
+  border-color: #1d2d44;
+  box-shadow: 0 0 0 2px rgba(29, 45, 68, 0.14);
 }
 
 .question input {
   flex: 1;
   min-width: 0;
   border: 0;
-  padding: 16px;
-  font-size: 15px;
-  color: #191919;
+  padding: 12px 14px;
+  font-size: 14px;
+  color: #1d1b18;
   background: transparent;
 }
 
-.question button,.evidence button {
-  background: #f3c537;
-  color: #191919;
+.question input:focus {
+  outline: none;
+}
+
+.question button,
+.evidence button {
+  background: #1d2d44;
+  color: #fdfcf8;
   border: 0;
-  border-left: 2px solid #191919;
-  padding: 12px 18px;
-  font-weight: 800;
+  padding: 10px 18px;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
+  transition: background 140ms ease;
+}
+
+.question button:hover,
+.evidence button:hover {
+  background: #2a3e5c;
 }
 
 .columns {
   display: grid;
-  grid-template-columns: minmax(0,1.6fr) minmax(320px,1fr);
-  gap: 20px;
+  grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr);
+  gap: 16px;
   align-items: start;
 }
 
 .reading {
   display: grid;
-  gap: 20px;
+  gap: 14px;
   min-width: 0;
 }
 
-.panel,.agent {
-  border: 2px solid #191919;
-  background: #fffdf7;
+.panel,
+.agent {
+  border: 1px solid rgba(29, 27, 24, 0.12);
+  border-radius: 8px;
+  background: #fdfcf8;
+  box-shadow: 0 1px 2px rgba(29, 27, 24, 0.05);
   min-width: 0;
+  overflow: hidden;
 }
 
 .sectionTitle {
@@ -90,50 +121,64 @@
   justify-content: space-between;
   gap: 12px;
   align-items: center;
-  border-bottom: 1px solid #191919;
-  padding: 14px 16px;
+  border-bottom: 1px solid rgba(29, 27, 24, 0.1);
+  background: rgba(245, 242, 234, 0.55);
+  padding: 10px 14px;
 }
 
-.sectionTitle>span {
+.sectionTitle > span {
   font-size: 13px;
-  font-weight: 850;
+  font-weight: 650;
+  color: #1d1b18;
 }
 
 .sectionTitle small {
-  font-size: 11px;
-  color: #686258;
+  font-size: 11.5px;
+  color: #5e5a50;
 }
 
 .topics {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  padding: 16px 16px 0;
+  gap: 6px;
+  padding: 12px 14px 0;
 }
 
 .topics button {
-  border: 1px solid #191919;
-  background: transparent;
-  padding: 7px 16px;
-  color: #191919;
+  border: 1px solid rgba(29, 27, 24, 0.16);
+  border-radius: 6px;
+  background: #fdfcf8;
+  padding: 5px 14px;
+  color: #5e5a50;
+  font-size: 12.5px;
+  font-weight: 550;
   cursor: pointer;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease;
 }
 
-.workspace button[aria-pressed=true] {
-  background: #f3c537;
-  border-color: #191919;
+.topics button:hover {
+  background: #f0ece3;
+  color: #1d1b18;
 }
 
-.workspace button:focus-visible,.question input:focus-visible {
-  outline: 3px solid #ae4c31;
-  outline-offset: 3px;
+.workspace button[aria-pressed="true"] {
+  background: #fbf3dc;
+  border-color: #c89428;
+  color: #5c3b09;
+  font-weight: 650;
+}
+
+.workspace button:focus-visible,
+.question input:focus-visible {
+  outline: 2px solid #1d2d44;
+  outline-offset: 2px;
 }
 
 .map {
   position: relative;
-  height: 350px;
-  margin: 12px 16px 0;
-  background-image: radial-gradient(#bcb6a5 .7px,transparent .7px);
+  height: 320px;
+  margin: 10px 14px 0;
+  background-image: radial-gradient(rgba(29, 27, 24, 0.14) 0.7px, transparent 0.7px);
   background-size: 18px 18px;
 }
 
@@ -146,39 +191,51 @@
 }
 
 .map path {
-  stroke: #191919;
-  stroke-width: 1.4;
+  stroke: rgba(29, 27, 24, 0.35);
+  stroke-width: 1.25;
   fill: none;
 }
 
 .map .spokes {
-  stroke-dasharray: 5 5;
-  stroke: #918879;
+  stroke-dasharray: 4 4;
+  stroke: rgba(94, 90, 80, 0.4);
 }
 
 .node {
   position: absolute;
   width: 132px;
-  border: 2px solid #191919;
-  padding: 12px;
-  background: #fffdf7;
+  border: 1px solid rgba(29, 27, 24, 0.18);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #fdfcf8;
+  box-shadow: 0 3px 10px -4px rgba(29, 27, 24, 0.1);
   display: grid;
-  gap: 5px;
+  gap: 4px;
   text-align: left;
   cursor: pointer;
-  color: #191919;
+  color: #1d1b18;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+
+.node:hover {
+  border-color: rgba(29, 27, 24, 0.38);
+  box-shadow: 0 6px 16px -6px rgba(29, 27, 24, 0.16);
 }
 
 .node small {
   font-size: 10px;
+  color: #5e5a50;
 }
 
 .node strong {
-  font-size: 23px;
+  font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
+  font-size: 20px;
+  font-weight: 700;
 }
 
 .node span {
   font-size: 12px;
+  color: #5e5a50;
 }
 
 .node0 {
@@ -188,12 +245,12 @@
 }
 
 .node1 {
-  bottom: 16px;
+  bottom: 14px;
   left: 2%;
 }
 
 .node2 {
-  bottom: 16px;
+  bottom: 14px;
   right: 2%;
 }
 
@@ -201,47 +258,54 @@
   position: absolute;
   top: 47%;
   left: 50%;
-  transform: translate(-50%,-15%);
+  transform: translate(-50%, -15%);
   text-align: center;
-  background: #fffdf7;
-  padding: 8px;
+  background: #fdfcf8;
+  border: 1px solid rgba(29, 27, 24, 0.12);
+  border-radius: 8px;
+  padding: 8px 14px;
   display: grid;
-  gap: 5px;
+  gap: 3px;
 }
 
 .center strong {
-  font-size: 28px;
+  font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
+  font-size: 24px;
+  font-weight: 700;
 }
 
-.center small,.center span {
-  font-size: 10px;
-  color: #625b50;
+.center small,
+.center span {
+  font-size: 10.5px;
+  color: #5e5a50;
 }
 
 .note {
-  margin: 12px 16px;
+  margin: 10px 14px;
 }
 
 .evidence {
-  padding: 16px;
-  border-top: 1px solid #c9c2b3;
-  background: #f2eedf;
+  padding: 14px;
+  border-top: 1px solid rgba(29, 27, 24, 0.1);
+  background: #f5f2ea;
 }
 
 .evidence h3 {
-  font-size: 14px;
-  margin: 0 0 12px;
+  font-size: 13.5px;
+  font-weight: 650;
+  margin: 0 0 10px;
 }
 
 .evidence p {
-  margin: 7px 0;
-  font: 13px/1.6 monospace;
+  margin: 6px 0;
+  font: 12.5px/1.6 ui-monospace, monospace;
+  color: #1d1b18;
   overflow-wrap: anywhere;
 }
 
 .evidence button {
   margin-top: 10px;
-  border: 1px solid #191919;
+  border-radius: 6px;
   font-size: 12px;
 }
 
@@ -249,33 +313,37 @@
   display: flex;
   overflow: auto;
   gap: 8px;
-  padding: 16px;
+  padding: 14px;
 }
 
 .periods button {
   flex: 0 0 100px;
   display: grid;
-  gap: 5px;
-  border: 1px solid #191919;
-  color: #191919;
-  background: #fffdf7;
-  padding: 10px;
+  gap: 4px;
+  border: 1px solid rgba(29, 27, 24, 0.16);
+  border-radius: 6px;
+  color: #1d1b18;
+  background: #fdfcf8;
+  padding: 9px;
   cursor: pointer;
 }
 
 .periods strong {
-  font-size: 20px;
+  font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
+  font-size: 18px;
 }
 
-.periods small,.periods span {
+.periods small,
+.periods span {
   font-size: 10px;
+  color: #5e5a50;
 }
 
 .track {
   display: grid;
   grid-template-columns: 54px 1fr;
-  padding: 12px 16px;
-  border-top: 1px solid #ded8ca;
+  padding: 10px 14px;
+  border-top: 1px solid rgba(29, 27, 24, 0.08);
   gap: 10px;
   font-size: 12px;
   line-height: 1.6;
@@ -283,42 +351,48 @@
 
 .paths {
   display: grid;
-  grid-template-columns: repeat(3,minmax(0,1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
-  padding: 16px;
+  padding: 14px;
 }
 
 .paths button {
   display: grid;
-  gap: 12px;
-  padding: 14px 10px;
+  gap: 8px;
+  padding: 12px;
   text-align: left;
-  border: 1px solid #191919;
-  background: #fffdf7;
-  color: #191919;
+  border: 1px solid rgba(29, 27, 24, 0.14);
+  border-radius: 7px;
+  background: #fdfcf8;
+  color: #1d1b18;
   cursor: pointer;
 }
 
 .paths small {
-  font: 10px monospace;
+  font: 600 10px ui-monospace, monospace;
+  color: #5e5a50;
 }
 
 .paths strong {
-  font-size: 16px;
+  font-size: 15px;
+  font-weight: 650;
 }
 
 .paths span {
   font-size: 12px;
-  line-height: 1.6;
+  line-height: 1.55;
+  color: #5e5a50;
 }
 
 .agent {
-  padding: 0 12px 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
 }
 
-.agent>.sectionTitle {
-  margin: 0 -12px 12px;
-  background: #f3c537;
+.agent > .sectionTitle {
+  display: none;
 }
 
 @media (min-width: 1001px) {
@@ -330,19 +404,15 @@
     height: var(--paipan-agent-height);
   }
 
-  .agent > .sectionTitle {
-    flex-shrink: 0;
-  }
-
   .agent > [data-agent-conversation="root"] {
     flex: 1 1 auto;
     min-height: 0;
   }
 }
 
-@media (max-width:1000px) {
+@media (max-width: 1000px) {
   .workspace {
-    padding: 12px;
+    padding: 10px;
   }
   .columns {
     grid-template-columns: 1fr;
@@ -351,35 +421,34 @@
     display: none;
   }
   .agent {
-    min-height: 600px;
+    min-height: 560px;
   }
 }
 
-@media (max-width:520px) {
+@media (max-width: 520px) {
   .heading h2 {
-    font-size: 26px;
+    font-size: 21px;
   }
   .question {
     flex-direction: column;
   }
   .question button {
-    border-left: 0;
-    border-top: 1px solid #191919;
+    border-top: 1px solid rgba(29, 27, 24, 0.12);
   }
   .sectionTitle small {
     max-width: 120px;
     text-align: right;
   }
   .map {
-    height: 310px;
+    height: 300px;
     margin-inline: 8px;
   }
   .node {
     width: 106px;
-    padding: 9px;
+    padding: 8px;
   }
   .node strong {
-    font-size: 20px;
+    font-size: 18px;
   }
   .center span {
     max-width: 100px;

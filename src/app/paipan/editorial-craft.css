@@ -655,3 +655,174 @@ html body .page-shell.product-chart .qmdj-footer__compact a {
 html body .page-shell.product-chart .qmdj-footer__compact a:hover {
   text-decoration: underline !important;
 }
+
+/* ---- 8. All 11 Divination Panels (Astro, Tarot, HD, Runes, Taiyi, etc.) - */
+
+html body .page-shell.product-chart .divination-panel {
+  --panel-ink: var(--paipan-ink);
+  --panel-muted: var(--paipan-slate);
+  --panel-line: var(--paipan-border);
+  padding: clamp(16px, 2.2vw, 28px) !important;
+  border: 1px solid var(--paipan-border) !important;
+  border-radius: var(--paipan-radius-lg) !important;
+  background: var(--paipan-paper) !important;
+  box-shadow: var(--paipan-shadow-sm) !important;
+}
+
+html body .page-shell.product-chart .divination-panel::before {
+  height: 3px !important;
+}
+
+/* Remove banned all-caps eyebrow kickers above divination headings */
+html body .page-shell.product-chart .divination-panel__topline,
+html body .page-shell.product-chart .divination-panel__kicker {
+  display: none !important;
+}
+
+html body .page-shell.product-chart .divination-panel__header {
+  margin: 0 0 16px !important;
+  gap: 16px !important;
+}
+
+html body .page-shell.product-chart .divination-panel__header h2 {
+  font-family: var(--paipan-font-serif) !important;
+  font-size: clamp(24px, 2.6vw, 34px) !important;
+  font-weight: 700 !important;
+  line-height: 1.15 !important;
+  letter-spacing: 0.02em !important;
+}
+
+html body .page-shell.product-chart .divination-panel__subhead {
+  margin-top: 6px !important;
+  font-size: 13px !important;
+  color: var(--paipan-slate) !important;
+}
+
+html body .page-shell.product-chart .divination-panel__rule {
+  height: 1px !important;
+  background: var(--paipan-border) !important;
+  margin-bottom: 14px !important;
+}
+
+html body .page-shell.product-chart .divination-panel__action {
+  padding: 8px 14px !important;
+  border: 1px solid var(--paipan-primary) !important;
+  border-radius: var(--paipan-radius) !important;
+  background: var(--paipan-primary) !important;
+  color: #fdfcf8 !important;
+  box-shadow: var(--paipan-shadow-sm) !important;
+  font-weight: 600 !important;
+}
+
+html body .page-shell.product-chart .divination-panel__action:hover {
+  transform: none !important;
+  background: var(--paipan-primary-hover) !important;
+  box-shadow: var(--paipan-shadow) !important;
+}
+
+html body .page-shell.product-chart .divination-panel__export,
+html body .page-shell.product-chart .divination-panel__spread-select {
+  border: 1px solid var(--paipan-border-strong) !important;
+  border-radius: var(--paipan-radius) !important;
+  background: var(--paipan-paper) !important;
+  color: var(--paipan-ink) !important;
+  font-family: var(--paipan-font) !important;
+  font-weight: 550 !important;
+}
+
+html body .page-shell.product-chart .astro-wheel-stage,
+html body .page-shell.product-chart .bodygraph-stage,
+html body .page-shell.product-chart .uranian-stage,
+html body .page-shell.product-chart .sacred-stage {
+  border: 1px solid var(--paipan-border) !important;
+  border-radius: var(--paipan-radius-lg) !important;
+  box-shadow: none !important;
+}
+
+html body .page-shell.product-chart .astro-visual__inspector,
+html body .page-shell.product-chart .bodygraph-inspector {
+  border: 1px solid var(--paipan-primary) !important;
+  border-radius: var(--paipan-radius-lg) !important;
+  background: #1d2633 !important;
+  box-shadow: var(--paipan-shadow) !important;
+}
+
+html body .page-shell.product-chart .tarot-card {
+  border: 1px solid rgba(29, 27, 24, 0.16) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--paipan-shadow) !important;
+  background: #f7eed1 !important;
+}
+
+html body .page-shell.product-chart .tarot-card:nth-child(2) {
+  background: #f3e0d8 !important;
+}
+
+html body .page-shell.product-chart .tarot-card:nth-child(3) {
+  background: #dcebe3 !important;
+}
+
+html body .page-shell.product-chart .tarot-card:hover {
+  transform: translateY(-3px) !important;
+  box-shadow: var(--paipan-shadow-lg) !important;
+}
+
+html body .page-shell.product-chart .tarot-card strong {
+  font-family: var(--paipan-font-serif) !important;
+  font-size: 24px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.01em !important;
+}
+
+/* Fix 倒立 badge overlapping the top-right card index number */
+html body .page-shell.product-chart .tarot-card__reversed-badge {
+  top: auto !important;
+  bottom: 12px !important;
+  right: 14px !important;
+  border: 1px solid rgba(180, 59, 43, 0.35) !important;
+  border-radius: 4px !important;
+  background: rgba(180, 59, 43, 0.12) !important;
+  color: #8f2a1d !important;
+  font-family: var(--paipan-font) !important;
+  font-weight: 650 !important;
+  letter-spacing: 0.06em !important;
+}
+
+html body .page-shell.product-chart :is(.divination-stat, .hd-summary > div, .rune-card, .maya-hero__block, .maya-kin, .maya-oracle__card, .qabalah-world, .taiyi-general, .akasha-concept, .zf-technique) {
+  border: 1px solid var(--paipan-border) !important;
+  border-radius: var(--paipan-radius-lg) !important;
+  box-shadow: var(--paipan-shadow-sm) !important;
+}
+
+/* Mobile bottom sheets & birth library popover */
+html body .page-shell.product-chart .birth-library-popover {
+  border: 1px solid var(--paipan-border-strong) !important;
+  border-radius: var(--paipan-radius-lg) !important;
+  box-shadow: var(--paipan-shadow-lg) !important;
+}
+
+@media (max-width: 720px) {
+  html body .page-shell.product-chart .mobile-sheet__panel {
+    border-top: 1px solid var(--paipan-border-strong) !important;
+    box-shadow: 0 -12px 36px -12px rgba(29, 27, 24, 0.24) !important;
+  }
+  html body .page-shell.product-chart .mobile-sheet__head {
+    border-bottom: 1px solid var(--paipan-border) !important;
+  }
+  html body .page-shell.product-chart .mobile-sheet__head button {
+    border: 1px solid var(--paipan-border) !important;
+    background: var(--paipan-surface-muted) !important;
+    color: var(--paipan-ink) !important;
+    font-size: 17px !important;
+    font-weight: 600 !important;
+  }
+}
+
+/* Fix z-index bleed of top materials button over ParametersDrawer */
+html body .page-shell.product-chart .observatory-hero__materials {
+  z-index: 20 !important;
+}
+html body .page-shell.product-chart .observatory-hero__materials > button {
+  z-index: 21 !important;
+}
+
