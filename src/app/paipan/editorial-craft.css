@@ -796,12 +796,418 @@ html body .page-shell.product-chart :is(.divination-stat, .hd-summary > div, .ru
 
 /* Mobile bottom sheets & birth library popover */
 html body .page-shell.product-chart .birth-library-popover {
+  z-index: 320 !important;
+  padding: 12px !important;
   border: 1px solid var(--paipan-border-strong) !important;
   border-radius: var(--paipan-radius-lg) !important;
+  background: var(--paipan-paper) !important;
   box-shadow: var(--paipan-shadow-lg) !important;
 }
 
+html body .page-shell.product-chart .birth-library-popover strong {
+  font-size: 13px !important;
+  font-weight: 650 !important;
+  color: var(--paipan-ink) !important;
+}
+
+html body .page-shell.product-chart .birth-library-save input,
+html body .page-shell.product-chart .birth-library-search,
+html body .page-shell.product-chart .birth-library-rename {
+  border: 1px solid var(--paipan-border-strong) !important;
+  border-radius: 6px !important;
+  background: var(--paipan-paper) !important;
+  color: var(--paipan-ink) !important;
+  padding: 6px 9px !important;
+  font-size: 12px !important;
+}
+
+html body .page-shell.product-chart .birth-library-save button {
+  border: 1px solid var(--paipan-primary) !important;
+  border-radius: 6px !important;
+  background: var(--paipan-primary) !important;
+  color: #fffdf8 !important;
+  padding: 6px 10px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  cursor: pointer !important;
+}
+
+html body .page-shell.product-chart .birth-library-save button:hover {
+  background: #273b57 !important;
+}
+
+html body .page-shell.product-chart .birth-library-tools > button,
+html body .page-shell.product-chart .birth-library-import,
+html body .page-shell.product-chart .birth-library-item button {
+  border: 1px solid var(--paipan-border) !important;
+  border-radius: 6px !important;
+  background: var(--paipan-surface-muted) !important;
+  color: var(--paipan-ink) !important;
+  padding: 5px 9px !important;
+  font-size: 11.5px !important;
+  font-weight: 550 !important;
+}
+
+html body .page-shell.product-chart .birth-library-tools > button:hover:not(:disabled),
+html body .page-shell.product-chart .birth-library-import:hover,
+html body .page-shell.product-chart .birth-library-item button:hover:not(:disabled) {
+  border-color: var(--paipan-border-strong) !important;
+  background: var(--paipan-slate-light) !important;
+}
+
+html body .page-shell.product-chart .birth-library-history-title {
+  border-top: 1px solid var(--paipan-border) !important;
+  color: var(--paipan-slate) !important;
+  font-size: 11px !important;
+}
+
+/* ==========================================================================
+   Global Portal Overlays (Source Library & AI Analysis Drawer — Desktop + Mobile)
+   Fixes desktop visibility where analysis-panels.css gated .chart-analysis-drawer
+   behind @media (max-width: 1180px), and unifies header & provenance styling.
+   ========================================================================== */
+html body .product-chart .chart-analysis-drawer {
+  position: fixed !important;
+  z-index: 900 !important;
+  inset: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-rows: minmax(0, 1fr) !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+
+html body .product-chart .chart-analysis-drawer.is-open {
+  visibility: visible !important;
+  pointer-events: auto !important;
+}
+
+html body .product-chart .chart-analysis-drawer__backdrop {
+  position: absolute !important;
+  z-index: 0 !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  border: 0 !important;
+  background: rgba(24, 21, 18, 0.44) !important;
+  backdrop-filter: blur(2px) !important;
+  opacity: 0 !important;
+  transition: opacity 160ms ease-out !important;
+  cursor: pointer !important;
+}
+
+html body .product-chart .chart-analysis-drawer.is-open .chart-analysis-drawer__backdrop {
+  opacity: 1 !important;
+}
+
+html body .product-chart .chart-analysis-drawer__panel {
+  position: relative !important;
+  z-index: 1 !important;
+  display: grid !important;
+  width: min(calc(100vw - 32px), 540px) !important;
+  height: min(calc(100dvh - 36px), 840px) !important;
+  margin: auto !important;
+  grid-template-rows: 48px minmax(0, 1fr) !important;
+  overflow: hidden !important;
+  border: 1px solid var(--paipan-border-strong) !important;
+  border-radius: 10px !important;
+  background: var(--paipan-paper) !important;
+  box-shadow: 0 24px 60px -16px rgba(29, 27, 24, 0.3) !important;
+  color: var(--paipan-ink) !important;
+  transform: translateY(10px) !important;
+  transition: transform 160ms ease-out !important;
+}
+
+html body .product-chart #source-library-drawer.chart-analysis-drawer__panel {
+  width: min(calc(100vw - 32px), 800px) !important;
+  height: min(calc(100dvh - 40px), 820px) !important;
+}
+
+html body .product-chart .chart-analysis-drawer.is-open .chart-analysis-drawer__panel {
+  transform: translateY(0) !important;
+}
+
+html body .product-chart .chart-analysis-drawer__header {
+  display: flex !important;
+  min-width: 0 !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 0 14px 0 18px !important;
+  border-bottom: 1px solid var(--paipan-border) !important;
+  background: var(--paipan-ground) !important;
+  color: var(--paipan-ink) !important;
+}
+
+html body .product-chart .chart-analysis-drawer__header strong {
+  color: var(--paipan-ink) !important;
+  font-family: var(--paipan-font-serif) !important;
+  font-size: 15px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em !important;
+  line-height: 1.2 !important;
+}
+
+html body .product-chart .chart-analysis-drawer__header button {
+  display: grid !important;
+  width: 30px !important;
+  height: 30px !important;
+  place-items: center !important;
+  border: 1px solid var(--paipan-border) !important;
+  border-radius: 6px !important;
+  background: var(--paipan-paper) !important;
+  color: var(--paipan-slate) !important;
+  font: 500 18px/1 var(--paipan-font) !important;
+  cursor: pointer !important;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease !important;
+}
+
+html body .product-chart .chart-analysis-drawer__header button:hover {
+  border-color: var(--paipan-border-strong) !important;
+  background: var(--paipan-surface-muted) !important;
+  color: var(--paipan-ink) !important;
+}
+
+/* Prevent duplicated "AI 分析" heading inside the mobile/modal AI drawer */
+html body .product-chart #chart-analysis-drawer header[class*="head"] {
+  padding: 8px 14px !important;
+  justify-content: flex-end !important;
+  min-height: 0 !important;
+}
+
+html body .product-chart #chart-analysis-drawer header[class*="head"] > div:first-child {
+  display: none !important;
+}
+
+/* Provenance Library editorial styling */
+html body .product-chart #source-library-drawer .provenance-library {
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  padding: 16px 20px 24px !important;
+  align-content: start !important;
+  gap: 14px !important;
+}
+
+html body .product-chart .provenance-library__search {
+  font-family: var(--paipan-font) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: var(--paipan-slate) !important;
+  letter-spacing: 0.02em !important;
+}
+
+html body .product-chart .provenance-library__search input {
+  padding: 8px 12px !important;
+  border: 1px solid var(--paipan-border-strong) !important;
+  border-radius: 7px !important;
+  background: var(--paipan-paper) !important;
+  color: var(--paipan-ink) !important;
+  font-size: 13px !important;
+  font-weight: 500 !important;
+}
+
+html body .product-chart .provenance-library__search input:focus-visible {
+  outline: 2px solid var(--paipan-primary) !important;
+  outline-offset: 1px !important;
+}
+
+html body .product-chart .provenance-library__chips {
+  gap: 6px !important;
+}
+
+html body .product-chart .provenance-library__chips button {
+  padding: 5px 10px !important;
+  border: 1px solid var(--paipan-border) !important;
+  border-radius: 6px !important;
+  background: var(--paipan-paper) !important;
+  color: var(--paipan-slate) !important;
+  font-family: var(--paipan-font) !important;
+  font-size: 11.5px !important;
+  font-weight: 550 !important;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease !important;
+}
+
+html body .product-chart .provenance-library__chips button:hover {
+  border-color: var(--paipan-border-strong) !important;
+  background: var(--paipan-surface-muted) !important;
+  color: var(--paipan-ink) !important;
+}
+
+html body .product-chart .provenance-library__chips button.is-active {
+  border-color: var(--paipan-primary) !important;
+  background: var(--paipan-primary) !important;
+  color: #fffdf8 !important;
+  font-weight: 600 !important;
+}
+
+html body .product-chart .provenance__item {
+  border: 1px solid var(--paipan-border) !important;
+  border-radius: 8px !important;
+  background: var(--paipan-paper) !important;
+  padding: 12px 14px !important;
+  box-shadow: var(--paipan-shadow-sm) !important;
+}
+
+html body .product-chart .provenance__status {
+  border: 1px solid var(--paipan-border) !important;
+  border-radius: 4px !important;
+  padding: 2px 7px !important;
+  font-size: 10px !important;
+  font-weight: 600 !important;
+}
+
+html body .product-chart .provenance__system {
+  border: 1px solid var(--paipan-border) !important;
+  border-radius: 4px !important;
+  padding: 2px 7px !important;
+}
+
+html body .product-chart .provenance__quote {
+  border-left: 3px solid var(--paipan-primary) !important;
+  border-radius: 0 6px 6px 0 !important;
+  background: var(--paipan-ground) !important;
+  padding: 8px 12px !important;
+}
+
+html body .product-chart .provenance__document {
+  border: 1px solid var(--paipan-border) !important;
+  border-radius: 6px !important;
+}
+
+/* ==========================================================================
+   Cross-Product Handoff Banners, Guided Tour & Input Notices
+   Harmonize away legacy 2px ink borders + hard 3px/4px drop shadows.
+   ========================================================================== */
+html body .page-shell.product-chart .shengtian-handoff-banner,
+html body .page-shell.product-chart .qimen-handoff-card {
+  margin: 6px 0 8px !important;
+  padding: 9px 13px !important;
+  border: 1px solid rgba(184, 134, 42, 0.32) !important;
+  border-radius: 8px !important;
+  background: #faf4e6 !important;
+  color: var(--paipan-ink) !important;
+  box-shadow: var(--paipan-shadow-sm) !important;
+}
+
+html body .page-shell.product-chart .shengtian-handoff-banner__text strong {
+  font-size: 12.5px !important;
+  font-weight: 650 !important;
+  color: var(--paipan-ink) !important;
+}
+
+html body .page-shell.product-chart .shengtian-handoff-banner__text p {
+  color: var(--paipan-slate) !important;
+  font-size: 12px !important;
+}
+
+html body .page-shell.product-chart .shengtian-handoff-banner__cta,
+html body .page-shell.product-chart .qimen-handoff-card__link,
+html body .page-shell.product-chart .kline-panel__handoff-link {
+  min-height: 32px !important;
+  padding: 6px 12px !important;
+  border: 1px solid var(--paipan-primary) !important;
+  border-radius: 6px !important;
+  background: var(--paipan-primary) !important;
+  color: #fffdf8 !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+  transition: background-color 140ms ease !important;
+}
+
+html body .page-shell.product-chart .shengtian-handoff-banner__cta:hover,
+html body .page-shell.product-chart .qimen-handoff-card__link:hover,
+html body .page-shell.product-chart .kline-panel__handoff-link:hover {
+  background: #273b57 !important;
+}
+
+html body .page-shell.product-chart .shengtian-handoff-banner__close {
+  min-width: 30px !important;
+  min-height: 30px !important;
+  border: 1px solid var(--paipan-border) !important;
+  border-radius: 6px !important;
+  background: var(--paipan-paper) !important;
+  color: var(--paipan-slate) !important;
+  font: 500 17px/1 var(--paipan-font) !important;
+}
+
+html body .page-shell.product-chart .shengtian-handoff-banner__close:hover {
+  border-color: var(--paipan-border-strong) !important;
+  color: var(--paipan-ink) !important;
+}
+
+html body .page-shell.product-chart .input-notice {
+  border: 1px solid rgba(184, 134, 42, 0.34) !important;
+  border-radius: 8px !important;
+  background: #faf4e6 !important;
+  color: var(--paipan-ink) !important;
+  box-shadow: var(--paipan-shadow-sm) !important;
+}
+
+html body .page-shell.product-chart .input-notice__action {
+  border: 1px solid var(--paipan-primary) !important;
+  border-radius: 6px !important;
+  background: var(--paipan-primary) !important;
+  color: #fffdf8 !important;
+  font-weight: 600 !important;
+  box-shadow: none !important;
+}
+
+html body .guided-tour__callout {
+  border: 1px solid var(--paipan-border-strong) !important;
+  border-radius: 10px !important;
+  background: var(--paipan-paper) !important;
+  box-shadow: var(--paipan-shadow-lg) !important;
+}
+
+html body .guided-tour__actions button {
+  border: 1px solid var(--paipan-border-strong) !important;
+  border-radius: 6px !important;
+  background: var(--paipan-paper) !important;
+  font-family: var(--paipan-font) !important;
+  font-weight: 600 !important;
+}
+
+html body .guided-tour__actions button.is-primary {
+  border-color: var(--paipan-primary) !important;
+  background: var(--paipan-primary) !important;
+  color: #fffdf8 !important;
+}
+
+html body .page-shell.product-chart .chart-time-stepper {
+  border: 1px solid var(--paipan-border) !important;
+  border-radius: 8px !important;
+  background: var(--paipan-paper) !important;
+}
+
+html body .page-shell.product-chart .chart-time-stepper .datetime-stepper button {
+  border: 1px solid var(--paipan-border) !important;
+  border-radius: 5px !important;
+  background: var(--paipan-surface-muted) !important;
+  font-weight: 600 !important;
+}
+
+html body .page-shell.product-chart .chart-time-stepper .datetime-stepper button:hover {
+  border-color: var(--paipan-primary) !important;
+  background: var(--paipan-primary) !important;
+  color: #fffdf8 !important;
+}
+
 @media (max-width: 720px) {
+  html body .product-chart .chart-analysis-drawer__panel,
+  html body .product-chart #source-library-drawer.chart-analysis-drawer__panel {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100dvh !important;
+    margin: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+  }
+  html body .product-chart #source-library-drawer .provenance-library {
+    padding: 12px 14px 20px !important;
+  }
   html body .page-shell.product-chart .mobile-sheet__panel {
     border-top: 1px solid var(--paipan-border-strong) !important;
     box-shadow: 0 -12px 36px -12px rgba(29, 27, 24, 0.24) !important;

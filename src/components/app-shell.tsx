@@ -2130,7 +2130,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
           />
           <section className="chart-analysis-drawer__panel" id="chart-analysis-drawer" role="dialog" aria-label="盘面分析台" aria-modal="true">
             <header className="chart-analysis-drawer__header">
-              <strong>AI 分析</strong>
+              <strong>AI 盘面分析</strong>
               <button type="button" onClick={() => setChartAnalysisOpen(false)} aria-label="关闭盘面分析">×</button>
             </header>
             {/* 桌面端非三盘模式：AI 就常驻右侧对话区（agentInspector 在 workbenchSidebar 里），
@@ -2476,7 +2476,17 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
             <button
               type="button"
               className="shengtian-handoff-banner__cta"
-              onClick={() => setChartAnalysisOpen(true)}
+              onClick={() => {
+                if (typeof window !== "undefined" && window.innerWidth > 1180 && mode !== "combined") {
+                  const desktopInput = document.querySelector<HTMLTextAreaElement>("#qimen-agent textarea, .classic-agent-rail textarea");
+                  if (desktopInput) {
+                    desktopInput.scrollIntoView({ behavior: "smooth", block: "center" });
+                    desktopInput.focus();
+                    return;
+                  }
+                }
+                setChartAnalysisOpen(true);
+              }}
             >
               打开 AI 盘面分析 →
             </button>
@@ -2523,12 +2533,13 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
               {workbenchSidebar}
             </section>
           </main>
-          {chartAnalysisAnchor}
-          {chartAnalysisOverlay}
-          {sourceLibraryOverlay}
-          {guidedTourOverlay}
         </>
       )}
+
+      {chartAnalysisAnchor}
+      {chartAnalysisOverlay}
+      {sourceLibraryOverlay}
+      {guidedTourOverlay}
 
       <ProductAccountCenter open={productCenterOpen} onClose={() => setProductCenterOpen(false)} accessToken={platformWorkspace.session?.access_token} baseUrl={platformConfig.baseUrl} productCode={platformConfig.productCode} productName="奇门遁甲" subjectId={platformWorkspace.session?.current_subject_id} onLogin={() => void handlePlatformLogin()} />
       {mobileActionBar}
