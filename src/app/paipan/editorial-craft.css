@@ -1429,3 +1429,52 @@ html body .page-shell.product-chart .kline-panel__header h2 {
   margin: 0 !important;
 }
 
+/* ==========================================================================
+   Round 4 — Secondary Systems, Combined Map & K-Line Detail Card Craft
+   ========================================================================== */
+html body .page-shell.product-chart .divination-panel__header {
+  padding: 4px 0 10px !important;
+  margin-bottom: 10px !important;
+  border-bottom: 1px solid var(--paipan-border) !important;
+  align-items: center !important;
+}
+
+html body .page-shell.product-chart .divination-panel__header h2 {
+  margin: 0 !important;
+  font-family: var(--paipan-font-serif) !important;
+  font-size: 20px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.02em !important;
+}
+
+html body .page-shell.product-chart .kline-panel__stats em {
+  border: 1px solid var(--paipan-border) !important;
+  border-radius: 5px !important;
+  font-style: normal !important;
+  font-weight: 650 !important;
+  box-shadow: none !important;
+}
+
+html body .page-shell.product-chart .kline-panel__detail {
+  border: 1px solid rgba(200, 148, 40, 0.34) !important;
+  border-radius: 8px !important;
+  background: #faf5e8 !important;
+  color: var(--paipan-ink) !important;
+  box-shadow: var(--paipan-shadow-sm) !important;
+}
+
+html body .page-shell.product-chart .kline-panel__ohlc span {
+  border: 1px solid var(--paipan-border) !important;
+  border-radius: 5px !important;
+  background: var(--paipan-paper) !important;
+  font-variant-numeric: tabular-nums !important;
+  box-shadow: none !important;
+}
+
+html body .page-shell.product-chart .kline-legend span {
+  border: 1px solid var(--paipan-border) !important;
+  border-radius: 5px !important;
+  background: var(--paipan-paper) !important;
+  box-shadow: none !important;
+}
+

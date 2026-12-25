@@ -2305,8 +2305,8 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
           else if(!event.shiftKey && document.activeElement === last) {event.preventDefault();first?.focus();}
         }
       }}>
-        <header className={parameterStyles.head}><div><small>CHART / PARAMETERS</small><h2>调整盘面</h2></div><button type="button" autoFocus aria-label="关闭调整盘面" onClick={cancelParameters}>关闭 ×</button></header>
-        <div className={parameterStyles.body}><h3>{activeModeMeta.title} · 排盘资料</h3><p>修改后点击“应用并重新排盘”；取消会恢复打开前的设置。</p>{mode === "combined" ? <p>默认三盘共用一组时间资料；在「调整盘面」勾选「三盘分别用不同时间」后，奇门用问事起局时间，八字 / 紫微用出生时间。</p> : null}{chartModeControls}{chartParametersForm}{error ? <p role="alert" className={parameterStyles.error}>{error}</p> : null}</div>
+        <header className={parameterStyles.head}><div><h2>调整盘面</h2></div><button type="button" autoFocus aria-label="关闭调整盘面" onClick={cancelParameters}>关闭 ×</button></header>
+        <div className={parameterStyles.body}><h3>{activeModeMeta.title} · 排盘资料</h3>{mode === "combined" ? <p>默认三盘共用时间；勾选下方分盘开关可单独设定奇门问事与八字紫微出生时间。</p> : null}{chartModeControls}{chartParametersForm}{error ? <p role="alert" className={parameterStyles.error}>{error}</p> : null}</div>
         <footer className={parameterStyles.foot}><button type="button" onClick={cancelParameters}>取消</button><button type="button" onClick={() => {if(mode === "qimen" && quickChartMode === "series") handleGenerateSequence(sequenceFormState); else handleGenerate(formState);}}>应用并重新排盘 ↗</button></footer>
       </section>
     </div>, document.body

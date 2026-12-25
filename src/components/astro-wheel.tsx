@@ -12,10 +12,11 @@ const pointFor = (item: AstroPoint, radius: number) => item.longitude === null ?
 const onKey = (event: KeyboardEvent<SVGGElement>, callback: () => void) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); callback(); } };
 
 export function AstroWheel({ chart }: { chart: AstroChart }) {
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<string | null>(() => chart.points[0]?.name ?? null);
   const points = new Map(chart.points.map((item) => [item.name, item]));
-  const selectedPoint = selected ? points.get(selected) : undefined;
-  const selectedAspects = useMemo(() => chart.aspects.filter((item) => !selected || item.body1 === selected || item.body2 === selected), [chart.aspects, selected]);
+  const activeKey = selected && points.has(selected) ? selected : selected === "" ? null : (chart.points[0]?.name ?? null);
+  const selectedPoint = activeKey ? points.get(activeKey) : undefined;
+  const selectedAspects = useMemo(() => chart.aspects.filter((item) => !activeKey || item.body1 === activeKey || item.body2 === activeKey), [chart.aspects, activeKey]);
   if (!chart.complete) return <div className="astro-wheel-empty">{Math.abs(chart.input.latitude ?? 0) === 90 ? "地理极点无法确定常规升降轴。" : "补充出生地经纬度后显示交互式星盘。"}</div>;
   return <>
   <div className="astro-visual">
@@ -26,16 +27,16 @@ export function AstroWheel({ chart }: { chart: AstroChart }) {
         {chart.houses.map((house) => { const p = point(house.longitude, 230); return <text key={house.house} x={p.x} y={p.y} textAnchor="middle" className="astro-wheel-svg__house-number">{house.house}</text>; })}
         {Object.values(chart.angles).map((axis) => { const p = pointFor(axis, 285); return p ? <line key={axis.name} x1={cx} y1={cx} x2={p.x} y2={p.y} className="astro-wheel-svg__axis" /> : null; })}
         {selectedAspects.map((aspect) => { const a = points.get(aspect.body1); const b = points.get(aspect.body2); const p1 = a ? pointFor(a, 181) : null; const p2 = b ? pointFor(b, 181) : null; if (!p1 || !p2) return null; return <line key={`${aspect.body1}-${aspect.body2}-${aspect.type}`} x1={p1.x} y1={p1.y} x2={p2.x} y2={p2.y} className={`astro-wheel-svg__aspect astro-wheel-svg__aspect--${aspect.type}`} />; })}
-        {chart.points.map((item) => { const p = pointFor(item, 181); if (!p) return null; const active = selected === item.name; return <g key={item.name} className={`astro-wheel-svg__planet ${active ? "is-selected" : ""}`} tabIndex={0} role="button" aria-label={`查看${item.name}`} onClick={() => setSelected(active ? null : item.name)} onKeyDown={(event) => onKey(event, () => setSelected(active ? null : item.name))}><circle cx={p.x} cy={p.y} r={active ? 21 : 17} /><text x={p.x} y={p.y + 7} textAnchor="middle">{PLANET_SYMBOLS[item.name] ?? item.name.slice(0, 1)}</text></g>; })}
+        {chart.points.map((item) => { const p = pointFor(item, 181); if (!p) return null; const active = activeKey === item.name; return <g key={item.name} className={`astro-wheel-svg__planet ${active ? "is-selected" : ""}`} tabIndex={0} role="button" aria-label={`查看${item.name}`} onClick={() => setSelected(active ? "" : item.name)} onKeyDown={(event) => onKey(event, () => setSelected(active ? "" : item.name))}><circle cx={p.x} cy={p.y} r={active ? 21 : 17} /><text x={p.x} y={p.y + 7} textAnchor="middle">{PLANET_SYMBOLS[item.name] ?? item.name.slice(0, 1)}</text></g>; })}
         <circle cx={cx} cy={cx} r="5" className="astro-wheel-svg__core" />
       </svg>
     </div>
-    <aside className="astro-visual__inspector"><span className="visual-kicker">SELECTED READOUT</span><h3>{selectedPoint?.name ?? "选择一颗行星"}</h3>{selectedPoint ? <><p className="visual-lead">{selectedPoint.sign} {selectedPoint.degree}° · 第{selectedPoint.house ?? "—"}宫</p><div className="visual-aspects">{chart.aspects.filter((item) => item.body1 === selected || item.body2 === selected).slice(0, 7).map((item) => <div key={`${item.body1}-${item.body2}-${item.type}`}><b>{item.symbol} {item.body1 === selected ? item.body2 : item.body1}</b><span>{item.deviation}° · {item.strength}%</span></div>)}{!chart.aspects.some((item) => item.body1 === selected || item.body2 === selected) ? <small>暂无主要相位</small> : null}</div></> : <p className="visual-copy">点击盘面里的行星，查看落座、落宫和相位。相位线会根据选择自动聚焦。</p>}<div className="visual-legend"><span><i className="legend-line legend-line--soft" />和谐相位</span><span><i className="legend-line legend-line--hard" />张力相位</span><span><i className="legend-dot" />行星落点</span></div></aside>
+    <aside className="astro-visual__inspector"><h3>{selectedPoint ? `${PLANET_SYMBOLS[selectedPoint.name] ?? ""} ${selectedPoint.name}`.trim() : "全部相位"}</h3>{selectedPoint ? <><p className="visual-lead">{selectedPoint.sign} {selectedPoint.degree}° · 第{selectedPoint.house ?? "—"}宫</p><div className="visual-aspects">{chart.aspects.filter((item) => item.body1 === activeKey || item.body2 === activeKey).slice(0, 7).map((item) => <div key={`${item.body1}-${item.body2}-${item.type}`}><b>{item.symbol} {item.body1 === activeKey ? item.body2 : item.body1}</b><span>{item.deviation}° · {item.strength}%</span></div>)}{!chart.aspects.some((item) => item.body1 === activeKey || item.body2 === activeKey) ? <small>暂无主要相位</small> : null}</div></> : <p className="visual-lead">{chart.aspects.length} 条主要相位</p>}<div className="visual-legend"><span><i className="legend-line legend-line--soft" />和谐</span><span><i className="legend-line legend-line--hard" />张力</span><span><i className="legend-dot" />落点</span></div></aside>
   </div>
   {chart.lots.length ? <>
-    <div className="divination-section-heading"><span>ARABIC LOTS / 阿拉伯点</span><small>{chart.lots.length} POINTS · {chart.lots[0].sect}盘公式</small></div>
+    <div className="divination-section-heading"><span>阿拉伯点</span><small>{chart.lots.length} 项 · {chart.lots[0].sect}盘</small></div>
     <div className="astro-table">{chart.lots.map((lot, index) => <div className="astro-row" key={lot.key} style={{ "--item-index": index } as CSSProperties}><span className="astro-row__marker" /><b>{lot.name}</b><span>{lot.sign}</span><strong>{lot.degree}°</strong><small>{lot.house === null ? "—" : "H" + lot.house}</small></div>)}</div>
-    <p className="divination-panel__note"><span>LOTS</span>{chart.lots.map((lot) => `${lot.name}（${lot.latin}，${lot.alias}）= ${lot.formula}`).join("；")}。阿拉伯点为古典／现代占星通行计算点，公式随昼夜（sect）切换，非天体，不含预测含义。</p>
+    <p className="divination-panel__note"><span>公式</span>{chart.lots.map((lot) => `${lot.name} = ${lot.formula}`).join("；")}</p>
   </> : null}
 </>;
 }
