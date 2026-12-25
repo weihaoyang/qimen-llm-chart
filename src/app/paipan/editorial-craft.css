@@ -970,26 +970,43 @@ html body .product-chart .chart-analysis-drawer__header button:hover {
 }
 
 /* Prevent duplicated "AI 分析" heading inside the mobile/modal AI drawer */
-html body .product-chart #chart-analysis-drawer header[class*="head"] {
+html body .product-chart #chart-analysis-drawer header[class*="head"]:not(.chart-analysis-drawer__header) {
   padding: 8px 14px !important;
   justify-content: flex-end !important;
   min-height: 0 !important;
 }
 
-html body .product-chart #chart-analysis-drawer header[class*="head"] > div:first-child {
+html body .product-chart #chart-analysis-drawer header[class*="head"]:not(.chart-analysis-drawer__header) > div:first-child {
   display: none !important;
 }
 
 /* Provenance Library editorial styling */
 html body .product-chart #source-library-drawer .provenance-library {
   min-height: 0 !important;
+  min-width: 0 !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  overflow-x: hidden !important;
   overflow-y: auto !important;
   padding: 16px 20px 24px !important;
   align-content: start !important;
   gap: 14px !important;
 }
 
+html body .product-chart #source-library-drawer .provenance__list {
+  padding-left: 0 !important;
+  list-style: none !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  min-width: 0 !important;
+}
+
+html body .product-chart #source-library-drawer .provenance__item {
+  min-width: 0 !important;
+  overflow-wrap: anywhere !important;
+}
+
 html body .product-chart .provenance-library__search {
+  min-width: 0 !important;
+  width: 100% !important;
   font-family: var(--paipan-font) !important;
   font-size: 12px !important;
   font-weight: 600 !important;
