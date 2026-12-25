@@ -63,23 +63,23 @@ export function FirstRunGuide({
   /** 启动分步高亮指引：把「在哪点」逐个指出来。 */
   onStartTour?: () => void;
 }) {
-  const [mobileExpanded, setMobileExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(false);
 
   if (!open) return null;
 
   return (
     <aside
-      className={mobileExpanded ? "first-run-guide is-mobile-expanded" : "first-run-guide"}
+      className={expanded ? "first-run-guide is-expanded is-mobile-expanded" : "first-run-guide"}
       aria-label="第一次使用引导"
     >
       <div className="first-run-guide__mobile-bar">
         <button
           type="button"
           className="first-run-guide__mobile-toggle"
-          aria-expanded={mobileExpanded}
-          onClick={() => setMobileExpanded((value) => !value)}
+          aria-expanded={expanded}
+          onClick={() => setExpanded((value) => !value)}
         >
-          {mobileExpanded ? "第一次用？四步上手 · 收起指引" : "第一次用？四步上手 · 展开指引"}
+          {expanded ? "第一次用？四步上手 · 收起指引" : "第一次用？四步上手 · 展开指引"}
         </button>
         <button type="button" className="first-run-guide__mobile-dismiss" onClick={onDismiss}>
           不再显示
@@ -88,6 +88,14 @@ export function FirstRunGuide({
       <div className="first-run-guide__head">
         <b>第一次用？四步上手</b>
         <span className="first-run-guide__head-actions">
+          <button
+            type="button"
+            className="first-run-guide__toggle"
+            aria-expanded={expanded}
+            onClick={() => setExpanded((value) => !value)}
+          >
+            {expanded ? "收起说明" : "展开四步说明"}
+          </button>
           {onStartTour ? (
             <button type="button" className="first-run-guide__start" onClick={onStartTour}>
               带我走一遍（在界面上高亮指出来）

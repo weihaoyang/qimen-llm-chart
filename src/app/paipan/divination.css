@@ -526,11 +526,15 @@
 .provenance-library__count { margin: 0; color: var(--panel-muted); font: 700 11px var(--paipan-font-mono); }
 .provenance__system { padding: 1px 6px; border: 1px solid var(--panel-line); background: var(--paipan-ground); color: var(--panel-muted); font: 800 9px var(--paipan-font-mono); letter-spacing: .06em; }
 
-/* 第一次使用引导：把「怎么改时间」「怎么取用盘面资料」写在界面上 */
-.first-run-guide { display: grid; gap: 10px; margin: 6px 0 10px; padding: 12px 14px; border: 2px solid var(--panel-ink); background: #fffdf7; box-shadow: 3px 3px 0 var(--panel-ink); }
+/* 第一次使用引导：默认折叠为紧凑单行条，确保所有屏幕下主盘面一屏完整呈现 */
+.first-run-guide { display: grid; gap: 8px; margin: 0; padding: 4px 10px; border: 2px solid var(--panel-ink); background: #fffdf7; box-shadow: 2px 2px 0 var(--panel-ink); }
+.first-run-guide.is-expanded { margin: 4px 0 6px; padding: 10px 12px; gap: 10px; box-shadow: 3px 3px 0 var(--panel-ink); }
+.first-run-guide:not(.is-expanded) .first-run-guide__steps { display: none; }
 .first-run-guide__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
-.first-run-guide__head b { font-size: 14px; letter-spacing: -.01em; }
-.first-run-guide__dismiss { padding: 5px 10px; border: 1.5px solid var(--panel-ink); background: transparent; color: var(--panel-ink); font: 800 10px var(--paipan-font-mono); cursor: pointer; }
+.first-run-guide__head b { font-size: 13px; letter-spacing: -.01em; }
+.first-run-guide__toggle,
+.first-run-guide__dismiss { padding: 3px 9px; border: 1.5px solid var(--panel-ink); background: transparent; color: var(--panel-ink); font: 800 10px var(--paipan-font-mono); cursor: pointer; }
+.first-run-guide__toggle:hover,
 .first-run-guide__dismiss:hover { background: var(--paipan-ground); }
 .first-run-guide__steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
 .first-run-guide__steps li { display: grid; gap: 4px; align-content: start; padding: 10px; border: 1.5px solid var(--panel-line); background: var(--paipan-paper); }
@@ -539,9 +543,9 @@
 .first-run-guide__steps em { padding: 0 4px; border: 1px solid var(--panel-ink); background: var(--paipan-accent); color: var(--panel-ink); font-style: normal; font-weight: 800; }
 .first-run-guide__action { justify-self: start; margin-top: 2px; padding: 6px 10px; border: 2px solid var(--panel-ink); background: var(--paipan-accent); color: var(--panel-ink); font: 800 11px var(--paipan-font); cursor: pointer; box-shadow: 2px 2px 0 var(--panel-ink); }
 .first-run-guide__action:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--panel-ink); }
-.first-run-guide :is(.first-run-guide__dismiss, .first-run-guide__action):focus-visible { outline: 3px solid var(--paipan-red); outline-offset: 2px; }
-.first-run-guide__head-actions { display: inline-flex; flex-wrap: wrap; gap: 6px; }
-.first-run-guide__start { padding: 5px 10px; border: 2px solid var(--panel-ink); background: var(--paipan-accent); color: var(--panel-ink); font: 800 10px var(--paipan-font-mono); cursor: pointer; box-shadow: 2px 2px 0 var(--panel-ink); }
+.first-run-guide :is(.first-run-guide__toggle, .first-run-guide__dismiss, .first-run-guide__action):focus-visible { outline: 3px solid var(--paipan-red); outline-offset: 2px; }
+.first-run-guide__head-actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.first-run-guide__start { padding: 3px 9px; border: 1.5px solid var(--panel-ink); background: var(--paipan-accent); color: var(--panel-ink); font: 800 10px var(--paipan-font-mono); cursor: pointer; box-shadow: 1.5px 1.5px 0 var(--panel-ink); }
 .first-run-guide__start:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--panel-ink); }
 .first-run-guide__start:focus-visible { outline: 3px solid var(--paipan-red); outline-offset: 2px; }
 .first-run-guide__mobile-bar { display: none; }
@@ -602,34 +606,34 @@
 @media (max-width: 720px) {
   .first-run-guide {
     position: static;
-    margin: 6px 8px 0;
-    padding: 4px 10px;
-    gap: 8px;
+    margin: 4px 6px 0;
+    padding: 2px 8px;
+    gap: 6px;
     box-shadow: 2px 2px 0 var(--panel-ink);
   }
   .first-run-guide__mobile-bar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    min-height: 32px;
+    gap: 6px;
+    min-height: 26px;
   }
   .first-run-guide__mobile-toggle {
     flex: 1 1 auto;
     min-width: 0;
-    min-height: 32px;
-    padding: 4px 0;
+    min-height: 26px;
+    padding: 2px 0;
     border: 0;
     background: transparent;
     color: var(--paipan-ink);
-    font: 850 12px/1.25 var(--paipan-font);
+    font: 850 11px/1.2 var(--paipan-font);
     text-align: left;
     cursor: pointer;
   }
   .first-run-guide__mobile-dismiss {
     flex: 0 0 auto;
-    min-height: 28px;
-    padding: 3px 8px;
+    min-height: 24px;
+    padding: 2px 7px;
     border: 1.5px solid var(--paipan-ink);
     background: var(--paipan-ground);
     color: var(--paipan-ink);
@@ -641,10 +645,10 @@
     display: none;
   }
   .first-run-guide.is-mobile-expanded {
-    padding: 10px 12px;
+    padding: 8px 10px;
   }
   .first-run-guide__steps { grid-template-columns: 1fr; }
-  .shengtian-handoff-banner { margin: 6px 8px 0; }
+  .shengtian-handoff-banner { margin: 4px 6px 0; }
   .qimen-handoff-card__link { width: 100%; }
 }
 
