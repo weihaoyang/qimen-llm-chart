@@ -1478,3 +1478,34 @@ html body .page-shell.product-chart .kline-legend span {
   box-shadow: none !important;
 }
 
+/* ==========================================================================
+   Round 5 — Global Eyebrow Zero-Tolerance, 375px Precision & Reduced Motion
+   ========================================================================== */
+html body .page-shell.product-chart .divination-panel__topline,
+html body .page-shell.product-chart .divination-panel__kicker,
+html body .page-shell.product-chart .divination-panel__rule,
+html body .page-shell.product-chart .visual-kicker,
+html body .page-shell.product-chart .bazi-compatibility-kicker,
+html body .page-shell.product-chart .bazi-reverse-kicker {
+  display: none !important;
+}
+
+/* On compact phones (<= 390px), when a palace carries 3 status badges (e.g. 6宫 乾),
+   omit the secondary 内盘/外盘 suffix so the palace title & badges never crowd. */
+@media (max-width: 390px) {
+  html body .page-shell.product-chart[data-mode="qimen"] .palace-card__header:has(.palace-card__status > :nth-child(3)) .palace-card__identity span {
+    display: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body .product-chart *,
+  html body .product-chart *::before,
+  html body .product-chart *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+

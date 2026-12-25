@@ -1803,15 +1803,25 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
   };
 
   useEffect(() => {
-    if (!chartAnalysisOpen) return;
+    if (!sourceLibraryOpen && !chartAnalysisOpen && !birthLibraryOpen && !mobileAccountOpen) return;
 
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setChartAnalysisOpen(false);
+      if (event.key !== "Escape") return;
+      if (sourceLibraryOpen) {
+        setSourceLibraryOpen(false);
+      } else if (chartAnalysisOpen) {
+        setChartAnalysisOpen(false);
+      } else if (birthLibraryOpen) {
+        if (renamingBirthId) return;
+        setBirthLibraryOpen(false);
+      } else if (mobileAccountOpen) {
+        setMobileAccountOpen(false);
+      }
     };
 
     document.addEventListener("keydown", closeOnEscape);
     return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [chartAnalysisOpen]);
+  }, [sourceLibraryOpen, chartAnalysisOpen, birthLibraryOpen, mobileAccountOpen, renamingBirthId]);
 
   useEffect(() => {
     if (!parametersOpen) {
@@ -1975,7 +1985,6 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       <div className="sidebar-quick-controls__heading">
         <div>
           <span>排盘模式</span>
-          <small>单张看当前；序列按时间间隔连续生成多张盘，用于连续分析</small>
         </div>
         <div className="quick-chart-toggle" role="tablist" aria-label="排盘类型">
           <button

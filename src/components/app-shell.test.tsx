@@ -70,7 +70,7 @@ describe("AppShell", () => {
     expect(document.querySelector('[data-layout="chart-analysis-drawer"]')).toBeInTheDocument();
     expect(screen.queryByText(/云端同步失败，已保留本地草稿/)).not.toBeInTheDocument();
     expect(screen.queryByLabelText("新的排盘时间")).not.toBeInTheDocument();
-    expect(screen.getByRole("combobox", { name: "对话方式" })).toBeInTheDocument();
+    expect(screen.getByRole("tablist", { name: "对话方式" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /盘面总览/ })).toBeInTheDocument();
     // AI 面板已收敛：桌面非三盘模式下 AI 常驻右侧对话区，不再有重复的「盘面分析」抽屉按钮
     expect(screen.queryByRole("button", { name: /盘面分析/ })).not.toBeInTheDocument();
@@ -399,7 +399,8 @@ describe("AppShell", () => {
     expect(expected).toBeGreaterThan(0);
     expect(screen.getByText(`命中 ${expected} / ${PROVENANCE.length} 条`)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "关闭资料库" }));
+    // Escape 键与关闭按钮都可退回盘面
+    fireEvent.keyDown(document, { key: "Escape" });
     expect(screen.queryByRole("dialog", { name: "出处与原文资料库" })).not.toBeInTheDocument();
   }, 60000);
 
