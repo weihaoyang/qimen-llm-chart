@@ -441,6 +441,13 @@ html body .page-shell.product-chart[data-shell] :is(.chart-toolbar__time-group, 
 }
 
 @media (max-width: 720px) {
+  .product-chart .observatory-hero > .chart-toolbar__time-group {
+    justify-self: start;
+    flex-wrap: wrap;
+    max-width: 100%;
+    padding-left: 2px;
+  }
+
   .product-chart .mobile-hero .chart-toolbar__readout {
     flex-flow: row wrap;
     align-items: baseline;
