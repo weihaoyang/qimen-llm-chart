@@ -206,9 +206,11 @@ export function AgentConversation(props: InspectorPanelProps) {
     if (props.agentConversation.length && !runtime.thread.getState().messages.length) {
       runtime.thread.reset(props.agentConversation.map(m => ({ role: m.role, content: m.content })));
     }
-    // External chart/map suggestions populate the same composer; they do not submit twice.
-    if (props.agentQuestion) runtime.thread.composer.setText(props.agentQuestion);
-  }), [props.agentConversation, props.agentQuestion, runtime]);
+    // Only populate the composer for explicit user/handoff topics, not verbose technical defaults.
+    if (props.agentQuestion && props.agentQuestion.trim() && props.agentQuestion !== props.defaultAgentQuestion) {
+      runtime.thread.composer.setText(props.agentQuestion);
+    }
+  }), [props.agentConversation, props.agentQuestion, props.defaultAgentQuestion, runtime]);
   const latestAssistantContent =
     props.agentResult ||
     [...props.agentConversation].reverse().find((message) => message.role === "assistant")?.content ||
@@ -231,59 +233,54 @@ export function AgentConversation(props: InspectorPanelProps) {
 
   return <AssistantRuntimeProvider runtime={runtime}><ThreadPrimitive.Root className={styles.root} data-agent-conversation="root">
     <header className={styles.head}>
-      <div><small>知几 / DIALOGUE</small><h3>{props.agentTitle ?? "盘面解读"}</h3></div>
+      <div><h3>{props.agentTitle ?? "盘面解读"}</h3></div>
       <div className={styles.headActions}>
         <button type="button" onClick={() => setHistoryOpen((value) => !value)} aria-expanded={historyOpen}>历史</button>
         {props.platformStatus === "checking" ? (
-          <span className={styles.quotaBadge}>正在读取账户…</span>
-        ) : isUnauthenticated ? (
-          props.onLogin ? (
-            <button type="button" className={styles.loginBadgeButton} onClick={props.onLogin}>
-              未登录 · 登录解锁 AI
-            </button>
-          ) : (
-            <span className={styles.quotaBadge}>未登录 · 登录解锁 AI</span>
-          )
-        ) : (
+          <span className={styles.quotaBadge}>读取中…</span>
+        ) : !isUnauthenticated ? (
           <span className={styles.quotaBadge}>
-            {props.agentUsageAvailable > 0 ? `余 ${props.agentUsageAvailable} 轮` : "暂无可用轮次 · 购买额度"}
+            {props.agentUsageAvailable > 0 ? `余 ${props.agentUsageAvailable} 轮` : "购买额度"}
           </span>
-        )}
+        ) : null}
       </div>
     </header>
     {historyOpen ? <aside className={styles.history}><div className={styles.historyHead}><strong>历史会话</strong><button type="button" onClick={() => { activeSessionId.current = null; setActiveSessionIdState(null); runtime.thread.reset([]); setHistoryOpen(false); }}>新建</button></div>{savedSessions.length ? savedSessions.map((session) => <div className={`${styles.historyRow} ${activeSessionIdState === session.id ? styles.historyCurrent : ""}`} key={session.id}><button type="button" className={styles.historyItem} onClick={() => { activeSessionId.current = session.id; setActiveSessionIdState(session.id); runtime.thread.reset(session.messages.map((m) => ({ role: m.role, content: m.content }))); setHistoryOpen(false); }}><strong>{session.title}</strong><small>{activeSessionIdState === session.id ? "当前会话 · " : ""}{session.status === "archived" ? "已归档 · " : ""}{new Date(session.updatedAt).toLocaleString("zh-CN")}</small></button><div className={styles.historyActions}><button type="button" aria-label="重命名会话" onClick={() => renameSession(session)}>改名</button><button type="button" aria-label="归档会话" onClick={() => archiveSession(session)}>归档</button><button type="button" aria-label="删除会话" onClick={() => void deleteSession(session)}>删除</button></div></div>) : <small className={styles.historyEmpty}>暂无历史会话</small>}</aside> : null}
-    <label className={styles.modePicker}>
-      <span>对话方式</span>
-      <select
-        value={conversationMode}
-        onChange={(event) => {
-          const nextMode = event.target.value as AgentConversationMode;
-          setConversationMode(nextMode);
-          props.onConversationModeChange?.(nextMode);
-        }}
-      >
-        <option value="free">自由对话</option>
-        <option value="interview">人生访谈</option>
-        <option value="calibration">出生校时</option>
-        <option value="recalculate">重新排盘</option>
-      </select>
-    </label>
+    <div className={styles.modeRail} role="tablist" aria-label="对话方式">
+      {([
+        ["free", "自由对话"],
+        ["interview", "人生访谈"],
+        ["calibration", "出生校时"],
+        ["recalculate", "重新排盘"],
+      ] as const).map(([value, label]) => (
+        <button
+          key={value}
+          type="button"
+          role="tab"
+          aria-selected={conversationMode === value}
+          className={conversationMode === value ? styles.modeTabActive : styles.modeTab}
+          onClick={() => {
+            setConversationMode(value);
+            props.onConversationModeChange?.(value);
+          }}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
     {toolEvents.some((event) => event.type === "tool_start" || event.type === "tool_result" || event.type === "chart_update") ? <div className={styles.toolCards} aria-label="工具调用记录">{toolEvents.filter((event) => event.type === "tool_start" || event.type === "tool_result" || event.type === "chart_update").slice(-4).map((event, index) => <div className={styles.toolCard} key={`${event.type}-${index}`}><strong>{event.type === "tool_start" ? `调用 ${event.toolName}` : event.type === "tool_result" ? `${event.toolName} · ${event.status === "success" ? "完成" : "失败"}` : "盘面已更新"}</strong><span>{event.type === "tool_start" ? `关键参数：${event.inputSummary ?? "参数已校验"}` : event.summary}</span>{event.type === "chart_update" && event.calibration ? <><small>候选时辰：{event.calibration.candidates.map((candidate: { time: string }) => candidate.time).join("、")}。{event.calibration.evidence ? `已确认：${event.calibration.evidence}。` : ""}{event.calibration.instruction}</small><div className={styles.toolCardActions}>{event.calibration.candidates.map((candidate) => <button type="button" key={candidate.time} onClick={() => props.onChartContextUpdate?.({ ...event, profile: candidate.profile, structuredText: candidate.structuredText, jsonPayload: candidate.jsonPayload })}>应用 {candidate.time}</button>)}</div></> : null}{event.type === "chart_update" ? <div className={styles.toolCardActions}><button type="button" onClick={() => props.onChartContextUpdate?.(event)}>应用到当前盘面</button><button type="button" onClick={() => props.agentStreamConfig?.onRestoreChartContext?.()}>恢复上一盘面</button></div> : null}</div>)}</div> : null}
     <ThreadPrimitive.Viewport className={styles.viewport} data-agent-conversation="viewport">
-      <ThreadPrimitive.If empty><div className={styles.welcome}><span>从你的问题开始</span><p>选择一个方向，Agent 会结合当前盘面继续追问。</p><div>{starterPrompts.map((prompt) => <button type="button" key={prompt.label} onClick={()=>runtime.thread.composer.setText(prompt.question)}>{prompt.label} <b aria-hidden="true">↗</b></button>)}</div></div></ThreadPrimitive.If>
+      <ThreadPrimitive.If empty><div className={styles.welcome}><span>从当前盘面发问</span><div>{starterPrompts.map((prompt) => <button type="button" key={prompt.label} onClick={()=>runtime.thread.composer.setText(prompt.question)}>{prompt.label} <b aria-hidden="true">↗</b></button>)}</div></div></ThreadPrimitive.If>
       <ThreadPrimitive.Messages components={{UserMessage,AssistantMessage}} />
       <ThreadPrimitive.If running><p className={styles.generating} role="status">● 正在生成回答…</p></ThreadPrimitive.If>
       {toolStatus ? <p className={styles.toolStatus} role="status">◇ {toolStatus}</p> : null}
     </ThreadPrimitive.Viewport>
     {isUnauthenticated ? (
       <div className={styles.loginPrompt} role="region" aria-label="AI 登录提示">
-        <div>
-          <strong>排盘功能永久免费</strong>
-          <p>登录奇点序列账号即可开启 AI 盘面解读</p>
-        </div>
+        <span>登录后开启 AI 解读</span>
         {props.onLogin ? (
           <button type="button" className={styles.loginPromptButton} onClick={props.onLogin}>
-            立即登录 →
+            登录
           </button>
         ) : null}
       </div>
@@ -293,20 +290,20 @@ export function AgentConversation(props: InspectorPanelProps) {
         <span>{props.agentError}</span>
         {isUnauthenticated && props.onLogin ? (
           <button type="button" className={styles.errorLoginButton} onClick={props.onLogin}>
-            登录平台账户
+            登录
           </button>
         ) : null}
       </div>
     ) : null}
     <ComposerPrimitive.Root className={styles.composer}>
-      <ComposerPrimitive.Input className={styles.input} aria-label="发送给 Agent 的问题" placeholder="继续追问，或说说你的具体情况…" maxLength={2000} />
-      <div className={styles.composerFoot}><small>Enter 发送 · Shift + Enter 换行</small><ThreadPrimitive.If running={false}><ComposerPrimitive.Send disabled={!props.structuredText} className={styles.send}>提交分析 ↑</ComposerPrimitive.Send></ThreadPrimitive.If><ThreadPrimitive.If running><ComposerPrimitive.Cancel className={styles.send}>停止 ■</ComposerPrimitive.Cancel></ThreadPrimitive.If></div>
+      <ComposerPrimitive.Input className={styles.input} aria-label="发送给 Agent 的问题" placeholder="输入想问的事，或点上方切入点直接带入…" maxLength={2000} />
+      <div className={styles.composerFoot}><small title="Shift + Enter 换行">Enter 发送</small><ThreadPrimitive.If running={false}><ComposerPrimitive.Send disabled={!props.structuredText} className={styles.send}>提交分析 ↑</ComposerPrimitive.Send></ThreadPrimitive.If><ThreadPrimitive.If running><ComposerPrimitive.Cancel className={styles.send}>停止 ■</ComposerPrimitive.Cancel></ThreadPrimitive.If></div>
     </ComposerPrimitive.Root>
     <div className={styles.handoffBar}>
       <a className={styles.handoffLink} href={shengtianHandoffUrl}>
         带入胜天半子 · 推演现实方案 →
       </a>
     </div>
-    <p className={styles.footnote}>重新生成会重新请求分析。术数解读供参考，请结合现实信息。</p>
+    <p className={styles.footnote}>术数解读供参考，请结合现实判断</p>
   </ThreadPrimitive.Root></AssistantRuntimeProvider>;
 }
