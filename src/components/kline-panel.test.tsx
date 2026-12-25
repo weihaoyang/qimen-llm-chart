@@ -1,6 +1,6 @@
 /** @vitest-environment jsdom */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import type { KlinePoint, KlineSeries } from "@/lib/qimen/kline";
 import { DEFAULT_WINDOW_RADIUS } from "@/lib/kline/life-kline-reading";
@@ -101,5 +101,15 @@ describe("KlinePanel heads-up display", () => {
     // year the chart was not even showing.
     const { container } = renderPanel(CLOCK);
     expect(container.querySelectorAll(".kline-hud")).toHaveLength(0);
+  });
+
+  it("includes selected K-line context in the Shengtian handoff link", () => {
+    renderPanel(CLOCK);
+    const link = screen.getByRole("link", { name: /带入胜天半子/ }) as HTMLAnchorElement;
+    const url = new URL(link.href);
+    expect(url.origin).toBe("https://shengtian.singseq.com");
+    expect(url.searchParams.get("from")).toBe("zhiji");
+    expect(url.searchParams.get("mode")).toBe("research");
+    expect(url.searchParams.get("seed")).toContain("Y2026");
   });
 });

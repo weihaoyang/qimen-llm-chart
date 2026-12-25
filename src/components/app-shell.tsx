@@ -49,6 +49,11 @@ import {
 } from "@/lib/profile";
 import { mergeBirthProfiles, parseBirthLibrary, readFileText, serializeBirthLibrary, formatBirthProfileMeta, type BirthProfileEntry } from "@/lib/birth-library";
 import { getDefaultSequenceInput } from "@/lib/qimen/defaults";
+import {
+  buildShengtianHandoffUrl,
+  parseShengtianInboundHandoff,
+  stripInboundHandoffParams,
+} from "@/lib/handoff/cross-product";
 import { buildQimenChartFromProfile } from "@/lib/qimen/chart";
 import { DEFAULT_QIMEN_SETTINGS, type QimenSettings } from "@/lib/qimen/settings";
 import {
@@ -385,6 +390,7 @@ const syncSequenceWindowToStart = (sequence: ChartSequenceInput, startDatetime: 
 
 type AppShellProps = {
   platformConfig: PlatformClientConfig;
+  initialNowIso?: string;
 };
 
 /**
@@ -424,8 +430,16 @@ function useIsMobileViewport(query = MOBILE_VIEWPORT_QUERY) {
   return isMobile;
 }
 
-export function AppShell({ platformConfig }: AppShellProps) {
-  const [initialState] = useState(() => getInitialState());
+export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
+  const initialNow = useMemo(() => {
+    if (!initialNowIso) return undefined;
+    const parsed = Date.parse(initialNowIso);
+    return Number.isFinite(parsed) ? new Date(parsed) : undefined;
+  }, [initialNowIso]);
+  const [initialState] = useState(() =>
+    getInitialState(initialNow ?? HYDRATION_SAFE_DATE, HYDRATION_SAFE_TIME_ZONE),
+  );
+  const [shengtianBanner, setShengtianBanner] = useState<{ open: boolean; topic: string } | null>(null);
   const [mode, setMode] = useState<WorkbenchMode>("qimen");
   const [classicWorkspace, setClassicWorkspace] = useState<"daliuren" | null>(null);
   const [formState, setFormState] = useState<ProfileInput>(initialState.defaultInput);
@@ -600,6 +614,7 @@ export function AppShell({ platformConfig }: AppShellProps) {
   useEffect(() => {
     if (guidedTourSeen.seen) return undefined;
     if (typeof window === "undefined") return undefined;
+    if (window.matchMedia?.("(max-width: 720px)")?.matches) return undefined;
     const timer = window.setTimeout(() => {
       markTourSeen();
       setTourAutoStarted(true);
@@ -621,14 +636,19 @@ export function AppShell({ platformConfig }: AppShellProps) {
   const [productCenterOpen, setProductCenterOpen] = useState(false);
   const [platformLoginBusy, setPlatformLoginBusy] = useState(false);
   const [platformLoginError, setPlatformLoginError] = useState<string | null>(null);
-  const clock = useResolvedClock();
+  const clock = useResolvedClock(initialNow);
+  const initialClockSeeded = useRef(Boolean(initialNow));
+  const clockReconciledRef = useRef(false);
   // Replace the hydration-safe defaults with the visitor's real clock and time
-  // zone exactly once. The initial `useState` seeds above run with the fixed
-  // instant so the server HTML and the first client render agree; this effect is
-  // the single swap, and it only fires once `clock.resolved` flips — hence the
-  // `clock` dependency rather than an empty array.
+  // zone exactly once. When `initialNowIso` was supplied by the server, only
+  // reconcile if the visitor's browser time zone differs from `HYDRATION_SAFE_TIME_ZONE`.
   useEffect(() => {
-    if (!clock.resolved) return;
+    if (!clock.resolved || clockReconciledRef.current) return;
+    if (initialClockSeeded.current && clock.timeZone === HYDRATION_SAFE_TIME_ZONE) {
+      clockReconciledRef.current = true;
+      return;
+    }
+    clockReconciledRef.current = true;
     const currentState = getInitialState(clock.now, clock.timeZone);
     setFormState(currentState.defaultInput);
     setPartnerFormState({
@@ -1599,7 +1619,14 @@ export function AppShell({ platformConfig }: AppShellProps) {
       setAgentState(current => ({ ...current, [mode]: { ...current[mode], loading: false } }));
       return;
     }
-    openPlatformAccount();
+    setAgentState((current) => ({
+      ...current,
+      [mode]: {
+        ...current[mode],
+        loading: false,
+        error: "请先登录奇点序列账号后再使用 AI 盘面解读（排盘计算可永久免费使用）。",
+      },
+    }));
   };
 
   useEffect(() => {
@@ -1607,6 +1634,29 @@ export function AppShell({ platformConfig }: AppShellProps) {
     if (savedKline?.content) {
       setKlineAiContent(savedKline.content);
       setKlineAiKind(savedKline.klineKind ?? null);
+    }
+    const inbound = typeof window !== "undefined" ? parseShengtianInboundHandoff(window.location.search) : null;
+    if (inbound) {
+      setShengtianBanner({ open: true, topic: inbound.topic });
+      if (inbound.topic) {
+        setMode("qimen");
+        setAgentState((current) => ({
+          ...current,
+          qimen: {
+            ...current.qimen,
+            question: inbound.topic,
+            focus: "自定义问题",
+            error: null,
+          },
+        }));
+      }
+      const cleanedPath = stripInboundHandoffParams(
+        window.location.pathname,
+        window.location.search,
+        window.location.hash,
+      );
+      window.history.replaceState(window.history.state, document.title, cleanedPath);
+      return;
     }
     const active = loadActiveAgentSession();
     if (!active) return;
@@ -1748,6 +1798,7 @@ export function AppShell({ platformConfig }: AppShellProps) {
       onRecalculate={(datetime) => handleGenerate({ ...formState, datetime })}
       mode={mode}
       onAgentAnalyze={handleAgentAnalyze}
+      onLogin={() => void handlePlatformLogin()}
       onCopyResult={handleCopyAgentResult}
       onCopyJson={handleCopyJson}
       onCopyText={handleCopyText}
@@ -1859,6 +1910,21 @@ export function AppShell({ platformConfig }: AppShellProps) {
             {activeQimenChart ? (
               <aside className="qimen-board-info" aria-label="奇门盘面信息">
                 <SummaryStrip chart={activeQimenChart} />
+                <div className="qimen-handoff-card">
+                  <span>想把当前盘面带入现实推演？</span>
+                  <a
+                    className="qimen-handoff-card__link"
+                    href={buildShengtianHandoffUrl({
+                      mode: "qimen",
+                      topic: agentState.qimen.question || DEFAULT_AGENT_QUESTIONS.qimen,
+                      chart: `${activeQimenChart.raw.ju.type}${activeQimenChart.raw.ju.number}局 · ${activeQimenChart.raw.yuan} · 值符${activeQimenChart.raw.zhiFu.star}(${activeQimenChart.raw.zhiFu.position}宫) · 值使${activeQimenChart.raw.zhiShi.gate}(${activeQimenChart.raw.zhiShi.position}宫)`,
+                      aiSummary: agentState.qimen.content,
+                      seed: qimenStructuredText.slice(0, 600),
+                    })}
+                  >
+                    带入胜天半子 · 推演现实方案 →
+                  </a>
+                </div>
                 <QimenPatternPanel chart={activeQimenChart} />
               </aside>
             ) : null}
@@ -2400,6 +2466,32 @@ export function AppShell({ platformConfig }: AppShellProps) {
         />
       ) : null}
 
+      {shengtianBanner?.open ? (
+        <div className="shengtian-handoff-banner" role="region" aria-label="来自胜天半子的推演议题">
+          <div className="shengtian-handoff-banner__text">
+            <strong>已从「胜天半子」带入现实议题（以下排盘仅供传统文化视角参考）</strong>
+            {shengtianBanner.topic ? <p>议题：{shengtianBanner.topic}</p> : null}
+          </div>
+          <div className="shengtian-handoff-banner__actions">
+            <button
+              type="button"
+              className="shengtian-handoff-banner__cta"
+              onClick={() => setChartAnalysisOpen(true)}
+            >
+              打开 AI 盘面分析 →
+            </button>
+            <button
+              type="button"
+              className="shengtian-handoff-banner__close"
+              aria-label="关闭来自胜天半子的提示"
+              onClick={() => setShengtianBanner(null)}
+            >
+              ×
+            </button>
+          </div>
+        </div>
+      ) : null}
+
       {error ? <p className="error-banner">{error}</p> : null}
 
       {classicWorkspace ? (
@@ -2445,7 +2537,9 @@ export function AppShell({ platformConfig }: AppShellProps) {
 
       <footer className="qmdj-footer">
         <div className="qmdj-footer__compact">
-          <span>知几</span><span>© 2026 知几排盘</span>
+          <span>奇点序列 · 知几</span><span>© 2026 知几排盘</span>
+          <a href="https://shengtian.singseq.com" target="_blank" rel="noopener noreferrer">胜天半子 · 决策推演</a>
+          <a href="mailto:contact@singseq.com">contact@singseq.com</a>
           <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer">鄂ICP备2026026686号-1</a>
         </div>
       </footer>

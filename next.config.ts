@@ -26,6 +26,14 @@ const nextConfig: NextConfig = {
     // makes a local /paipan request crawl the entire drive before compiling.
     root: path.resolve(__dirname),
   },
+  webpack(config) {
+    config.resolve = config.resolve || {};
+    config.resolve.alias = {
+      ...(config.resolve.alias || {}),
+      "3meta$": path.resolve(__dirname, "node_modules/3meta/dist/3meta.esm.js"),
+    };
+    return config;
+  },
   poweredByHeader: false,
   async headers() {
     // NOTE: config headers OVERRIDE headers set by a route handler (verified

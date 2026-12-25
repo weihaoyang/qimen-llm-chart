@@ -1,6 +1,6 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 const DISMISS_KEY = "qmdj-first-run-guide-dismissed";
 const CHANGE_EVENT = "qmdj-first-run-guide-change";
@@ -63,10 +63,28 @@ export function FirstRunGuide({
   /** 启动分步高亮指引：把「在哪点」逐个指出来。 */
   onStartTour?: () => void;
 }) {
+  const [mobileExpanded, setMobileExpanded] = useState(false);
+
   if (!open) return null;
 
   return (
-    <aside className="first-run-guide" aria-label="第一次使用引导">
+    <aside
+      className={mobileExpanded ? "first-run-guide is-mobile-expanded" : "first-run-guide"}
+      aria-label="第一次使用引导"
+    >
+      <div className="first-run-guide__mobile-bar">
+        <button
+          type="button"
+          className="first-run-guide__mobile-toggle"
+          aria-expanded={mobileExpanded}
+          onClick={() => setMobileExpanded((value) => !value)}
+        >
+          {mobileExpanded ? "第一次用？四步上手 · 收起指引" : "第一次用？四步上手 · 展开指引"}
+        </button>
+        <button type="button" className="first-run-guide__mobile-dismiss" onClick={onDismiss}>
+          不再显示
+        </button>
+      </div>
       <div className="first-run-guide__head">
         <b>第一次用？四步上手</b>
         <span className="first-run-guide__head-actions">
@@ -101,7 +119,7 @@ export function FirstRunGuide({
           <b>③ 取用结果</b>
           <span>
             点右上「<em>复制盘面资料</em>」→ 复制或下载「结构化文本 · JSON · 文献」，可直接贴给 AI、存档或换设备继续；
-            想在本页直接问：桌面**右侧就是 AI 对话区**（直接在下方的输入框提问，可拖拽调宽），手机点底部「<em>AI 盘面分析</em>」。
+            想在本页直接问：桌面<strong>右侧就是 AI 对话区</strong>（直接在下方的输入框提问，可拖拽调宽），手机点底部「<em>AI 盘面分析</em>」。
           </span>
         </li>
         <li>

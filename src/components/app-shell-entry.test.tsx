@@ -5,8 +5,17 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { ChartWorkbenchEntry } from "./app-shell-entry";
 
 vi.mock("@/components/app-shell", () => ({
-  AppShell: ({ platformConfig }: { platformConfig: Record<string, string | undefined> }) => (
-    <output data-testid="platform-config">{JSON.stringify(platformConfig)}</output>
+  AppShell: ({
+    platformConfig,
+    initialNowIso,
+  }: {
+    platformConfig: Record<string, string | undefined>;
+    initialNowIso?: string;
+  }) => (
+    <>
+      <output data-testid="platform-config">{JSON.stringify(platformConfig)}</output>
+      <output data-testid="initial-now">{initialNowIso ?? ""}</output>
+    </>
   ),
 }));
 
@@ -28,5 +37,8 @@ describe("ChartWorkbenchEntry", () => {
       productCode: "qimen",
       clientId: "registered-qimen-client",
     });
+
+    const initialNowIso = screen.getByTestId("initial-now").textContent ?? "";
+    expect(Number.isFinite(Date.parse(initialNowIso))).toBe(true);
   });
 });

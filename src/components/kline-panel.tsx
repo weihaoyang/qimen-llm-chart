@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { Sparkles } from "lucide-react";
 import type { KlineKind, KlinePoint, KlineScale, KlineSeries } from "@/lib/qimen/kline";
+import { buildShengtianHandoffUrl } from "@/lib/handoff/cross-product";
 import { DEFAULT_WINDOW_RADIUS, defaultSelectedIndex, toLifeKlineRows, type LifeKlineRow } from "@/lib/kline/life-kline-reading";
 import { KLineChart, KLineLegend } from "./kline-chart";
 import { KLineHud } from "./kline-hud";
@@ -86,6 +87,24 @@ export function KlinePanel({ life, relationship, relationshipScales, aiContent, 
   // grid has room for a persistent readout, the life chart does not — a pinned
   // card there would sit on top of the candles it is describing.
   const hudRow = hovered ?? rows[selectedIndex] ?? rows.at(-1) ?? null;
+  const activeAiSummary = aiContent && (!aiKind || aiKind === kind) ? aiContent : "";
+  const selectedSummary = selected
+    ? `${selected.label} · 条件分 ${selected.score}（${selected.phase}）· ${selected.prediction}`
+    : "";
+  const shengtianHandoffUrl = buildShengtianHandoffUrl({
+    mode: "research",
+    topic: `${series.title}${selected ? ` · ${selected.label}` : ""}`,
+    chart: selectedSummary,
+    aiSummary: activeAiSummary,
+    seed: [
+      `来源：${series.title}`,
+      selectedSummary ? `关键阶段：${selectedSummary}` : "",
+      selected?.evidence?.length ? `支撑依据：${selected.evidence.slice(0, 4).join("；")}` : "",
+      activeAiSummary ? `三线参考：${activeAiSummary.slice(0, 600)}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  });
 
   return (
     <section className="kline-panel" aria-label={kind === "life" ? "八字人生 K 线" : "奇门序列盘感情 K 线"}>
@@ -153,7 +172,7 @@ export function KlinePanel({ life, relationship, relationshipScales, aiContent, 
           {kind === "life" && markers.length ? <div className="kline-panel__markers" aria-label="人生 K 线拐点与拉升说明"><div className="kline-panel__markers-head"><strong>拐点与拉升</strong><span>规则识别 · 原因可复核</span></div>{markers.slice(0, 8).map(({ point, marker }) => <button type="button" key={`marker-${point.index}`} className={`kline-panel__marker-row is-${marker.kind}`} onClick={() => setPickedIndex(point.index)}><b>{marker.label}</b><span>{point.datetime.slice(0, 4)} · {point.label}</span><em>{marker.reason}</em></button>)}</div> : null}
           <div className="kline-panel__keypoints"><strong>关键点</strong>{series.keyPoints.map((point) => <button type="button" key={`${point.datetime}-${point.index}`} onClick={() => setPickedIndex(point.index)}><span>{point.datetime.replace("T", " ")}</span><b>{point.score}</b><em>{point.keyPoint}</em></button>)}</div>
           {kind === "life" ? <KLineTextTable rows={rows} now={now} /> : null}
-          <div className="kline-panel__ai"><div><strong>AI 三线取象</strong><span>{kind === "life" ? "从大运、流年与阶段趋势推演上／中／下三档人生世界线" : "从奇门关系结构推演上／中／下三档感情世界线"}</span><small>每条世界线都给出触发条件、时间窗、行动建议与复盘边界。</small></div><button type="button" className="kline-panel__ai-button" onClick={() => onAnalyze(kind, kind === "relationship" ? scale : undefined)} disabled={loading}><Sparkles size={16} />{loading ? "正在生成" : "生成三条世界线"}</button></div>
+          <div className="kline-panel__ai"><div><strong>AI 三线取象</strong><span>{kind === "life" ? "从大运、流年与阶段趋势推演上／中／下三档人生世界线" : "从奇门关系结构推演上／中／下三档感情世界线"}</span><small>每条世界线都给出触发条件、时间窗、行动建议与复盘边界。</small></div><div className="kline-panel__ai-actions"><button type="button" className="kline-panel__ai-button" onClick={() => onAnalyze(kind, kind === "relationship" ? scale : undefined)} disabled={loading}><Sparkles size={16} />{loading ? "正在生成" : "生成三条世界线"}</button><a className="kline-panel__handoff-link" href={shengtianHandoffUrl}>带入胜天半子 · 推演现实方案 →</a></div></div>
           {aiError ? <p className="kline-panel__error">{aiError}</p> : null}
           {aiContent && aiKind === kind ? <section className="kline-panel__ai-report" aria-label={`${kind === "life" ? "人生" : "感情"} K线 AI 三条世界线报告`}><div><span>AI WORLDLINE REPORT · 上／中／下</span><strong>{kind === "life" ? "人生 K 线 · 三条世界线" : "感情 K 线 · 三条世界线"}</strong></div><pre className="kline-panel__ai-result">{aiContent}</pre></section> : null}
           <p className="kline-panel__disclaimer">{series.disclaimer}</p>

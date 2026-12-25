@@ -26,6 +26,7 @@ export type InspectorPanelProps = {
   copyState: "idle" | "text" | "json";
   onAgentQuestionChange: (value: string) => void;
   onAgentAnalyze: (question?: string) => void;
+  onLogin?: () => void;
   onCopyResult: () => Promise<void>;
   onCopyText: () => Promise<void>;
   onCopyJson: () => Promise<void>;

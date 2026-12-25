@@ -32,7 +32,7 @@ export const PalaceGrid = memo(function PalaceGrid({
           {chart.raw.ju.type}
           {chart.raw.ju.number}局
         </span>
-        <span>{chart.raw.yuan}元</span>
+        <span>{chart.raw.yuan.endsWith("元") ? chart.raw.yuan : `${chart.raw.yuan}元`}</span>
         <span>{chart.raw.season}</span>
         <span>{chart.raw.monthElement}</span>
         <Tooltip>

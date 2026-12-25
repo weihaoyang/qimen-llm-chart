@@ -4,6 +4,7 @@ import { AssistantRuntimeProvider, useLocalRuntime, ThreadPrimitive, MessagePrim
 import { AgentMarkdown } from "./agent-markdown";
 import type { InspectorPanelProps } from "./inspector-panel";
 import type { AgentConversationMessage, AgentConversationMode, AgentStreamEvent, AgentToolEvent } from "@/lib/agent/chat";
+import { buildShengtianHandoffUrl } from "@/lib/handoff/cross-product";
 import styles from "./agent-conversation.module.css";
 
 
@@ -145,7 +146,7 @@ export function AgentConversation(props: InspectorPanelProps) {
       const config=current.agentStreamConfig;
       const history=messages.filter(m=>m.role==="user"||m.role==="assistant").map(m=>({role:m.role as "user"|"assistant",content:m.content.filter(p=>p.type==="text").map(p=>p.text).join("")})).filter(m=>m.content);
       const question=history.at(-1)?.content ?? "";
-      if(!config) { current.onAgentQuestionChange(question); current.onAgentAnalyze(question); throw new Error("平台分析服务尚未就绪，请稍后重试。"); }
+      if(!config) { current.onAgentQuestionChange(question); current.onAgentAnalyze(question); return; }
       config.onStart();
       let text="";
       try {
@@ -208,12 +209,46 @@ export function AgentConversation(props: InspectorPanelProps) {
     // External chart/map suggestions populate the same composer; they do not submit twice.
     if (props.agentQuestion) runtime.thread.composer.setText(props.agentQuestion);
   }), [props.agentConversation, props.agentQuestion, runtime]);
+  const latestAssistantContent =
+    props.agentResult ||
+    [...props.agentConversation].reverse().find((message) => message.role === "assistant")?.content ||
+    "";
+  const isUnauthenticated =
+    props.platformStatus === "unauthenticated" || props.platformStatus === "error";
+  const shengtianHandoffUrl = buildShengtianHandoffUrl({
+    mode: props.mode,
+    topic: props.agentQuestion || props.defaultAgentQuestion,
+    chart: props.structuredText.split("\n").map((line) => line.trim()).filter(Boolean).slice(0, 3).join(" · "),
+    aiSummary: latestAssistantContent,
+    seed: [
+      props.agentQuestion ? `问题：${props.agentQuestion}` : "",
+      props.structuredText ? `盘面摘要：\n${props.structuredText.slice(0, 600)}` : "",
+      latestAssistantContent ? `知几参考：\n${latestAssistantContent.slice(0, 600)}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n\n"),
+  });
+
   return <AssistantRuntimeProvider runtime={runtime}><ThreadPrimitive.Root className={styles.root} data-agent-conversation="root">
     <header className={styles.head}>
       <div><small>知几 / DIALOGUE</small><h3>{props.agentTitle ?? "盘面解读"}</h3></div>
       <div className={styles.headActions}>
         <button type="button" onClick={() => setHistoryOpen((value) => !value)} aria-expanded={historyOpen}>历史</button>
-        <span className={styles.quotaBadge}>{props.agentUsageAvailable>0 ? `余 ${props.agentUsageAvailable} 轮` : "无可用额度"}</span>
+        {props.platformStatus === "checking" ? (
+          <span className={styles.quotaBadge}>正在读取账户…</span>
+        ) : isUnauthenticated ? (
+          props.onLogin ? (
+            <button type="button" className={styles.loginBadgeButton} onClick={props.onLogin}>
+              未登录 · 登录解锁 AI
+            </button>
+          ) : (
+            <span className={styles.quotaBadge}>未登录 · 登录解锁 AI</span>
+          )
+        ) : (
+          <span className={styles.quotaBadge}>
+            {props.agentUsageAvailable > 0 ? `余 ${props.agentUsageAvailable} 轮` : "暂无可用轮次 · 购买额度"}
+          </span>
+        )}
       </div>
     </header>
     {historyOpen ? <aside className={styles.history}><div className={styles.historyHead}><strong>历史会话</strong><button type="button" onClick={() => { activeSessionId.current = null; setActiveSessionIdState(null); runtime.thread.reset([]); setHistoryOpen(false); }}>新建</button></div>{savedSessions.length ? savedSessions.map((session) => <div className={`${styles.historyRow} ${activeSessionIdState === session.id ? styles.historyCurrent : ""}`} key={session.id}><button type="button" className={styles.historyItem} onClick={() => { activeSessionId.current = session.id; setActiveSessionIdState(session.id); runtime.thread.reset(session.messages.map((m) => ({ role: m.role, content: m.content }))); setHistoryOpen(false); }}><strong>{session.title}</strong><small>{activeSessionIdState === session.id ? "当前会话 · " : ""}{session.status === "archived" ? "已归档 · " : ""}{new Date(session.updatedAt).toLocaleString("zh-CN")}</small></button><div className={styles.historyActions}><button type="button" aria-label="重命名会话" onClick={() => renameSession(session)}>改名</button><button type="button" aria-label="归档会话" onClick={() => archiveSession(session)}>归档</button><button type="button" aria-label="删除会话" onClick={() => void deleteSession(session)}>删除</button></div></div>) : <small className={styles.historyEmpty}>暂无历史会话</small>}</aside> : null}
@@ -240,11 +275,38 @@ export function AgentConversation(props: InspectorPanelProps) {
       <ThreadPrimitive.If running><p className={styles.generating} role="status">● 正在生成回答…</p></ThreadPrimitive.If>
       {toolStatus ? <p className={styles.toolStatus} role="status">◇ {toolStatus}</p> : null}
     </ThreadPrimitive.Viewport>
-    {props.agentError ? <p className={styles.error} role="status">{props.agentError}</p> : null}
+    {isUnauthenticated ? (
+      <div className={styles.loginPrompt} role="region" aria-label="AI 登录提示">
+        <div>
+          <strong>排盘功能永久免费</strong>
+          <p>登录奇点序列账号即可开启 AI 盘面解读</p>
+        </div>
+        {props.onLogin ? (
+          <button type="button" className={styles.loginPromptButton} onClick={props.onLogin}>
+            立即登录 →
+          </button>
+        ) : null}
+      </div>
+    ) : null}
+    {props.agentError ? (
+      <div className={styles.error} role="status">
+        <span>{props.agentError}</span>
+        {isUnauthenticated && props.onLogin ? (
+          <button type="button" className={styles.errorLoginButton} onClick={props.onLogin}>
+            登录平台账户
+          </button>
+        ) : null}
+      </div>
+    ) : null}
     <ComposerPrimitive.Root className={styles.composer}>
       <ComposerPrimitive.Input className={styles.input} aria-label="发送给 Agent 的问题" placeholder="继续追问，或说说你的具体情况…" maxLength={2000} />
       <div className={styles.composerFoot}><small>Enter 发送 · Shift + Enter 换行</small><ThreadPrimitive.If running={false}><ComposerPrimitive.Send disabled={!props.structuredText} className={styles.send}>提交分析 ↑</ComposerPrimitive.Send></ThreadPrimitive.If><ThreadPrimitive.If running><ComposerPrimitive.Cancel className={styles.send}>停止 ■</ComposerPrimitive.Cancel></ThreadPrimitive.If></div>
     </ComposerPrimitive.Root>
+    <div className={styles.handoffBar}>
+      <a className={styles.handoffLink} href={shengtianHandoffUrl}>
+        带入胜天半子 · 推演现实方案 →
+      </a>
+    </div>
     <p className={styles.footnote}>重新生成会重新请求分析。术数解读供参考，请结合现实信息。</p>
   </ThreadPrimitive.Root></AssistantRuntimeProvider>;
 }

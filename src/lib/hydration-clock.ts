@@ -45,19 +45,31 @@ const readTimeZone = () => {
  * flips, rather than reading `new Date()` themselves — otherwise the page grows
  * a second, unsynchronized swap and the panels disagree about which day it is.
  */
-export const useResolvedClock = (): ResolvedClock => {
-  const [clock, setClock] = useState<ResolvedClock>({
-    now: HYDRATION_SAFE_DATE,
+export const useResolvedClock = (initialNow?: Date): ResolvedClock => {
+  const validInitialNow =
+    initialNow instanceof Date && Number.isFinite(initialNow.getTime())
+      ? initialNow
+      : null;
+  const [clock, setClock] = useState<ResolvedClock>(() => ({
+    now: validInitialNow ?? HYDRATION_SAFE_DATE,
     timeZone: HYDRATION_SAFE_TIME_ZONE,
-    resolved: false,
-  });
+    resolved: Boolean(validInitialNow),
+  }));
 
   useEffect(() => {
+    const timeZone = readTimeZone();
+    if (validInitialNow && timeZone === HYDRATION_SAFE_TIME_ZONE) {
+      return;
+    }
     // One-shot mount read of a client-only value: the server cannot know the
     // visitor's clock or time zone, so this is the only place they can come from.
     // eslint-disable-next-line react-hooks/set-state-in-effect -- one-shot mount read of a client-only value
-    setClock({ now: new Date(), timeZone: readTimeZone(), resolved: true });
-  }, []);
+    setClock({
+      now: validInitialNow ?? new Date(),
+      timeZone,
+      resolved: true,
+    });
+  }, [validInitialNow]);
 
   return clock;
 };

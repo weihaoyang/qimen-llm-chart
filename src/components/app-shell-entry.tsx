@@ -11,5 +11,10 @@ const getPublicPlatformConfig = () => {
 };
 
 export function ChartWorkbenchEntry() {
-  return <AppShell platformConfig={getPublicPlatformConfig()} />;
+  return (
+    <AppShell
+      platformConfig={getPublicPlatformConfig()}
+      initialNowIso={new Date().toISOString()}
+    />
+  );
 }

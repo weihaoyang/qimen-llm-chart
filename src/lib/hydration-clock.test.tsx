@@ -15,10 +15,10 @@ import {
  * effects, so index 0 is the pre-mount render — the one that has to match the
  * server's HTML byte for byte — and the last index is the settled value.
  */
-const capture = () => {
+const capture = (initialNow?: Date) => {
   const seen: ResolvedClock[] = [];
   const Probe = () => {
-    seen.push(useResolvedClock());
+    seen.push(useResolvedClock(initialNow));
     return null;
   };
   render(<Probe />);
@@ -86,5 +86,15 @@ describe("useResolvedClock", () => {
 
     expect(() => capture()).not.toThrow();
     expect(capture().at(-1)!.timeZone).toBe(HYDRATION_SAFE_TIME_ZONE);
+  });
+
+  it("uses a valid initialNow deterministically from the first render", () => {
+    const serverNow = new Date("2026-12-25T08:30:00.000Z");
+    const [first, last] = [capture(serverNow)[0], capture(serverNow).at(-1)!];
+    expect(first.now).toBe(serverNow);
+    expect(first.resolved).toBe(true);
+    expect(first.timeZone).toBe(HYDRATION_SAFE_TIME_ZONE);
+    expect(last.now).toBe(serverNow);
+    expect(last.resolved).toBe(true);
   });
 });

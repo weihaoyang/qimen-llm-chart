@@ -544,6 +544,22 @@
 .first-run-guide__start { padding: 5px 10px; border: 2px solid var(--panel-ink); background: var(--paipan-accent); color: var(--panel-ink); font: 800 10px var(--paipan-font-mono); cursor: pointer; box-shadow: 2px 2px 0 var(--panel-ink); }
 .first-run-guide__start:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--panel-ink); }
 .first-run-guide__start:focus-visible { outline: 3px solid var(--paipan-red); outline-offset: 2px; }
+.first-run-guide__mobile-bar { display: none; }
+
+/* 跨产品互导与统一生态操作 */
+.shengtian-handoff-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0 8px; padding: 10px 12px; border: 2px solid var(--paipan-ink); background: #fff7d6; color: var(--paipan-ink); box-shadow: 3px 3px 0 var(--paipan-ink); }
+.shengtian-handoff-banner__text { min-width: 0; flex: 1 1 220px; }
+.shengtian-handoff-banner__text strong { display: block; font-size: 12.5px; line-height: 1.4; }
+.shengtian-handoff-banner__text p { margin: 3px 0 0; font-size: 12px; color: var(--panel-muted); overflow-wrap: anywhere; }
+.shengtian-handoff-banner__actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.shengtian-handoff-banner__cta { min-height: 34px; padding: 6px 12px; border: 2px solid var(--paipan-ink); background: var(--paipan-accent); color: var(--paipan-ink); font: 850 12px/1.2 var(--paipan-font); cursor: pointer; box-shadow: 2px 2px 0 var(--paipan-ink); }
+.shengtian-handoff-banner__close { min-width: 32px; min-height: 32px; border: 1.5px solid var(--paipan-ink); background: var(--paipan-paper); color: var(--paipan-ink); font: 900 16px/1 var(--paipan-font-mono); cursor: pointer; }
+.qimen-handoff-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 8px 0; padding: 9px 11px; border: 2px solid var(--paipan-ink); background: #fff7d6; box-shadow: 2px 2px 0 var(--paipan-ink); font-size: 12px; font-weight: 750; }
+.qimen-handoff-card__link { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding: 6px 12px; border: 1.5px solid var(--paipan-ink); background: var(--paipan-ink); color: #fffdf7; font: 800 12px/1.2 var(--paipan-font); text-decoration: none; box-shadow: 2px 2px 0 var(--paipan-accent); }
+.qimen-handoff-card__link:hover { background: #2a2a2d; }
+.kline-panel__ai-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.kline-panel__handoff-link { display: inline-flex; align-items: center; justify-content: center; min-height: 38px; padding: 8px 14px; border: 2px solid var(--paipan-ink); background: var(--paipan-ink); color: #fffdf7; font: 800 12px/1.2 var(--paipan-font); text-decoration: none; box-shadow: 2px 2px 0 var(--paipan-accent); }
+.kline-panel__handoff-link:hover { background: #2a2a2d; }
 
 /* 分步高亮指引：本页内逐个指出「在哪点」 */
 .guided-tour { position: fixed; inset: 0; z-index: 200; }
@@ -582,19 +598,53 @@
   .guided-tour__callout { right: 12px; left: 12px !important; width: auto !important; }
 }
 
-/* 手机端：引导改成浮层（底部抽屉式），不挤占盘面；z-index 低于底部操作条（80），留出 76px 空间 */
+/* 手机端：引导保留在文档流内并默认折叠为紧凑单行，不遮挡九宫盘面 */
 @media (max-width: 720px) {
   .first-run-guide {
-    position: fixed;
-    right: 8px;
-    bottom: 76px;
-    left: 8px;
-    z-index: 70;
-    max-height: 62dvh;
-    overflow: auto;
-    margin: 0;
-    box-shadow: 4px 4px 0 var(--panel-ink);
+    position: static;
+    margin: 6px 8px 0;
+    padding: 4px 10px;
+    gap: 8px;
+    box-shadow: 2px 2px 0 var(--panel-ink);
+  }
+  .first-run-guide__mobile-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 32px;
+  }
+  .first-run-guide__mobile-toggle {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 32px;
+    padding: 4px 0;
+    border: 0;
+    background: transparent;
+    color: var(--paipan-ink);
+    font: 850 12px/1.25 var(--paipan-font);
+    text-align: left;
+    cursor: pointer;
+  }
+  .first-run-guide__mobile-dismiss {
+    flex: 0 0 auto;
+    min-height: 28px;
+    padding: 3px 8px;
+    border: 1.5px solid var(--paipan-ink);
+    background: var(--paipan-ground);
+    color: var(--paipan-ink);
+    font: 800 10px/1.1 var(--paipan-font-mono);
+    cursor: pointer;
+  }
+  .first-run-guide:not(.is-mobile-expanded) .first-run-guide__head,
+  .first-run-guide:not(.is-mobile-expanded) .first-run-guide__steps {
+    display: none;
+  }
+  .first-run-guide.is-mobile-expanded {
+    padding: 10px 12px;
   }
   .first-run-guide__steps { grid-template-columns: 1fr; }
+  .shengtian-handoff-banner { margin: 6px 8px 0; }
+  .qimen-handoff-card__link { width: 100%; }
 }
 

@@ -158,12 +158,14 @@ describe("AppShell", () => {
     expect(container.querySelector(".observatory-hero__manifesto")).toBeNull();
     expect(container.querySelector(".observatory-hero__workspace")).toBeNull();
 
-    // ...and neither may its copy. Checked on the whole rendered text so a
-    // future branch cannot smuggle it back in behind a new element.
+    // ...and neither may its retired copy. Checked on the whole rendered text so
+    // a future branch cannot smuggle it back in behind a new element, while
+    // allowing the explicit R3 胜天半子 cross-product ecosystem handoff link.
     const text = container.textContent ?? "";
-    for (const retired of ["胜天半子", "以身入局", "重构命运", "人生决策控制室", "关键决策树", "K 线观测"]) {
+    for (const retired of ["以身入局", "重构命运", "人生决策控制室", "关键决策树", "K 线观测"]) {
       expect(text).not.toContain(retired);
     }
+    expect(screen.getAllByRole("link", { name: /胜天半子/ }).length).toBeGreaterThan(0);
   }, 60000);
 
   it("renames a saved 出生档案 profile", async () => {
