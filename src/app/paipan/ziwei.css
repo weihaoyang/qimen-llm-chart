@@ -7,13 +7,20 @@
   color:var(--ziwei-border);
 }
 .product-chart[data-mode="ziwei"] .ziwei-panel__meta-toggle { display:none; }
-.product-chart[data-mode="ziwei"] .ziwei-panel__meta { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(6px,1cqw,10px); }
-.product-chart[data-mode="ziwei"] .ziwei-meta-chip { min-width:0; display:flex; flex-direction:column; gap:5px; padding:clamp(9px,1.4cqw,15px); background:var(--ziwei-paper); border:3px solid var(--ziwei-border); border-radius:2px; box-shadow:5px 5px 0 var(--ziwei-border); }
-.product-chart[data-mode="ziwei"] .ziwei-meta-chip span { color:var(--ziwei-muted); font:900 clamp(10px,1.25cqw,14px)/1.1 var(--paipan-font-mono,ui-monospace,monospace); letter-spacing:.06em; }
-.product-chart[data-mode="ziwei"] .ziwei-meta-chip strong { min-width:0; overflow-wrap:anywhere; color:var(--ziwei-border); font:900 clamp(16px,2.2cqw,25px)/1.15 var(--paipan-font-display,Georgia,serif); }
+.product-chart[data-mode="ziwei"] .ziwei-panel__meta { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(5px,.8cqw,8px); }
+.product-chart[data-mode="ziwei"] .ziwei-meta-chip { min-width:0; display:flex; flex-direction:row; align-items:baseline; justify-content:space-between; gap:6px; padding:5px 10px; background:var(--ziwei-paper); border:2px solid var(--ziwei-border); border-radius:2px; box-shadow:2px 2px 0 var(--ziwei-border); }
+.product-chart[data-mode="ziwei"] .ziwei-meta-chip span { color:var(--ziwei-muted); font:850 10px/1.1 var(--paipan-font-mono,ui-monospace,monospace); letter-spacing:.04em; white-space:nowrap; }
+.product-chart[data-mode="ziwei"] .ziwei-meta-chip strong { min-width:0; overflow-wrap:anywhere; color:var(--ziwei-border); font:900 13px/1.15 var(--paipan-font-display,Georgia,serif); text-align:right; }
 
-/* The canvas is the size container; the iztro grid fills it exactly. */
-.product-chart[data-mode="ziwei"] .ziwei-panel__canvas { width:min(100%,1120px); max-width:100%; min-width:0; aspect-ratio:1; margin-inline:auto; padding:clamp(7px,1.2cqw,16px); box-sizing:border-box; container-type:inline-size; overflow:visible; background:var(--ziwei-paper); border:3px solid var(--ziwei-border); box-shadow:7px 7px 0 var(--ziwei-border); }
+/* The canvas is the size container; the iztro grid fills it exactly.
+   On desktop, cap to the remaining viewport height so all 12 palaces fit in one screen. */
+.product-chart[data-mode="ziwei"] .ziwei-panel__canvas { width:min(100%,calc(100dvh - 266px),920px); max-width:100%; max-height:calc(100dvh - 266px); min-width:0; aspect-ratio:1; margin-inline:auto; padding:clamp(5px,1cqw,12px); box-sizing:border-box; container-type:inline-size; overflow:visible; background:var(--ziwei-paper); border:3px solid var(--ziwei-border); box-shadow:6px 6px 0 var(--ziwei-border); }
+@media (min-width:1560px) {
+  .product-chart[data-mode="ziwei"] .ziwei-panel__canvas { width:min(100%,calc(100dvh - 234px),960px); max-height:calc(100dvh - 234px); }
+}
+@media (min-width:721px) and (max-width:1024px) {
+  .product-chart[data-mode="ziwei"] .ziwei-panel__canvas { width:min(100%,calc(100dvh - 304px),760px); max-height:calc(100dvh - 304px); }
+}
 .product-chart[data-mode="ziwei"] .ziwei-panel__canvas > .iztro-astrolabe { width:100%; height:100%; min-width:0; min-height:0; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); grid-template-rows:repeat(4,minmax(0,1fr)); grid-template-areas:"g3 g4 g5 g6" "g2 ct ct g7" "g1 ct ct g8" "g0 g11 g10 g9"; gap:clamp(2px,.55cqw,7px); font-family:var(--paipan-font-display,Georgia,serif); text-align:left; }
 .product-chart[data-mode="ziwei"] .ziwei-panel__canvas .iztro-palace { min-width:0; min-height:0; display:grid; grid-template-rows:auto auto minmax(0,1fr) auto; grid-template-columns:repeat(3,minmax(0,1fr)); grid-template-areas:"major minor adj" "horo horo adj" "fate fate fate" "ft ft ft"; gap:clamp(2px,.38cqw,5px); padding:clamp(5px,1cqw,11px); overflow:hidden; border:3px solid var(--ziwei-border); background:var(--ziwei-paper); box-sizing:border-box; text-transform:capitalize; box-shadow:3px 3px 0 var(--ziwei-border); }
 .product-chart[data-mode="ziwei"] .ziwei-panel__canvas .iztro-palace > * { min-width:0; max-width:100%; overflow:hidden; overflow-wrap:anywhere; }

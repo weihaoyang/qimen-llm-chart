@@ -660,9 +660,66 @@
 
   html body .page-shell.product-chart[data-mode="bazi"] .canvas-panel,
   html body .page-shell.product-chart[data-mode="ziwei"] .canvas-panel {
-    padding: 8px !important;
+    padding: 4px 6px !important;
     overflow: visible !important;
     background: transparent !important;
+  }
+
+  /* 移动端非奇门体系的时间步进器也压缩为紧凑单行，省出约 20px 让八字流月与紫微十二宫一屏完整落位 */
+  html body .page-shell.product-chart:is([data-mode="bazi"], [data-mode="ziwei"]) .chart-time-stepper {
+    margin: 0 0 4px !important;
+    padding: 3px 6px !important;
+    gap: 4px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel {
+    gap: 5px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__meta-toggle {
+    padding: 5px 9px !important;
+    box-shadow: 2px 2px 0 var(--paipan-ink) !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas {
+    width: min(100%, calc(100dvh - 256px)) !important;
+    max-height: calc(100dvh - 256px) !important;
+    margin-inline: auto !important;
+  }
+
+  /* 移动端人生 K 线：收紧头部与图表高度，确保蜡烛图 + 拖拽滑块 + 图例一屏可见 */
+  html body .page-shell.product-chart[data-mode="research"] .kline-panel {
+    padding: 8px 9px !important;
+    box-shadow: 4px 4px 0 var(--paipan-ink) !important;
+  }
+  html body .page-shell.product-chart[data-mode="research"] .kline-panel__header {
+    gap: 6px !important;
+  }
+  html body .page-shell.product-chart[data-mode="research"] .kline-panel h2 {
+    margin: 2px 0 !important;
+    font-size: 19px !important;
+  }
+  html body .page-shell.product-chart[data-mode="research"] .kline-panel__header p {
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+  }
+  html body .page-shell.product-chart[data-mode="research"] .kline-panel__switch button {
+    padding: 4px 8px !important;
+    font-size: 11px !important;
+  }
+  html body .page-shell.product-chart[data-mode="research"] .kline-panel__stats {
+    margin-top: 6px !important;
+    gap: 5px 8px !important;
+  }
+  html body .page-shell.product-chart[data-mode="research"] .kline-panel__stats > strong {
+    font-size: 22px !important;
+    padding: 2px 6px !important;
+  }
+  html body .page-shell.product-chart[data-mode="research"] .kline-panel__plot-wrap {
+    margin-top: 6px !important;
+  }
+  html body .page-shell.product-chart[data-mode="research"] .kline-chart.is-full .kline-chart__frame {
+    height: clamp(220px, calc(100dvh - 390px), 310px) !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars {
@@ -758,38 +815,38 @@
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row > * {
     min-width: 0 !important;
-    min-height: 21px !important;
+    min-height: 18px !important;
     padding: 1px !important;
     overflow: hidden !important;
     overflow-wrap: anywhere !important;
-    font-size: 10px !important;
+    font-size: 9.5px !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row > span {
-    font-size: 9px !important;
+    font-size: 8.5px !important;
     line-height: 1.05 !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row small {
-    font-size: 9px !important;
-    line-height: 1.12 !important;
+    font-size: 8.5px !important;
+    line-height: 1.08 !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row--head > strong {
-    min-height: 28px !important;
-    font-size: 0.88rem !important;
+    min-height: 24px !important;
+    font-size: 0.82rem !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row--glyph > strong {
-    min-height: 30px !important;
-    font-size: 1.3rem !important;
+    min-height: 25px !important;
+    font-size: 1.18rem !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row--god > div,
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row--hidden > div,
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row--shensha > div {
-    min-height: 20px !important;
-    gap: 2px !important;
+    min-height: 18px !important;
+    gap: 1px !important;
     padding: 1px !important;
   }
 

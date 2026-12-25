@@ -153,12 +153,31 @@ body .product-chart[data-mode="bazi"] .bazi-headband__block--ledger em {
   color: var(--paipan-slate) !important;
 }
 
-/* Six Pillars Reading Workspace */
+/* Six Pillars Reading Workspace — always lead above the fold on desktop & mobile */
 
 body .product-chart[data-mode="bazi"] .bazi-traditional-board {
+  order: -1;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
+}
+
+@media (min-width: 721px) and (max-height: 820px) {
+  body .product-chart[data-mode="bazi"] .bazi-six-pillars__row > * {
+    min-height: 24px;
+    padding: 2px 4px;
+  }
+  body .product-chart[data-mode="bazi"] .bazi-six-pillars__row--head > strong {
+    min-height: 36px;
+    font-size: 1.05rem !important;
+  }
+  body .product-chart[data-mode="bazi"] .bazi-six-pillars__row--glyph > strong {
+    min-height: 40px;
+    font-size: 1.7rem !important;
+  }
+  body .product-chart[data-mode="bazi"] .bazi-reading-workspace {
+    gap: 8px;
+  }
 }
 
 body .product-chart[data-mode="bazi"] .bazi-traditional-board__header {

@@ -139,7 +139,7 @@ const TroughMark = ({ cx, cy }: { cx?: number; cy?: number }) => (
   <g className="kline-chart__extreme is-trough">
     {typeof cx === "number" && typeof cy === "number" ? (
       <>
-        <path d="M12 22l-6-6h4V8h4v8h4z" transform={`translate(${cx - 7}, ${cy + 5}) scale(0.58)`} />
+        <path d="M12 22l-6-6h4V8h4v8h4z" transform={`translate(${cx - 7}, ${cy - 16}) scale(0.58)`} />
         <text x={cx + 8} y={cy - 4} textAnchor="start">最低</text>
       </>
     ) : null}
@@ -247,7 +247,7 @@ export function KLineChart({
   return (
     <div className={`kline-chart ${compact ? "is-compact" : "is-full"}`}>
       <div className="kline-chart__frame" style={{ height }}>
-        <ResponsiveContainer width="100%" height={height}>
+        <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
             data={rows as LifeKlineRow[]}
             // `PEAK_CAPTION_HEADROOM`, not a hand-picked number: the peak caption
