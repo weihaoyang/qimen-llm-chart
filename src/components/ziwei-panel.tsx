@@ -13,6 +13,22 @@ type ZiweiPanelProps = {
   chart?: NormalizedZiweiChart | null;
 };
 
+const ZIWEI_SHICHEN_LABELS = [
+  "早子 00–01",
+  "丑 01–03",
+  "寅 03–05",
+  "卯 05–07",
+  "辰 07–09",
+  "巳 09–11",
+  "午 11–13",
+  "未 13–15",
+  "申 15–17",
+  "酉 17–19",
+  "戌 19–21",
+  "亥 21–23",
+  "晚子 23–24",
+] as const;
+
 const parseDateTime = (datetime: string) => {
   const match = datetime.match(
     /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/,
@@ -108,13 +124,13 @@ export function ZiweiPanel({ value, chart }: ZiweiPanelProps) {
           <strong>{lunarBirthday}</strong>
         </div>
         <div className="ziwei-meta-chip">
-          <span>时辰索引</span>
-          <strong>{birthTimeIndex}</strong>
+          <span>时辰</span>
+          <strong>{ZIWEI_SHICHEN_LABELS[birthTimeIndex] ?? `时辰 ${birthTimeIndex}`}</strong>
         </div>
         <div className="ziwei-meta-chip">
-          <span>性别 / 闰月</span>
+          <span>性别</span>
           <strong>
-            {value.gender === "male" ? "男" : "女"} / {lunar?.isLeapMonth ? "是" : "否"}
+            {value.gender === "male" ? "男" : "女"}{lunar?.isLeapMonth ? " · 闰月" : ""}
           </strong>
         </div>
       </div>

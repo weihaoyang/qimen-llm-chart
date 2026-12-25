@@ -110,9 +110,7 @@ export function KlinePanel({ life, relationship, relationshipScales, aiContent, 
     <section className="kline-panel" aria-label={kind === "life" ? "八字人生 K 线" : "奇门序列盘感情 K 线"}>
       <div className="kline-panel__header">
         <div>
-          <span className="kline-panel__eyebrow">规则版 · 免费 · 条件趋势</span>
-          <h2>{series.title}</h2>
-          <p>{series.methodology}</p>
+          <h2 title={series.methodology}>{series.title}</h2>
         </div>
         <div className="kline-panel__switch" role="tablist" aria-label="K线类型">
           <button type="button" className={kind === "life" ? "is-active" : ""} onClick={() => { setKind("life"); setPickedIndex(null); setHovered(null); }}>人生</button>
@@ -174,8 +172,8 @@ export function KlinePanel({ life, relationship, relationshipScales, aiContent, 
           {kind === "life" ? <KLineTextTable rows={rows} now={now} /> : null}
           <div className="kline-panel__ai"><div><strong>AI 三线取象</strong><span>{kind === "life" ? "从大运、流年与阶段趋势推演上／中／下三档人生世界线" : "从奇门关系结构推演上／中／下三档感情世界线"}</span><small>每条世界线都给出触发条件、时间窗、行动建议与复盘边界。</small></div><div className="kline-panel__ai-actions"><button type="button" className="kline-panel__ai-button" onClick={() => onAnalyze(kind, kind === "relationship" ? scale : undefined)} disabled={loading}><Sparkles size={16} />{loading ? "正在生成" : "生成三条世界线"}</button><a className="kline-panel__handoff-link" href={shengtianHandoffUrl}>带入胜天半子 · 推演现实方案 →</a></div></div>
           {aiError ? <p className="kline-panel__error">{aiError}</p> : null}
-          {aiContent && aiKind === kind ? <section className="kline-panel__ai-report" aria-label={`${kind === "life" ? "人生" : "感情"} K线 AI 三条世界线报告`}><div><span>AI WORLDLINE REPORT · 上／中／下</span><strong>{kind === "life" ? "人生 K 线 · 三条世界线" : "感情 K 线 · 三条世界线"}</strong></div><pre className="kline-panel__ai-result">{aiContent}</pre></section> : null}
-          <p className="kline-panel__disclaimer">{series.disclaimer}</p>
+          {aiContent && aiKind === kind ? <section className="kline-panel__ai-report" aria-label={`${kind === "life" ? "人生" : "感情"} K线 AI 三条世界线报告`}><div><strong>{kind === "life" ? "人生 K 线 · 三条世界线" : "感情 K 线 · 三条世界线"}</strong></div><pre className="kline-panel__ai-result">{aiContent}</pre></section> : null}
+          <p className="kline-panel__disclaimer">{series.methodology} {series.disclaimer}</p>
         </>
       )}
 

@@ -44,9 +44,12 @@ export function QimenPatternPanel({
       onToggle={(event) => onOpenChange?.(event.currentTarget.open)}
     >
       <summary>
-        <span className="qimen-pattern-disclosure__mark">PATTERNS</span>
-        <strong>奇门格局 · 成立 / 失败</strong>
-        <span className="qimen-pattern-disclosure__hint">逐项判定登记格局，含未成立者与侧边提示</span>
+        <strong>奇门格局</strong>
+        <span className="qimen-pattern-disclosure__hint">
+          {report ? (
+            <>成立 <b className="is-good">{report.formed.length}</b> · 未成立 {report.failed.length}</>
+          ) : "待排盘"}
+        </span>
         <span className="qimen-pattern-disclosure__toggle" aria-hidden="true">+</span>
       </summary>
 

@@ -528,7 +528,10 @@ export function BaziPanel({ chart, now = HYDRATION_SAFE_DATE }: BaziPanelProps) 
           </div>
 
           <section className="bazi-timing-rail" aria-label="大运、流年与流月时间轴">
-            <div className="bazi-timing-rail__head"><strong>时间轴</strong><span>大运 → 流年 → 流月</span></div>
+            <div className="bazi-timing-rail__head">
+              <strong>时间轴</strong>
+              <span>{selectedDaYun?.ganZhi ?? "暂无大运"} · {activeLiuNian}年 · {activeLiuYue}月</span>
+            </div>
             <div className="bazi-timing-track">
               <span>大运</span>
               <div>{chart.raw.yun.daYun.map((item, index) => <button type="button" className={selectedDaYunIndex === index ? "is-active" : ""} key={`${item.index}-${item.ganZhi}`} onClick={() => { setSelectedDaYunIndex(index); setSelectedLiuNianYear(null); setSelectedLiuYueMonth(null); }}><small>{item.startYear}</small><strong>{item.ganZhi}</strong><em>{item.startAge}岁</em></button>)}</div>
@@ -541,7 +544,6 @@ export function BaziPanel({ chart, now = HYDRATION_SAFE_DATE }: BaziPanelProps) 
               <span title="按北京时间公历每月15日取节气月柱">流月</span>
               <div>{MONTH_LABELS.map((label, index) => { const month = index + 1; return <button type="button" className={activeLiuYueMonth === month ? "is-active" : ""} key={label} onClick={() => setSelectedLiuYueMonth(month)}><small>{label}</small><strong>{getLiuYueGanZhi(activeLiuNianYear, month)}</strong></button>; })}</div>
             </div>
-            <p>当前：{selectedDaYun?.ganZhi ?? "暂无大运"} · {activeLiuNian}年 · {activeLiuYue}月</p>
             {chart.raw.xiaoYun?.length ? (
               <details className="bazi-details">
                 <summary>小运两法（首十二岁序）</summary>
@@ -559,7 +561,7 @@ export function BaziPanel({ chart, now = HYDRATION_SAFE_DATE }: BaziPanelProps) 
         </div>
 
         <details className="bazi-details">
-          <summary>展开四柱详细信息（藏干、五行、长生、旬空）</summary>
+          <summary>四柱详表 · 藏干 / 长生 / 旬空</summary>
           <div className="bazi-traditional-board__viewport">
         <div className="bazi-table">
           <div className="bazi-table__row bazi-table__row--head">
