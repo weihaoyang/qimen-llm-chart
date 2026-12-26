@@ -64,62 +64,62 @@ export function ChartMaterials({ text, json, literature }: { text: string; json:
           <section className={styles.drawer} role="dialog" aria-modal="true" aria-label="盘面资料">
             <header>
               <div>
-                <small>CHART / SOURCES</small>
                 <h2>盘面资料</h2>
               </div>
               <button type="button" aria-label="关闭盘面资料" onClick={() => setOpen(false)}>
-                <X size={20} />
+                <X size={18} />
               </button>
             </header>
-            <p className={styles.hint}>
-              这里是<b>当前盘面</b>的结构化文本、JSON 与文献上下文：点「复制到剪贴板」可直接贴给 AI 或聊天窗口；
-              点「下载为文件」可存档或换设备继续。切换体系标签后，这里的内容会随之改变。
-            </p>
-            <nav aria-label="资料类型">
-              {TABS.map(([key, label]) => (
+            <div className={styles.toolbar}>
+              <nav aria-label="资料类型">
+                {TABS.map(([key, label]) => (
+                  <button
+                    type="button"
+                    key={key}
+                    aria-pressed={tab === key}
+                    onClick={() => {
+                      setTab(key);
+                      setNotice("");
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </nav>
+              <div className={styles.actions}>
                 <button
                   type="button"
-                  key={key}
-                  aria-pressed={tab === key}
-                  onClick={() => {
-                    setTab(key);
-                    setNotice("");
+                  className={styles.primaryAction}
+                  aria-label="复制到剪贴板"
+                  disabled={!content}
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(content);
+                      setNotice("已复制");
+                    } catch {
+                      setNotice("复制失败，请手动选择复制");
+                    }
                   }}
                 >
-                  {label}
+                  复制
                 </button>
-              ))}
-            </nav>
-            <div className={styles.actions}>
-              <button
-                type="button"
-                disabled={!content}
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(content);
-                    setNotice("已复制，可直接粘贴使用");
-                  } catch {
-                    setNotice("复制失败，请手动选择正文复制");
-                  }
-                }}
-              >
-                复制到剪贴板
-              </button>
-              <button
-                type="button"
-                disabled={!content}
-                onClick={() => {
-                  const url = URL.createObjectURL(new Blob([content], { type: tab === "json" ? "application/json" : "text/plain;charset=utf-8" }));
-                  const a = document.createElement("a");
-                  a.href = url;
-                  a.download = `知几-${tab}.${tab === "json" ? "json" : "txt"}`;
-                  a.click();
-                  setTimeout(() => URL.revokeObjectURL(url), 1000);
-                }}
-              >
-                下载为文件
-              </button>
-              <span role="status">{notice}</span>
+                <button
+                  type="button"
+                  aria-label="下载为文件"
+                  disabled={!content}
+                  onClick={() => {
+                    const url = URL.createObjectURL(new Blob([content], { type: tab === "json" ? "application/json" : "text/plain;charset=utf-8" }));
+                    const a = document.createElement("a");
+                    a.href = url;
+                    a.download = `知几-${tab}.${tab === "json" ? "json" : "txt"}`;
+                    a.click();
+                    setTimeout(() => URL.revokeObjectURL(url), 1000);
+                  }}
+                >
+                  下载
+                </button>
+                {notice ? <span role="status">{notice}</span> : null}
+              </div>
             </div>
             <pre>{content || "当前盘面暂无此项资料。"}</pre>
           </section>

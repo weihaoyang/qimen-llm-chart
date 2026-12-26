@@ -1754,3 +1754,18 @@ html body .page-shell.product-chart .daliuren-transmissions article {
   box-shadow: var(--paipan-shadow-sm) !important;
 }
 
+/* Round 8: Remove legacy 2px black border around DaLiuren agent rail & refine 375px Bazi label */
+html body .page-shell.product-chart .classic-agent-rail {
+  border: 0 !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 0 !important;
+}
+
+@media (max-width: 420px) {
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row > span:first-child {
+    font-size: 9.5px !important;
+    letter-spacing: -0.02em !important;
+  }
+}
+

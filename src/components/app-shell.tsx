@@ -2549,7 +2549,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       {sourceLibraryOverlay}
       {guidedTourOverlay}
 
-      <ProductAccountCenter open={productCenterOpen} onClose={() => setProductCenterOpen(false)} accessToken={platformWorkspace.session?.access_token} baseUrl={platformConfig.baseUrl} productCode={platformConfig.productCode} productName="奇门遁甲" subjectId={platformWorkspace.session?.current_subject_id} onLogin={() => void handlePlatformLogin()} />
+      <ProductAccountCenter open={productCenterOpen} onClose={() => setProductCenterOpen(false)} accessToken={platformWorkspace.session?.access_token} baseUrl={platformConfig.baseUrl} productCode={platformConfig.productCode} productName="知几" subjectId={platformWorkspace.session?.current_subject_id} onLogin={() => void handlePlatformLogin()} />
       {mobileActionBar}
       {mobileSheets}
       {parametersOverlay}

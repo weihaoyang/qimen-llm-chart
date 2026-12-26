@@ -98,25 +98,59 @@
   cursor: default;
 }
 
-.drawer nav {
+.toolbar {
   display: flex;
-  gap: 6px;
-  padding: 14px 20px 0;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 20px;
+  border-bottom: 1px solid rgba(29, 27, 24, 0.08);
+  background: #f5f2ea;
+}
+
+.drawer nav {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid rgba(29, 27, 24, 0.1);
+  border-radius: 7px;
+  background: #ece7db;
+}
+
+.drawer nav button {
+  border: 1px solid transparent;
+  background: transparent;
+  color: #5e5a50;
+  padding: 4px 10px;
+  font-size: 12px;
 }
 
 .drawer nav button[aria-pressed=true] {
-  background: #1d2d44;
-  border-color: #1d2d44;
-  color: #fdfcf8;
-  font-weight: 600;
+  background: #fdfcf8;
+  border-color: rgba(29, 27, 24, 0.14);
+  color: #1d1b18;
+  font-weight: 650;
+  box-shadow: 0 1px 2px rgba(29, 27, 24, 0.06);
 }
 
 .actions {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 10px;
-  padding: 14px 20px;
+  gap: 8px;
   font-size: 12px;
+}
+
+.drawer button.primaryAction {
+  background: #1d2d44;
+  border-color: #1d2d44;
+  color: #fffdf8;
+  font-weight: 600;
+}
+
+.drawer button.primaryAction:hover:not(:disabled) {
+  background: #2a3e5c;
+  border-color: #2a3e5c;
 }
 
 .hint {

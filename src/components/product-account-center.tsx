@@ -74,18 +74,23 @@ export function ProductAccountCenter({ open, onClose, accessToken, baseUrl, prod
     onClose();
   };
   return <dialog ref={dialog} className="sg-product-center" aria-labelledby={`sg-title-${productCode}`} onClose={close}>
-    <header className="sg-center-head"><div><span>我的用户中心</span><h2 id={`sg-title-${productCode}`}>{productName}</h2></div><button type="button" onClick={() => dialog.current?.close()} aria-label="关闭用户中心">×</button></header>
+    <header className="sg-center-head">
+      <div><h2 id={`sg-title-${productCode}`}>{productName} · 用户中心</h2></div>
+      <div className="sg-center-head-actions">
+        <button type="button" className="sg-center-refresh" onClick={() => setRevision(value => value + 1)} disabled={loading}>{loading ? "刷新中…" : "刷新"}</button>
+        <button type="button" className="sg-center-close" onClick={() => dialog.current?.close()} aria-label="关闭用户中心">×</button>
+      </div>
+    </header>
     <div className="sg-center-body">
-      <div className="sg-center-toolbar"><p>本产品的会员权益与 AI 使用额度</p><button type="button" onClick={() => setRevision(value => value + 1)} disabled={loading}>刷新</button></div>
       {error && <p className="sg-center-error" role="alert">{error}{error.includes("登录") && <button type="button" onClick={onLogin}>重新登录</button>}</p>}
-      {!accessToken && <section className="sg-center-card"><h3>登录后查看你的权益</h3><p>使用奇点序列账号，查看当前产品的剩余次数与有效期。</p><button type="button" onClick={onLogin}>登录奇点序列账号</button></section>}
-      {loading ? <p role="status">正在读取权益与方案…</p> : accessToken && !error.includes("权益") && !error.includes("登录") && <section><h3>我的权益</h3>{balances.length ? <div className="sg-center-grid">{balances.map(item => <article className="sg-center-card" key={item.id}><span>{metricNames[item.metric] || item.metric}</span><strong>{item.remaining === null ? "不限次数" : <>{item.remaining.toLocaleString()}<small> 次可用</small></>}</strong><p>{item.ends_at ? `有效至 ${new Date(item.ends_at).toLocaleDateString("zh-CN")}` : "长期有效"}</p></article>)}</div> : <div className="sg-center-card"><p>当前暂无本产品可用权益，可在下方选择方案。</p></div>}</section>}
+      {!accessToken && <section className="sg-center-card sg-center-signin"><div><h3>登录奇点序列账号</h3><p>同步剩余 AI 次数与会员权益</p></div><button type="button" className="sg-center-primary" onClick={onLogin}>立即登录</button></section>}
+      {loading ? <p className="sg-center-muted" role="status">正在读取权益与方案…</p> : accessToken && !error.includes("权益") && !error.includes("登录") && <section><h3>当前权益</h3>{balances.length ? <div className="sg-center-grid">{balances.map(item => <article className="sg-center-card" key={item.id}><span>{metricNames[item.metric] || item.metric}</span><strong>{item.remaining === null ? "不限次数" : <>{item.remaining.toLocaleString()}<small> 次可用</small></>}</strong><p>{item.ends_at ? `有效至 ${new Date(item.ends_at).toLocaleDateString("zh-CN")}` : "长期有效"}</p></article>)}</div> : <div className="sg-center-card"><p>当前暂无可用权益，可在下方选择额度包。</p></div>}</section>}
       <section><h3>会员与额度包</h3><div className="sg-center-grid">{plans.map(plan => {
         const buyUrl = new URL(plansUrl); buyUrl.searchParams.set("plan", plan.name);
-        return <article className="sg-center-card" key={plan.name}><h4>{plan.prettyName}</h4>{plan.phases.map((phase, index) => <div className="sg-center-price" key={index}><span>{phaseNames[phase.type] || phase.type}</span>{phase.fixedPrices.map((price, i) => <p key={`fixed-${i}`}>{money(price)} · 一次性费用</p>)}{phase.prices.map((price, i) => <p key={`recurring-${i}`}>{money(price)} / {periods[plan.billingPeriod] || plan.billingPeriod}</p>)}{!!phase.usages.length && <p>含用量计费，计价明细请在结算页确认</p>}</div>)}<ul>{plan.benefits.filter(benefit => benefit.product_code === productCode).map(benefit => <li key={benefit.metric}>{metricNames[benefit.metric] || benefit.metric}：{benefit.quantity === null ? "不限量" : `${benefit.quantity} 次`}</li>)}</ul><a className="sg-center-primary" href={buyUrl.toString()} target="_blank" rel="noopener noreferrer">查看与购买 ↗</a></article>;
-      })}</div>{!loading && catalogLoaded && !plans.length && <p className="sg-center-muted">当前暂无公开销售的本产品方案。</p>}</section>
+        return <article className="sg-center-card" key={plan.name}><h4>{plan.prettyName}</h4>{plan.phases.map((phase, index) => <div className="sg-center-price" key={index}><span>{phaseNames[phase.type] || phase.type}</span>{phase.fixedPrices.map((price, i) => <p key={`fixed-${i}`}>{money(price)} · 一次性</p>)}{phase.prices.map((price, i) => <p key={`recurring-${i}`}>{money(price)} / {periods[plan.billingPeriod] || plan.billingPeriod}</p>)}{!!phase.usages.length && <p>含用量计费，结算页确认</p>}</div>)}<ul>{plan.benefits.filter(benefit => benefit.product_code === productCode).map(benefit => <li key={benefit.metric}>{metricNames[benefit.metric] || benefit.metric}：{benefit.quantity === null ? "不限量" : `${benefit.quantity} 次`}</li>)}</ul><a className="sg-center-primary" href={buyUrl.toString()} target="_blank" rel="noopener noreferrer">查看与购买 ↗</a></article>;
+      })}</div>{!loading && catalogLoaded && !plans.length && <p className="sg-center-muted">当前暂无公开销售方案。</p>}</section>
       <footer className="sg-center-links"><a href={billingUrl.toString()} target="_blank" rel="noopener noreferrer">订单、续费与账单 ↗</a><a href="https://id.singseq.com/account" target="_blank" rel="noopener noreferrer">账号资料与安全 ↗</a></footer>
-      <p className="sg-center-note">AI 请求成功后扣减次数；失败释放预留。购买、续费与退款由奇点序列统一处理。</p>
+      <p className="sg-center-note">AI 请求成功后扣减次数，失败释放预留；购买与退款由奇点序列统一处理。</p>
     </div>
   </dialog>;
 }
