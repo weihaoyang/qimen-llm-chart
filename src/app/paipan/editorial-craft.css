@@ -1797,3 +1797,686 @@ html body .page-shell.product-chart .daliuren-board {
   }
 }
 
+/* ==========================================================================
+   Round 11 — Lacquer-Ink & Ivory Luxury Elevation
+   1. Warm parchment stone ground (#eae3d5) vs elevated crisp ivory (#fffef9)
+      for unmistakable depth & figure-ground contrast (eliminates flat beige).
+   2. Commanding Deep Lacquer-Ink Masthead (#171e29) with vermilion seal mark
+      on both desktop & mobile — instant brand authority & focal anchor.
+   3. Architectural 3-column Qimen 9-Palace emblem strip eliminating the 65%
+      blank right-half void inside every palace cell.
+   4. 3-tier Horological middle column (Lacquer Core Plaque + Signals + Four Pillars).
+   5. Clean hairline QimenPatternPanel purging legacy 2px black & 6px slabs.
+   ========================================================================== */
+
+html:has(.product-chart),
+body:has(.product-chart),
+html body .page-shell.product-chart {
+  background: #eae3d5 !important;
+}
+
+/* ---- 11.1 Commanding Deep Lacquer-Ink Masthead (Desktop) --------------- */
+html body .page-shell.product-chart .observatory-hero {
+  background: linear-gradient(180deg, #1c2534 0%, #151c27 100%) !important;
+  border: 1px solid rgba(212, 168, 75, 0.28) !important;
+  border-radius: 10px !important;
+  box-shadow: 0 8px 24px -12px rgba(15, 20, 29, 0.45), inset 0 1px 0 rgba(255, 250, 238, 0.08) !important;
+  color: #f7f3ea !important;
+}
+
+html body .page-shell.product-chart .observatory-hero__copy {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+html body .page-shell.product-chart .observatory-hero__copy h1,
+html body .page-shell.product-chart .mobile-hero__brand h1 {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  color: #fcf8ef !important;
+  font-family: var(--paipan-font-serif) !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.05em !important;
+}
+
+html body .page-shell.product-chart .observatory-hero__copy h1::before,
+html body .page-shell.product-chart .mobile-hero__brand h1::before {
+  content: "几" !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  width: 22px !important;
+  height: 22px !important;
+  border-radius: 4px !important;
+  background: #bd3c2a !important;
+  color: #fff6e8 !important;
+  font-family: var(--paipan-font-serif) !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  letter-spacing: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 232, 198, 0.34), 0 1px 3px rgba(0, 0, 0, 0.25) !important;
+  flex-shrink: 0 !important;
+}
+
+html body .page-shell.product-chart .observatory-hero .chart-toolbar__mode,
+html body .page-shell.product-chart .mobile-hero .chart-toolbar__mode {
+  color: #b7b0a0 !important;
+  font-weight: 500 !important;
+  font-size: 11.5px !important;
+}
+
+/* Dark-masthead utility actions */
+html body .page-shell.product-chart .observatory-hero .hero-action,
+html body .page-shell.product-chart .observatory-hero__materials > button,
+html body .page-shell.product-chart .observatory-hero .platform-account__button {
+  color: #ded8ca !important;
+  background: transparent !important;
+  border-color: transparent !important;
+}
+
+html body .page-shell.product-chart .observatory-hero .hero-action:hover,
+html body .page-shell.product-chart .observatory-hero__materials > button:hover,
+html body .page-shell.product-chart .observatory-hero .platform-account__button:hover {
+  background: rgba(255, 250, 238, 0.1) !important;
+  border-color: rgba(255, 250, 238, 0.16) !important;
+  color: #ffffff !important;
+}
+
+html body .page-shell.product-chart .observatory-hero .platform-account {
+  border-left-color: rgba(255, 250, 238, 0.14) !important;
+}
+
+html body .page-shell.product-chart .observatory-hero .platform-account__status {
+  color: #b7b0a0 !important;
+}
+
+html body .page-shell.product-chart .observatory-hero .platform-account__button.is-primary {
+  background: rgba(212, 162, 60, 0.18) !important;
+  border: 1px solid rgba(226, 180, 83, 0.55) !important;
+  color: #f6dc99 !important;
+  font-weight: 650 !important;
+}
+
+html body .page-shell.product-chart .observatory-hero .platform-account__button.is-primary:hover {
+  background: #d4a23c !important;
+  border-color: #d4a23c !important;
+  color: #151c27 !important;
+}
+
+/* Dark-masthead Time Capsule & Antique-Gold Primary CTA */
+html body .page-shell.product-chart .observatory-hero .chart-toolbar__time-group {
+  background: rgba(255, 250, 238, 0.07) !important;
+  border: 1px solid rgba(255, 250, 238, 0.14) !important;
+  border-radius: 8px !important;
+}
+
+html body .page-shell.product-chart .observatory-hero .chart-toolbar__readout > span {
+  color: #a9a293 !important;
+}
+
+html body .page-shell.product-chart .observatory-hero .chart-toolbar__readout time {
+  color: #fcf8ef !important;
+}
+
+html body .page-shell.product-chart[data-shell] .observatory-hero .chart-toolbar__time-group .chart-toolbar__edit {
+  background: #d4a23c !important;
+  border-color: #d4a23c !important;
+  color: #151c27 !important;
+  font-weight: 700 !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24) !important;
+}
+
+html body .page-shell.product-chart[data-shell] .observatory-hero .chart-toolbar__time-group .chart-toolbar__edit:hover {
+  background: #e3b554 !important;
+  border-color: #e3b554 !important;
+  color: #101620 !important;
+}
+
+/* Dark-masthead ModeTabs track: luminous ivory active pill */
+body .product-chart .observatory-hero .workbench-tabs.workbench-tabs,
+html body .page-shell.product-chart .mobile-hero .workbench-tabs.workbench-tabs {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 250, 238, 0.09) !important;
+  padding: 3px !important;
+  border-radius: 8px !important;
+}
+
+body .product-chart .observatory-hero .workbench-tabs__tab,
+html body .page-shell.product-chart .mobile-hero .workbench-tabs__tab {
+  color: #c8c1b1 !important;
+  background: transparent !important;
+  border-color: transparent !important;
+}
+
+body .product-chart .observatory-hero .workbench-tabs__tab:hover,
+html body .page-shell.product-chart .mobile-hero .workbench-tabs__tab:hover {
+  background: rgba(255, 250, 238, 0.11) !important;
+  color: #ffffff !important;
+}
+
+body .product-chart .observatory-hero .workbench-tabs__tab.is-active,
+html body .page-shell.product-chart .mobile-hero .workbench-tabs__tab.is-active {
+  background: #fffef9 !important;
+  color: #151c27 !important;
+  font-weight: 700 !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25) !important;
+}
+
+body .product-chart .observatory-hero .workbench-tabs__page,
+html body .page-shell.product-chart .mobile-hero .workbench-tabs__page {
+  background: rgba(255, 250, 238, 0.08) !important;
+  border-color: rgba(255, 250, 238, 0.16) !important;
+  color: #e2dbcc !important;
+}
+
+body .product-chart .observatory-hero .workbench-tabs__page:hover,
+html body .page-shell.product-chart .mobile-hero .workbench-tabs__page:hover {
+  background: rgba(255, 250, 238, 0.18) !important;
+  color: #ffffff !important;
+}
+
+body .product-chart .observatory-hero .workbench-tabs__indicator,
+html body .page-shell.product-chart .mobile-hero .workbench-tabs__indicator {
+  color: #a9a293 !important;
+}
+
+/* ---- 11.2 Mobile Lacquer-Ink Hero -------------------------------------- */
+@media (max-width: 720px) {
+  html body .page-shell.product-chart .mobile-hero {
+    background: linear-gradient(180deg, #1b2433 0%, #151c27 100%) !important;
+    border-bottom: 1px solid rgba(212, 168, 75, 0.26) !important;
+    box-shadow: 0 6px 18px -8px rgba(15, 20, 29, 0.42) !important;
+    color: #f7f3ea !important;
+  }
+
+  html body .page-shell.product-chart .mobile-hero__brand h1::before {
+    width: 19px !important;
+    height: 19px !important;
+    font-size: 11px !important;
+  }
+
+  html body .page-shell.product-chart .mobile-account-trigger {
+    background: rgba(255, 250, 238, 0.09) !important;
+    border: 1px solid rgba(255, 250, 238, 0.18) !important;
+    color: #efe9dc !important;
+  }
+
+  html body .page-shell.product-chart .mobile-hero .chart-toolbar__readout {
+    border-top: 1px solid rgba(255, 250, 238, 0.1) !important;
+  }
+
+  html body .page-shell.product-chart .mobile-hero .chart-toolbar__readout > span {
+    color: #a9a293 !important;
+  }
+
+  html body .page-shell.product-chart .mobile-hero .chart-toolbar__readout time {
+    color: #f6dc99 !important;
+  }
+}
+
+/* ---- 11.3 Elevated Ivory Workspace Card -------------------------------- */
+@media (min-width: 721px) {
+  html body .page-shell.product-chart > .paipan-workspace > #qimen-chart,
+  html body .page-shell.product-chart[data-mode="bazi"] .paipan-workspace > #qimen-chart,
+  html body .page-shell.product-chart[data-mode="ziwei"] .paipan-workspace > #qimen-chart {
+    background: #fffef9 !important;
+    border: 1px solid rgba(24, 31, 44, 0.12) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 6px 20px -12px rgba(24, 31, 44, 0.16), 0 1px 3px rgba(24, 31, 44, 0.05) !important;
+  }
+}
+
+html body .page-shell.product-chart .chart-time-stepper .datetime-stepper button {
+  background: #f6f2e8 !important;
+  border: 1px solid rgba(24, 31, 44, 0.14) !important;
+  color: #2b2722 !important;
+}
+
+html body .page-shell.product-chart .chart-time-stepper .datetime-stepper button:hover {
+  background: #18212f !important;
+  border-color: #18212f !important;
+  color: #fcf8ef !important;
+}
+
+/* ---- 11.4 Architectural Qimen 9-Palace Grid (Desktop Balanced Layout) -- */
+html body .product-chart[data-mode="qimen"] .paipan-workspace .palace-grid {
+  border: 1.5px solid #242e3e !important;
+  border-radius: 10px !important;
+  background: rgba(24, 31, 44, 0.15) !important;
+  gap: 1px !important;
+  box-shadow: 0 12px 28px -14px rgba(18, 24, 34, 0.24), 0 2px 6px -2px rgba(18, 24, 34, 0.08) !important;
+}
+
+html body .product-chart[data-mode="qimen"] .paipan-workspace .palace-grid > .palace-card {
+  background: #fffef9 !important;
+}
+
+html body .product-chart[data-mode="qimen"] .paipan-workspace .palace-card.is-center {
+  background: #f7f3e8 !important;
+}
+
+html body .product-chart[data-mode="qimen"] .paipan-workspace .palace-card:hover {
+  background: #faf5e5 !important;
+}
+
+html body .product-chart[data-mode="qimen"] .paipan-workspace .palace-card.is-selected {
+  background: #fbf1d4 !important;
+  box-shadow: inset 0 0 0 1.5px #c58d24 !important;
+}
+
+@media (min-width: 721px) {
+  html body .product-chart[data-mode="qimen"] .paipan-workspace .palace-grid > .palace-card {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    padding: 7px 8px 6px !important;
+    gap: 5px !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .paipan-workspace .palace-card__topline {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 6px !important;
+    flex: 1 1 auto !important;
+    justify-content: space-between !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .palace-card__header {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 4px !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .palace-card__identity {
+    display: inline-flex !important;
+    align-items: baseline !important;
+    flex-wrap: nowrap !important;
+    gap: 4px !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .palace-card__index {
+    font-size: 10px !important;
+    font-weight: 600 !important;
+    font-variant-numeric: tabular-nums !important;
+    color: #777063 !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .palace-card__header h3 {
+    font-size: clamp(15px, 1.35vw, 18px) !important;
+    line-height: 1 !important;
+    color: #161d28 !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .palace-card__identity > span {
+    font-size: 10px !important;
+    color: #847d70 !important;
+  }
+
+  /* 3-column balanced horizontal Star / Gate / Deity emblem band (ZERO right-half void!) */
+  html body .product-chart[data-mode="qimen"] .palace-card__primary {
+    display: grid !important;
+    flex-direction: initial !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    width: 100% !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .palace-card__primary-item {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 2px !important;
+    padding: 4px 2px !important;
+    border-radius: 5px !important;
+    background: #f5f0e4 !important;
+    border: 1px solid rgba(29, 27, 24, 0.065) !important;
+    text-align: center !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .palace-card.is-selected .palace-card__primary-item {
+    background: rgba(255, 254, 249, 0.72) !important;
+    border-color: rgba(197, 141, 36, 0.22) !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .palace-card__primary-item span {
+    font-size: 9px !important;
+    color: #7a7365 !important;
+    line-height: 1 !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .palace-card__primary-item strong {
+    font-size: clamp(11px, 1.05vw, 13.5px) !important;
+    line-height: 1.15 !important;
+    letter-spacing: -0.02em !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  /* Crisp hairline-separated 2-column facts matrix */
+  html body .product-chart[data-mode="qimen"] .palace-card__facts {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    grid-template-rows: auto auto auto !important;
+    gap: 3px 6px !important;
+    padding-top: 5px !important;
+    border-top: 1px solid rgba(29, 27, 24, 0.085) !important;
+    min-height: 0 !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .palace-card__fact {
+    display: flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    min-width: 0 !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .palace-card__fact--status {
+    grid-column: 1 / -1 !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .palace-card__fact dt {
+    display: inline-grid !important;
+    place-items: center !important;
+    width: 18px !important;
+    height: 17px !important;
+    padding: 0 !important;
+    border-radius: 3px !important;
+    background: #ece6d8 !important;
+    color: #5e584c !important;
+    font-size: 9.5px !important;
+    font-weight: 650 !important;
+    flex-shrink: 0 !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .palace-card__fact dd {
+    font-family: var(--paipan-font) !important;
+    font-size: clamp(11px, 0.95vw, 12.5px) !important;
+    font-weight: 600 !important;
+    color: #1c1a17 !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+}
+
+/* Distinct palace status pill accents */
+html body .product-chart[data-mode="qimen"] .palace-card__status {
+  gap: 3px !important;
+}
+
+html body .product-chart[data-mode="qimen"] .palace-card__status strong {
+  padding: 1.5px 5px !important;
+  border-radius: 3px !important;
+  font-size: 9px !important;
+  font-weight: 650 !important;
+  letter-spacing: 0.01em !important;
+}
+
+html body .product-chart[data-mode="qimen"] .palace-card.is-zhifu .palace-card__status strong:last-child {
+  background: #fbeae7 !important;
+  border-color: rgba(180, 59, 43, 0.35) !important;
+  color: #9e2d20 !important;
+}
+
+html body .product-chart[data-mode="qimen"] .palace-card.is-zhishi .palace-card__status strong:last-child {
+  background: #e5eff6 !important;
+  border-color: rgba(29, 64, 108, 0.32) !important;
+  color: #1b3c66 !important;
+}
+
+html body .product-chart[data-mode="qimen"] .palace-card.has-voidness .palace-card__status strong:last-child {
+  background: #f1eee7 !important;
+  border: 1px dashed rgba(29, 27, 24, 0.28) !important;
+  color: #625c50 !important;
+}
+
+/* ---- 11.5 Sculpted 3-Tier Horological Middle Column -------------------- */
+html body .product-chart[data-mode="qimen"] .qimen-board-info {
+  gap: 8px !important;
+}
+
+html body .product-chart[data-mode="qimen"] .qimen-board-info .summary-strip.summary-strip--horological,
+html body .product-chart[data-mode="qimen"] .summary-strip.summary-strip--horological {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  border: 0 !important;
+  background: transparent !important;
+  padding: 0 !important;
+  box-shadow: none !important;
+  overflow: visible !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-plaque {
+  padding: 12px 13px !important;
+  border-radius: 9px !important;
+  background: linear-gradient(165deg, #1d2738 0%, #141c28 100%) !important;
+  border: 1px solid rgba(212, 168, 75, 0.32) !important;
+  box-shadow: 0 6px 16px -10px rgba(15, 20, 29, 0.48), inset 0 1px 0 rgba(255, 250, 238, 0.08) !important;
+  color: #faf6ec !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-plaque__top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-plaque__ju {
+  display: inline-flex !important;
+  align-items: baseline !important;
+  gap: 3px !important;
+  font-family: var(--paipan-font-serif) !important;
+  font-size: 18px !important;
+  font-weight: 700 !important;
+  color: #fcf8ef !important;
+  letter-spacing: 0.03em !important;
+  line-height: 1.1 !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-plaque__ju em {
+  font-style: normal !important;
+  font-size: 24px !important;
+  color: #f2ca6a !important;
+  font-variant-numeric: tabular-nums !important;
+  padding: 0 2px !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-plaque__yuan {
+  padding: 2px 7px !important;
+  border-radius: 4px !important;
+  background: rgba(242, 202, 106, 0.16) !important;
+  border: 1px solid rgba(242, 202, 106, 0.35) !important;
+  color: #f4d482 !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-plaque__meta {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 5px !important;
+  margin-top: 8px !important;
+  padding-top: 7px !important;
+  border-top: 1px solid rgba(255, 250, 238, 0.1) !important;
+  font-size: 11.5px !important;
+  color: #cfc8b8 !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-signals {
+  margin: 0 !important;
+  border-radius: 9px !important;
+  background: #fffef9 !important;
+  border: 1px solid rgba(24, 31, 44, 0.12) !important;
+  overflow: hidden !important;
+  box-shadow: 0 2px 6px -4px rgba(24, 31, 44, 0.1) !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-signal {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 8px 11px !important;
+  border-bottom: 1px solid rgba(29, 27, 24, 0.075) !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-signal:last-child {
+  border-bottom: 0 !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-signal dt {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  color: #6a6357 !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-signal__dot {
+  display: inline-block !important;
+  width: 6px !important;
+  height: 6px !important;
+  border-radius: 999px !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-signal--star .summary-signal__dot {
+  background: #b43b2b !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-signal--gate .summary-signal__dot {
+  background: #1f6e56 !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-signal--horse .summary-signal__dot {
+  background: #c58d24 !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-signal dd {
+  margin: 0 !important;
+  font-size: 12.5px !important;
+  font-weight: 650 !important;
+  color: #18212f !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-pillars {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  gap: 1px !important;
+  border-radius: 9px !important;
+  background: rgba(24, 31, 44, 0.1) !important;
+  border: 1px solid rgba(24, 31, 44, 0.12) !important;
+  overflow: hidden !important;
+  box-shadow: 0 2px 6px -4px rgba(24, 31, 44, 0.1) !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-pillar {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  padding: 7px 2px !important;
+  background: #fffef9 !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-pillar span {
+  font-size: 9.5px !important;
+  font-weight: 600 !important;
+  color: #7e776a !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-pillar strong {
+  font-family: var(--paipan-font-serif) !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  color: #171e29 !important;
+  letter-spacing: 0.04em !important;
+}
+
+/* ---- 11.6 QimenPatternPanel Hairline Refinement ------------------------ */
+html body .product-chart[data-mode="qimen"] .qimen-pattern-disclosure {
+  margin-top: 0 !important;
+  border: 1px solid rgba(24, 31, 44, 0.12) !important;
+  border-radius: 9px !important;
+  background: #fffef9 !important;
+  box-shadow: 0 2px 6px -4px rgba(24, 31, 44, 0.1) !important;
+}
+
+html body .product-chart[data-mode="qimen"] .qimen-pattern-disclosure > summary {
+  min-height: 44px !important;
+  padding: 9px 11px !important;
+  background: #f8f5ec !important;
+}
+
+html body .product-chart[data-mode="qimen"] .qimen-pattern-disclosure[open] > summary {
+  background: #f3ecda !important;
+  border-bottom: 1px solid rgba(24, 31, 44, 0.12) !important;
+}
+
+html body .product-chart[data-mode="qimen"] .qimen-pattern-head {
+  border-bottom: 1px solid rgba(24, 31, 44, 0.1) !important;
+  background: #faf7ef !important;
+  font-family: var(--paipan-font) !important;
+}
+
+html body .product-chart[data-mode="qimen"] .qimen-pattern-filter button {
+  border: 1px solid rgba(24, 31, 44, 0.16) !important;
+  border-radius: 5px !important;
+  background: #fffef9 !important;
+  color: #4f4a40 !important;
+  font-family: var(--paipan-font) !important;
+  font-weight: 600 !important;
+}
+
+html body .product-chart[data-mode="qimen"] .qimen-pattern-filter button.is-active {
+  background: #18212f !important;
+  border-color: #18212f !important;
+  color: #fcf8ef !important;
+}
+
+html body .product-chart[data-mode="qimen"] .qimen-pattern-group {
+  border-bottom: 1px solid rgba(24, 31, 44, 0.08) !important;
+}
+
+html body .product-chart[data-mode="qimen"] .qimen-pattern-item {
+  border: 1px solid rgba(24, 31, 44, 0.1) !important;
+  border-radius: 7px !important;
+  background: #faf7ef !important;
+}
+
+html body .product-chart[data-mode="qimen"] .qimen-pattern-item.is-formed.is-good {
+  border: 1px solid rgba(26, 102, 77, 0.28) !important;
+  background: #f1f8f4 !important;
+}
+
+html body .product-chart[data-mode="qimen"] .qimen-pattern-item.is-formed.is-bad {
+  border: 1px solid rgba(180, 59, 43, 0.28) !important;
+  background: #fdf3f1 !important;
+}
+
+html body .product-chart[data-mode="qimen"] .qimen-pattern-item__head > b,
+html body .product-chart[data-mode="qimen"] .qimen-pattern-item__strength {
+  border-radius: 4px !important;
+  border-color: rgba(24, 31, 44, 0.16) !important;
+  font-family: var(--paipan-font) !important;
+}
+
+@media (max-width: 720px) {
+  html body .product-chart[data-mode="qimen"] .summary-plaque {
+    padding: 9px 11px !important;
+  }
+  html body .product-chart[data-mode="qimen"] .summary-signal {
+    padding: 6px 10px !important;
+  }
+}
+
+

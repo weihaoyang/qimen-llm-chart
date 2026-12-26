@@ -6,11 +6,12 @@
   min-height: calc(100dvh - 118px);
   max-height: none;
   color: #1d1b18;
-  background: #fdfcf8;
+  background: #fffef9;
   font: 14px/1.65 "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
-  border: 1px solid rgba(29, 27, 24, 0.12);
-  border-radius: 8px;
-  box-shadow: 0 1px 2px rgba(29, 27, 24, 0.05);
+  border: 1px solid rgba(24, 31, 44, 0.13);
+  border-top: 2px solid #18212f;
+  border-radius: 10px;
+  box-shadow: 0 6px 20px -12px rgba(24, 31, 44, 0.16), 0 1px 3px rgba(24, 31, 44, 0.05);
   box-sizing: border-box;
   overflow: hidden;
 }
@@ -21,8 +22,8 @@
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
-  border-bottom: 1px solid rgba(29, 27, 24, 0.1);
-  background: rgba(245, 242, 234, 0.45);
+  border-bottom: 1px solid rgba(24, 31, 44, 0.09);
+  background: #f7f3ea;
 }
 
 /* Remove decorative all-caps eyebrow kicker above heading (craft-floor rule). */
@@ -49,8 +50,8 @@
 .root .loginPromptButton { flex:0 0 auto; padding:4px 11px; border:1px solid #1d2d44; border-radius:5px; background:#1d2d44; color:#fdfcf8; font:600 11px/1.25 "PingFang SC", system-ui, sans-serif; white-space:nowrap; box-shadow:none; }
 .root .loginPromptButton:hover { background:#2a3e5c; }
 .handoffBar { padding:0 12px 6px; }
-.handoffLink { display:flex; align-items:center; justify-content:center; width:100%; min-height:36px; padding:6px 12px; box-sizing:border-box; border:1px solid rgba(29, 45, 68, 0.2); border-radius:7px; background:#f0ece3; color:#1d2d44; font:650 12px/1.3 "PingFang SC", system-ui, sans-serif; text-decoration:none; box-shadow:none; transition:background 140ms ease, border-color 140ms ease; }
-.handoffLink:hover { background:#e7e1d4; border-color:rgba(29, 45, 68, 0.4); }
+.handoffLink { display:flex; align-items:center; justify-content:center; width:100%; min-height:36px; padding:6px 12px; box-sizing:border-box; border:1px solid rgba(24, 33, 47, 0.22); border-radius:7px; background:#f3eee2; color:#18212f; font:650 12px/1.3 "PingFang SC", system-ui, sans-serif; text-decoration:none; box-shadow:none; transition:background 140ms ease, border-color 140ms ease, color 140ms ease; }
+.handoffLink:hover { background:#18212f; border-color:#18212f; color:#fcf8ef; }
 .handoffLink:focus-visible { outline:2px solid #1d2d44; outline-offset:2px; }
 .history { border-bottom:1px solid rgba(29, 27, 24, 0.1); background:#f8f5ed; padding:8px 12px; }
 .historyHead { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
