@@ -139,6 +139,18 @@ export function saveThoughtRecord(input: { fact: string; autoThought: string; re
   return next;
 }
 
+export function deleteThoughtRecord(id: string): ThoughtRecord[] {
+  const next = loadThoughtRecords().filter((item) => item.id !== id);
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(THOUGHT_RECORD_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      /* ignore quota */
+    }
+  }
+  return next;
+}
+
 export function buildThoughtRecordPrompt(input: { fact: string; autoThought: string; reframe?: string }): string {
   const parts = [
     "我刚完成了一份 CBT 思维记录，请用温和、非评判的方式陪我拆解：",

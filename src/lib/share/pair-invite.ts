@@ -1,6 +1,6 @@
 import type { Gender } from "@/lib/profile";
 
-export type PairInviteMode = "bazi" | "human-design";
+export type PairInviteMode = "bazi" | "human-design" | "astro";
 
 export type PairInvitePayload = {
   mode?: PairInviteMode;
@@ -42,7 +42,7 @@ export const parsePairInvite = (search: string): PairInvitePayload | null => {
     datetime: rawDatetime,
     gender,
     timeZone,
-    ...(rawMode === "human-design" ? { mode: "human-design" as const } : {}),
+    ...(rawMode === "human-design" || rawMode === "astro" ? { mode: rawMode as PairInviteMode } : {}),
   };
 };
 

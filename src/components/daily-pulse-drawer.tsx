@@ -1,20 +1,30 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Sparkles, X } from "lucide-react";
+import { Sparkles, Volume2, VolumeX, X } from "lucide-react";
 import {
   CRISIS_HOTLINES,
   MOOD_OPTIONS,
   buildDailyPulse,
+  buildThoughtRecordPrompt,
+  deleteThoughtRecord,
   formatLocalDateKey,
   getLast7DaysMood,
   getMoodStreak,
   loadMoodHistory,
+  loadThoughtRecords,
   saveMoodEntry,
   type MoodEntry,
   type MoodLevel,
+  type ThoughtRecord,
 } from "@/lib/wellbeing/daily-pulse";
+import {
+  SOUNDSCAPE_PRESETS,
+  startSoundscape,
+  type SoundscapeHandle,
+  type SoundscapePresetId,
+} from "@/lib/wellbeing/soundscape";
 import { buildAssessmentHandoffUrl, buildShengtianHandoffUrl } from "@/lib/handoff/cross-product";
 import { downloadOracleShareCardPng } from "@/lib/share/share-card";
 import styles from "./daily-pulse-drawer.module.css";
@@ -35,7 +45,30 @@ export function DailyPulseDrawer({
   const todayKey = formatLocalDateKey(new Date());
   const [drawOffset, setDrawOffset] = useState(0);
   const [moodHistory, setMoodHistory] = useState<MoodEntry[]>(() => loadMoodHistory());
+  const [thoughtRecords, setThoughtRecords] = useState<ThoughtRecord[]>(() => loadThoughtRecords());
+  const [activeSound, setActiveSound] = useState<SoundscapePresetId | null>(null);
+  const soundRef = useRef<SoundscapeHandle | null>(null);
   const [exportStatus, setExportStatus] = useState("");
+
+  useEffect(() => {
+    return () => {
+      soundRef.current?.stop();
+      soundRef.current = null;
+    };
+  }, []);
+
+  const toggleSoundscape = (preset: SoundscapePresetId) => {
+    if (activeSound === preset) {
+      soundRef.current?.stop();
+      soundRef.current = null;
+      setActiveSound(null);
+      return;
+    }
+    soundRef.current?.stop();
+    const handle = startSoundscape(preset);
+    soundRef.current = handle;
+    setActiveSound(handle ? preset : null);
+  };
 
   const pulse = useMemo(
     () => buildDailyPulse(todayKey, dayPillar, drawOffset),
@@ -255,6 +288,78 @@ export function DailyPulseDrawer({
             </div>
             {exportStatus ? <p className={styles.exportStatus} role="status">{exportStatus}</p> : null}
           </article>
+
+          {/* 4. Ambient Soundscape (Zero-dependency Web Audio API) */}
+          <article className={styles.card}>
+            <div className={styles.cardHeadRow}>
+              <div>
+                <div className={styles.cardKicker}>SOUNDSCAPE · 减压助眠声景</div>
+                <h3>静心白噪音与钵音</h3>
+              </div>
+              {activeSound ? (
+                <button
+                  type="button"
+                  className={styles.soundStopBtn}
+                  onClick={() => toggleSoundscape(activeSound)}
+                >
+                  <VolumeX size={12} aria-hidden="true" />
+                  <span>静音</span>
+                </button>
+              ) : (
+                <span className={styles.soundHint}>
+                  <Volume2 size={12} aria-hidden="true" /> 本地合成
+                </span>
+              )}
+            </div>
+            <div className={styles.soundGrid} role="group" aria-label="减压声景选择">
+              {SOUNDSCAPE_PRESETS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  className={activeSound === preset.id ? styles.soundBtnActive : styles.soundBtn}
+                  aria-pressed={activeSound === preset.id}
+                  onClick={() => toggleSoundscape(preset.id)}
+                >
+                  <strong>{preset.label}</strong>
+                  <small>{preset.subtitle}</small>
+                </button>
+              ))}
+            </div>
+          </article>
+
+          {/* 5. CBT Thought Journal History */}
+          {thoughtRecords.length > 0 ? (
+            <article className={styles.card}>
+              <div className={styles.cardKicker}>CBT JOURNAL · 我的思维记录本 ({thoughtRecords.length})</div>
+              <div className={styles.journalList}>
+                {thoughtRecords.slice(0, 4).map((rec) => (
+                  <div key={rec.id} className={styles.journalItem}>
+                    <p><strong>事实：</strong>{rec.fact || "—"}</p>
+                    <p><strong>想法：</strong>{rec.autoThought || "—"}</p>
+                    {rec.reframe ? <p><strong>替代：</strong>{rec.reframe}</p> : null}
+                    <div className={styles.journalActions}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onStartCounseling(buildThoughtRecordPrompt(rec));
+                          onClose();
+                        }}
+                      >
+                        继续 AI 拆解 →
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="删除这条思维记录"
+                        onClick={() => setThoughtRecords(deleteThoughtRecord(rec.id))}
+                      >
+                        删除
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </article>
+          ) : null}
         </div>
 
         <footer className={styles.foot}>

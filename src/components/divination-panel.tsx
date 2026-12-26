@@ -14,7 +14,7 @@ import { ProvenanceBlock } from "./provenance-block";
 import { PagedGrid, StudioShell } from "./studio-shell";
 
 type Props =
-  | { kind: "astro"; value: AstroChart; onCopyJson?: () => void; jsonCopied?: boolean; onRequestLocation?: () => void }
+  | { kind: "astro"; value: AstroChart; onCopyJson?: () => void; jsonCopied?: boolean; onRequestLocation?: () => void; onCopyInviteLink?: () => void; inviteCopied?: boolean }
   | { kind: "human-design"; value: HumanDesignChart; onCopyJson?: () => void; jsonCopied?: boolean; onCopyInviteLink?: () => void; inviteCopied?: boolean }
   | { kind: "tarot"; value: TarotReading; onRedraw?: () => void; onCopyJson?: () => void; jsonCopied?: boolean; onSpreadChange?: (spreadId: TarotSpreadId) => void };
 
@@ -47,6 +47,16 @@ export function DivinationPanel(props: Props) {
               <button type="button" role="tab" aria-selected={astroTab === "planets"} className={astroTab === "planets" ? "studio-tabs__btn is-active" : "studio-tabs__btn"} onClick={() => setAstroTab("planets")}>行星落点</button>
               <button type="button" role="tab" aria-selected={astroTab === "aspects"} className={astroTab === "aspects" ? "studio-tabs__btn is-active" : "studio-tabs__btn"} onClick={() => setAstroTab("aspects")}>四轴与相位</button>
             </nav>
+            {props.onCopyInviteLink ? (
+              <button
+                type="button"
+                className="studio-bar__action"
+                onClick={props.onCopyInviteLink}
+                title="生成 1 对 1 本命星盘私密分享链接"
+              >
+                {props.inviteCopied ? "已复制链接 ✓" : "邀 TA 看盘 🔗"}
+              </button>
+            ) : null}
             {props.onCopyJson ? (
               <button type="button" className="studio-bar__action" onClick={props.onCopyJson}>
                 JSON {props.jsonCopied ? "✓" : "⧉"}
