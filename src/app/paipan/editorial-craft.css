@@ -5305,7 +5305,14 @@ html body .page-shell.product-chart .divination-panel--akasha .akasha-table__row
     gap: 5px 8px !important;
   }
 
+  html body .page-shell.product-chart .studio-bar__identity {
+    max-width: 100% !important;
+  }
+
   html body .page-shell.product-chart .studio-bar__right {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex-shrink: 1 !important;
     flex-wrap: wrap !important;
     justify-content: flex-start !important;
   }
@@ -5363,6 +5370,43 @@ html body .page-shell.product-chart .divination-panel--akasha .akasha-table__row
     font-size: 9.5px !important;
     padding: 3px 4px !important;
     gap: 4px !important;
+  }
+}
+
+/* Compact-height laptops (e.g. 1280x720): keep 2x2 relationship K-line charts 0-scroll while 1080p/2K/4K stay full 132px */
+@media (min-width: 721px) and (max-height: 780px) {
+  html body .page-shell.product-chart .kline-panel--tabbed .kline-panel__scale-card .kline-chart__frame svg {
+    max-height: 86px !important;
+  }
+}
+
+/* Compact desktop 1024x768 (961px–1180px): zero out 12-37px vertical nibbles on research/runes/vedic/tcm */
+@media (min-width: 961px) and (max-width: 1180px) {
+  html body .page-shell.product-chart .kline-panel--tabbed .kline-panel__plot-wrap svg {
+    max-height: 224px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--runes .rune-card {
+    min-height: 235px !important;
+    padding: 10px 12px !important;
+    gap: 4px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--vedic .vedic-chart__grid {
+    max-width: 265px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--vedic .vedic-cell {
+    min-height: 52px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--vedic .vedic-row {
+    padding: 2px 5px !important;
+    font-size: 10.5px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--tcm .tcm-step {
+    padding: 6px 8px !important;
   }
 }
 
