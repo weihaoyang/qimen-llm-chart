@@ -1,137 +1,23 @@
 /*
- * Desktop workbench scrolling belongs to the document, not to each column.
- * The chart and Agent share one vertical rhythm and expose a single scrollbar
- * at the far right edge of the page.
+ * Universal Desktop One-Screen App Shell Contract (≥721px)
+ * --------------------------------------------------------------------------
+ * The Top Masthead (.observatory-hero) and Bottom Footer (.qmdj-footer)
+ * ALWAYS remain simultaneously visible on desktop across ALL modes
+ * (Qimen, Bazi, Ziwei, Combined, K-Line, Astro, DaLiuren, etc.).
+ *
+ * The document itself never scrolls vertically; all workspace columns
+ * occupy the exact remaining viewport band (flex: 1 1 0; min-height: 0)
+ * and switch sections by clicking tabs rather than endless page scrolling.
  */
 @media (min-width: 721px) {
-  html:has(.page-shell.product-chart) {
-    height: auto !important;
-    min-height: 100% !important;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-  }
-
-  body:has(.page-shell.product-chart) {
-    height: auto !important;
-    min-height: 100% !important;
-    overflow: visible !important;
-  }
-
-  html body .page-shell.product-chart {
-    --paipan-agent-header-space: 120px;
-    --paipan-agent-height: max(340px, calc(100dvh - var(--paipan-agent-header-space)));
-    height: auto !important;
-    min-height: 100dvh !important;
-    max-height: none !important;
-    overflow: visible !important;
-  }
-
-  html body .page-shell.product-chart > .paipan-workspace,
-  html body .page-shell.product-chart > .analysis-layout,
-  html body .page-shell.product-chart > .analysis-layout--classic {
-    flex: 0 0 auto !important;
-    height: auto !important;
-    min-height: calc(100dvh - 104px) !important;
-    overflow: visible !important;
-  }
-
-  html body .page-shell.product-chart > .paipan-workspace {
-    align-items: stretch !important;
-    grid-template-rows: auto !important;
-  }
-
-  html body .page-shell.product-chart > .paipan-workspace > #qimen-chart,
-  html body .page-shell.product-chart > .paipan-workspace > .analysis-panel-divider,
-  html body .page-shell.product-chart > .analysis-layout--classic > :first-child {
-    min-height: calc(100dvh - 104px) !important;
-    height: auto !important;
-    overflow: visible !important;
-  }
-
-  html body .page-shell.product-chart > .paipan-workspace > #qimen-chart > .canvas-panel,
-  html body .page-shell.product-chart > .analysis-layout--classic > .classic-observatory {
-    min-height: 0 !important;
-    height: auto !important;
-    overflow: visible !important;
-  }
-
-  /* Let the document flow include the full chart before placing the footer. */
-  html body .page-shell.product-chart:is([data-mode="bazi"], [data-mode="ziwei"]) > .paipan-workspace > #qimen-chart > .canvas-panel {
-    flex: 1 0 auto !important;
-  }
-
-  html body .page-shell.product-chart:is([data-mode="bazi"], [data-mode="ziwei"]) .canvas-panel__content {
-    min-height: 0 !important;
-  }
-
-  html body .page-shell.product-chart > .paipan-workspace > #qimen-agent,
-  html body .page-shell.product-chart > .analysis-layout--classic > .classic-agent-rail {
-    position: sticky !important;
-    top: 8px !important;
-    align-self: start !important;
-    width: 100% !important;
-    height: var(--paipan-agent-height) !important;
-    min-height: var(--paipan-agent-height) !important;
-    max-height: var(--paipan-agent-height) !important;
-    overflow: hidden !important;
-  }
-
-  html body .page-shell.product-chart > .paipan-workspace > #qimen-agent > .sidebar-panel,
-  html body .page-shell.product-chart > .analysis-layout--classic > .classic-agent-rail {
-    display: flex !important;
-    height: 100% !important;
-    min-height: 0 !important;
-    overflow: hidden !important;
-  }
-
-  html body .page-shell.product-chart > .paipan-workspace > #qimen-agent > .sidebar-panel > [data-agent-conversation="root"],
-  html body .page-shell.product-chart > .analysis-layout--classic > .classic-agent-rail > [data-agent-conversation="root"] {
-    height: 100% !important;
-    min-height: 0 !important;
-    max-height: 100% !important;
-  }
-
-  html body .page-shell.product-chart [data-agent-conversation="viewport"] {
-    flex: 1 1 0 !important;
-    min-height: 0 !important;
-    overflow-y: auto !important;
-    overscroll-behavior: contain !important;
-    scrollbar-width: none !important;
-  }
-
-  html body .page-shell.product-chart [data-agent-conversation="viewport"]::-webkit-scrollbar {
-    display: none !important;
-  }
-}
-
-@media (min-width: 1560px) {
-  html body .page-shell.product-chart {
-    --paipan-agent-header-space: 88px;
-  }
-}
-
-@media (721px <= width <= 1024px) {
-  html body .page-shell.product-chart {
-    --paipan-agent-header-space: 160px;
-  }
-}
-
-/* ==========================================================================
-   Desktop Qimen one-screen viewport contract (≥721px)
-   ==========================================================================
-   Long scrolling modes (Bazi, Ziwei, Astro, Tarot, etc.) use document scroll
-   with a sticky Agent rail above. Qimen's 3×3 square board must ALWAYS fit
-   100% inside a single desktop viewport (1024×768, 1280×720, 1440×900,
-   1920×1080, etc.) unless the user explicitly expands the onboarding guide.
-   ========================================================================== */
-@media (min-width: 721px) {
-  html:has(.page-shell.product-chart[data-mode="qimen"]:not(:has(.first-run-guide.is-expanded))),
-  body:has(.page-shell.product-chart[data-mode="qimen"]:not(:has(.first-run-guide.is-expanded))) {
+  html:has(.page-shell.product-chart:not(:has(.first-run-guide.is-expanded))),
+  body:has(.page-shell.product-chart:not(:has(.first-run-guide.is-expanded))) {
     height: 100dvh !important;
+    max-height: 100dvh !important;
     overflow: hidden !important;
   }
 
-  html body .page-shell.product-chart[data-mode="qimen"]:not(:has(.first-run-guide.is-expanded)) {
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) {
     display: flex !important;
     flex-direction: column !important;
     height: 100dvh !important;
@@ -142,42 +28,75 @@
     overflow: hidden !important;
   }
 
-  html body .page-shell.product-chart[data-mode="qimen"]:not(:has(.first-run-guide.is-expanded)) > .observatory-hero {
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .observatory-hero {
+    flex: 0 0 auto !important;
     min-height: 0 !important;
     padding: 5px 10px !important;
     gap: 4px 10px !important;
   }
 
-  html body .page-shell.product-chart[data-mode="qimen"]:not(:has(.first-run-guide.is-expanded)) > .paipan-workspace {
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .paipan-workspace,
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .analysis-layout,
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .analysis-layout--classic,
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .combined-map {
     flex: 1 1 0 !important;
     height: auto !important;
     min-height: 0 !important;
+    max-height: 100% !important;
     grid-template-rows: minmax(0, 1fr) !important;
     align-items: stretch !important;
     overflow: hidden !important;
   }
 
-  html body .page-shell.product-chart[data-mode="qimen"]:not(:has(.first-run-guide.is-expanded)) > .paipan-workspace > #qimen-chart,
-  html body .page-shell.product-chart[data-mode="qimen"]:not(:has(.first-run-guide.is-expanded)) > .paipan-workspace > .analysis-panel-divider {
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .paipan-workspace > #qimen-chart,
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .paipan-workspace > .analysis-panel-divider,
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .analysis-layout--classic > :first-child {
     height: 100% !important;
     min-height: 0 !important;
+    max-height: 100% !important;
     overflow: hidden !important;
   }
 
-  html body .page-shell.product-chart[data-mode="qimen"]:not(:has(.first-run-guide.is-expanded)) > .paipan-workspace > #qimen-chart > .canvas-panel[data-mode="qimen"] {
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .paipan-workspace > #qimen-chart > .canvas-panel {
     display: grid !important;
     grid-template-rows: auto minmax(0, 1fr) !important;
     height: 100% !important;
     min-height: 0 !important;
+    max-height: 100% !important;
     overflow: hidden !important;
   }
 
-  html body .page-shell.product-chart[data-mode="qimen"]:not(:has(.first-run-guide.is-expanded)) .chart-time-stepper {
-    min-height: 30px !important;
-    margin: 0 !important;
-    padding: 3px 8px !important;
+  html body .page-shell.product-chart[data-mode="research"]:not(:has(.first-run-guide.is-expanded)) > .paipan-workspace > #qimen-chart > .canvas-panel {
+    grid-template-rows: minmax(0, 1fr) !important;
   }
 
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) .canvas-panel__content {
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+  }
+
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .analysis-layout--classic > .classic-observatory {
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+  }
+
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .combined-map {
+    overflow-y: auto !important;
+  }
+
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) .chart-time-stepper {
+    min-height: 30px !important;
+    margin: 0 !important;
+    padding: 3px 10px !important;
+  }
+
+  /* Qimen 3x3 square board fits cleanly inside the locked viewport */
   html body .page-shell.product-chart[data-mode="qimen"]:not(:has(.first-run-guide.is-expanded)) .qimen-board-layout {
     height: 100% !important;
     min-height: 0 !important;
@@ -214,17 +133,60 @@
     overflow-y: auto !important;
   }
 
-  html body .page-shell.product-chart[data-mode="qimen"]:not(:has(.first-run-guide.is-expanded)) > .paipan-workspace > #qimen-agent {
+  /* Bazi tabbed studio locks its inner stage cleanly so default 命盘 fits with zero scroll */
+  html body .page-shell.product-chart[data-mode="bazi"]:not(:has(.first-run-guide.is-expanded)) .canvas-panel__content {
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  /* Right AI rail always fills the locked viewport band cleanly */
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .paipan-workspace > #qimen-agent,
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .analysis-layout--classic > .classic-agent-rail {
     position: static !important;
     top: auto !important;
+    width: 100% !important;
     height: 100% !important;
     min-height: 0 !important;
     max-height: 100% !important;
     overflow: hidden !important;
   }
 
-  html body .page-shell.product-chart[data-mode="qimen"]:not(:has(.first-run-guide.is-expanded)) > .qmdj-footer {
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .paipan-workspace > #qimen-agent > .sidebar-panel,
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .analysis-layout--classic > .classic-agent-rail {
+    display: flex !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .paipan-workspace > #qimen-agent > .sidebar-panel > [data-agent-conversation="root"],
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .analysis-layout--classic > .classic-agent-rail > [data-agent-conversation="root"] {
+    height: 100% !important;
+    min-height: 0 !important;
+    max-height: 100% !important;
+  }
+
+  html body .page-shell.product-chart [data-agent-conversation="viewport"] {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+    scrollbar-width: none !important;
+  }
+
+  html body .page-shell.product-chart [data-agent-conversation="viewport"]::-webkit-scrollbar {
+    display: none !important;
+  }
+
+  /* Bottom Footer ALWAYS visible on screen */
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .qmdj-footer {
+    flex: 0 0 auto !important;
     height: 24px !important;
     min-height: 24px !important;
+    margin: 0 !important;
+    padding: 0 4px !important;
+    display: flex !important;
+    align-items: center !important;
   }
 }

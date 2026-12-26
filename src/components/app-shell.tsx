@@ -7,7 +7,8 @@ import { ProductAccountCenter } from "./product-account-center";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Position } from "3meta";
-import { Clock, GripVertical } from "lucide-react";
+import { Clock, GripVertical, Smartphone } from "lucide-react";
+import { AppDownloadModal } from "./app-download-modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BaziPanel } from "@/components/bazi-panel";
@@ -616,6 +617,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
     return { datetime, city, label: `${city} · ${datetime}` };
   }, [normalizedProfile]);
   const [mobileAccountOpen, setMobileAccountOpen] = useState(false);
+  const [appDownloadOpen, setAppDownloadOpen] = useState(false);
   const isMobile = useIsMobileViewport();
   const [productCenterOpen, setProductCenterOpen] = useState(false);
   const [platformLoginBusy, setPlatformLoginBusy] = useState(false);
@@ -1919,18 +1921,39 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
           </>
         ) : null}
 
-        {mode === "bazi" ? <>
-          {!baziPairOpen ? <BaziPanel chart={baziChart} now={clock.now} /> : null}
-          <BaziReversePanel
-            settings={formState.baziSettings ?? DEFAULT_BAZI_SETTINGS}
+        {mode === "bazi" ? (
+          <BaziPanel
             chart={baziChart}
-            onApply={(datetime) => handleGenerate({
-              ...formState, calendarMode: "solar", datetime, timeZone: BAZI_REVERSE_TIME_ZONE,
-              timeBasis: "civil", solar: undefined, lunar: undefined,
-            })}
+            now={clock.now}
+            onPairTabToggle={setBaziPairOpen}
+            reverseSlot={
+              <BaziReversePanel
+                open
+                settings={formState.baziSettings ?? DEFAULT_BAZI_SETTINGS}
+                chart={baziChart}
+                onApply={(datetime) => handleGenerate({
+                  ...formState, calendarMode: "solar", datetime, timeZone: BAZI_REVERSE_TIME_ZONE,
+                  timeBasis: "civil", solar: undefined, lunar: undefined,
+                })}
+              />
+            }
+            compatibilitySlot={
+              <BaziCompatibilityPanel
+                value={compatibility}
+                chart={baziChart}
+                partnerChart={partnerBaziChart}
+                datetime={partnerFormState.datetime}
+                gender={partnerFormState.gender}
+                onDatetimeChange={(datetime) => setPartnerFormState((current) => ({ ...current, datetime }))}
+                onGenderChange={(gender) => setPartnerFormState((current) => ({ ...current, gender }))}
+                onPurchase={handleCompatibilityPurchase}
+                loading={compatibilityLoading}
+                open={baziPairOpen}
+                onOpenChange={setBaziPairOpen}
+              />
+            }
           />
-          <BaziCompatibilityPanel value={compatibility} chart={baziChart} partnerChart={partnerBaziChart} datetime={partnerFormState.datetime} gender={partnerFormState.gender} onDatetimeChange={(datetime) => setPartnerFormState((current) => ({ ...current, datetime }))} onGenderChange={(gender) => setPartnerFormState((current) => ({ ...current, gender }))} onPurchase={handleCompatibilityPurchase} loading={compatibilityLoading} open={baziPairOpen} onOpenChange={setBaziPairOpen} />
-        </> : null}
+        ) : null}
 
         {mode === "ziwei" ? <ZiweiPanel value={formState} chart={ziweiChart} /> : null}
 
@@ -2400,6 +2423,9 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
                       : "登录 / 账户"}
                 </span>
               </button>
+              <button type="button" className="mobile-account-trigger" aria-haspopup="dialog" onClick={() => setAppDownloadOpen(true)}>
+                <span>手机 App</span>
+              </button>
               <button type="button" className="mobile-account-trigger" aria-haspopup="dialog" onClick={() => setSourceLibraryOpen(true)}>
                 <span>资料库</span>
               </button>
@@ -2423,8 +2449,12 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
 
           {platformAccount}
 
-          {/* 资料库与当前盘面无关，任何模式都可查阅。 */}
+          {/* 资料库与手机客户端入口，任何模式都可一键打开。 */}
           <div className="birth-library-control">
+            <button type="button" className="hero-action hero-action--app" aria-haspopup="dialog" onClick={() => setAppDownloadOpen(true)} title="下载知几 Android 客户端（含扫码下载）">
+              <Smartphone size={13} aria-hidden="true" />
+              <span>手机 App</span>
+            </button>
             <button type="button" className="hero-action" aria-haspopup="dialog" onClick={() => setSourceLibraryOpen(true)}>
               资料库
             </button>
@@ -2550,6 +2580,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       {guidedTourOverlay}
 
       <ProductAccountCenter open={productCenterOpen} onClose={() => setProductCenterOpen(false)} accessToken={platformWorkspace.session?.access_token} baseUrl={platformConfig.baseUrl} productCode={platformConfig.productCode} productName="知几" subjectId={platformWorkspace.session?.current_subject_id} onLogin={() => void handlePlatformLogin()} />
+      <AppDownloadModal open={appDownloadOpen} onClose={() => setAppDownloadOpen(false)} />
       {mobileActionBar}
       {mobileSheets}
       {parametersOverlay}
@@ -2558,6 +2589,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
         <div className="qmdj-footer__compact">
           <span>奇点序列 · 知几</span><span>© 2026 知几排盘</span>
           <a href="https://shengtian.singseq.com" target="_blank" rel="noopener noreferrer">胜天半子 · 决策推演</a>
+          <button type="button" className="qmdj-footer__app-btn" onClick={() => setAppDownloadOpen(true)}>Android 客户端下载</button>
           <a href="mailto:contact@singseq.com">contact@singseq.com</a>
           <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer">鄂ICP备2026026686号-1</a>
         </div>

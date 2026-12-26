@@ -68,3 +68,4 @@ next-env.d.ts
 *.tgz
 
 /.workbuddy-ai/
+/mobile/android/build/

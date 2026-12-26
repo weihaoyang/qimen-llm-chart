@@ -11,3 +11,4 @@ node_modules
 .gods-eye-upstream
 outputs
 coverage
+mobile/android/build

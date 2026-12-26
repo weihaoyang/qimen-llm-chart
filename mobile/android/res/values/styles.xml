@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Zhiji" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#151C27</item>
+        <item name="android:statusBarColor">#151C27</item>
+        <item name="android:navigationBarColor">#151C27</item>
+        <item name="android:colorPrimary">#18212F</item>
+        <item name="android:colorPrimaryDark">#151C27</item>
+        <item name="android:colorAccent">#D4A23C</item>
+    </style>
+</resources>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { LunarUtil, Solar } from "lunar-typescript";
 import { HYDRATION_SAFE_DATE } from "@/lib/hydration-clock";
 import { formatDateTimeInZone } from "@/lib/qimen/timezone";
@@ -27,6 +27,8 @@ import {
 import { getLuShenBranch, getTianYiBranches, getWenChangBranch, getYangRenBranch } from "@/lib/bazi/shen-sha";
 import { ProvenanceBlock } from "./provenance-block";
 
+type BaziSubTab = "board" | "detail" | "strength" | "relations" | "luming" | "reverse" | "pair";
+
 type BaziPanelProps = {
   chart: NormalizedBaziChart | null;
   /**
@@ -36,6 +38,9 @@ type BaziPanelProps = {
    * another in the browser, which React reports as a hydration mismatch.
    */
   now?: Date;
+  reverseSlot?: ReactNode;
+  compatibilitySlot?: ReactNode;
+  onPairTabToggle?: (active: boolean) => void;
 };
 
 type CorePillar = {
@@ -166,12 +171,24 @@ const buildElementCounts = (chart: NormalizedBaziChart) => {
   return FIVE_ELEMENTS.map((element) => ({ element, count: counts.get(element) ?? 0 }));
 };
 
-export function BaziPanel({ chart, now = HYDRATION_SAFE_DATE }: BaziPanelProps) {
+export function BaziPanel({
+  chart,
+  now = HYDRATION_SAFE_DATE,
+  reverseSlot,
+  compatibilitySlot,
+  onPairTabToggle,
+}: BaziPanelProps) {
+  const [activeTab, setActiveTab] = useState<BaziSubTab>("board");
   const [selectedDaYunIndex, setSelectedDaYunIndex] = useState(0);
   const [selectedLiuNianYear, setSelectedLiuNianYear] = useState<number | null>(null);
   const [selectedLiuYueMonth, setSelectedLiuYueMonth] = useState<number | null>(null);
   const [relationFilter, setRelationFilter] = useState<"all" | "clash">("all");
   const [strengthFactors, setStrengthFactors] = useState<StrengthFactorState>(DEFAULT_STRENGTH_FACTORS);
+
+  const selectTab = (next: BaziSubTab) => {
+    setActiveTab(next);
+    onPairTabToggle?.(next === "pair");
+  };
 
   if (!chart) {
     return <div className="empty-panel">等待生成八字盘。</div>;
@@ -311,8 +328,55 @@ export function BaziPanel({ chart, now = HYDRATION_SAFE_DATE }: BaziPanelProps) 
     },
   ];
 
+  const baziTabs: Array<{ key: BaziSubTab; label: string; count?: string }> = [
+    { key: "board", label: "命盘" },
+    { key: "detail", label: "详表与大运" },
+    { key: "strength", label: "旺衰沙盒" },
+    { key: "relations", label: "结构关系", count: String(relationAnalysis.relations.length) },
+    { key: "luming", label: "禄命调候" },
+    ...(reverseSlot ? [{ key: "reverse" as const, label: "四柱逆推" }] : []),
+    ...(compatibilitySlot ? [{ key: "pair" as const, label: "双人合盘" }] : []),
+  ];
+
   return (
-    <div className="bazi-panel">
+    <div className="bazi-panel bazi-panel--tabbed" data-bazi-tab={activeTab}>
+      <header className="bazi-studio-bar" aria-label="八字命盘速览与视图切换">
+        <div className="bazi-studio-bar__identity">
+          <div className="bazi-studio-bar__master">
+            <span>日主</span>
+            <strong>{chart.raw.dayMaster}</strong>
+            <em>{formatTraitLabel(dayMasterTrait)}</em>
+            {strengthLabel ? (
+              <b className="bazi-studio-bar__strength" data-strength={chart.raw.structureAudit.dayMasterStrength}>
+                {strengthLabel}
+              </b>
+            ) : null}
+          </div>
+          <div className="bazi-studio-bar__meta">
+            <span>{yunDirection} · {startOffsetText}起运</span>
+            <span aria-hidden="true">·</span>
+            <span>命宫 {chart.raw.mingGong.pillar} / 身宫 {chart.raw.shenGong.pillar}</span>
+          </div>
+        </div>
+        <nav className="bazi-studio-tabs" role="tablist" aria-label="八字功能切换">
+          {baziTabs.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              role="tab"
+              aria-selected={activeTab === item.key}
+              className={activeTab === item.key ? "bazi-studio-tabs__btn is-active" : "bazi-studio-tabs__btn"}
+              onClick={() => selectTab(item.key)}
+            >
+              <span>{item.label}</span>
+              {item.count ? <small>{item.count}</small> : null}
+            </button>
+          ))}
+        </nav>
+      </header>
+
+      <div className="bazi-studio-stage">
+      <div className={activeTab === "detail" ? "bazi-tab-pane is-active" : "bazi-tab-pane"} data-pane="overview">
       <section className="bazi-panel__overview">
         <div className="panel-heading">
           <div>
@@ -393,7 +457,9 @@ export function BaziPanel({ chart, now = HYDRATION_SAFE_DATE }: BaziPanelProps) 
           ))}
         </div>
       </section>
+      </div>
 
+      <div className={activeTab === "strength" ? "bazi-tab-pane is-active" : "bazi-tab-pane"} data-pane="strength">
       <section className="bazi-strength-panel" aria-label="旺衰判断与规则依据">
         <div className="bazi-strength-panel__head">
           <div>
@@ -461,7 +527,9 @@ export function BaziPanel({ chart, now = HYDRATION_SAFE_DATE }: BaziPanelProps) 
           </ul>
         </div>
       </section>
+      </div>
 
+      <div className={activeTab === "board" ? "bazi-tab-pane is-active" : "bazi-tab-pane"} data-pane="board">
       <section className="bazi-traditional-board">
         <div className="bazi-traditional-board__header">
           <div>
@@ -559,8 +627,11 @@ export function BaziPanel({ chart, now = HYDRATION_SAFE_DATE }: BaziPanelProps) 
             ) : null}
           </section>
         </div>
+      </section>
+      </div>
 
-        <details className="bazi-details">
+      <div className={activeTab === "detail" ? "bazi-tab-pane is-active" : "bazi-tab-pane"} data-pane="detail">
+        <details className="bazi-details" open>
           <summary>四柱详表 · 藏干 / 长生 / 旬空</summary>
           <div className="bazi-traditional-board__viewport">
         <div className="bazi-table">
@@ -705,8 +776,9 @@ export function BaziPanel({ chart, now = HYDRATION_SAFE_DATE }: BaziPanelProps) 
         </div>
         </div>
         </details>
-      </section>
+      </div>
 
+      <div className={activeTab === "relations" ? "bazi-tab-pane is-active" : "bazi-tab-pane"} data-pane="relations">
       <section className="bazi-relations-panel" aria-label="结构关系与注意事项">
         <div className="bazi-relations-panel__head">
           <div>
@@ -747,7 +819,9 @@ export function BaziPanel({ chart, now = HYDRATION_SAFE_DATE }: BaziPanelProps) 
           </ul>
         ) : null}
       </section>
+      </div>
 
+      <div className={activeTab === "luming" ? "bazi-tab-pane is-active" : "bazi-tab-pane"} data-pane="luming">
       <section className="bazi-luming-panel" aria-label="禄命法工具">
         <div className="bazi-luming-panel__head">
           <div>
@@ -804,9 +878,12 @@ export function BaziPanel({ chart, now = HYDRATION_SAFE_DATE }: BaziPanelProps) 
           </ul>
         </div>
       </section>
+      <ProvenanceBlock system="bazi" />
+      </div>
 
-      <details className="bazi-details bazi-details--secondary">
-        <summary>展开辅助盘与完整大运表</summary>
+      <div className={activeTab === "detail" ? "bazi-tab-pane is-active" : "bazi-tab-pane"} data-pane="support">
+      <details className="bazi-details bazi-details--secondary" open>
+        <summary>辅助盘与完整大运表</summary>
       <section className="bazi-support-panel">
         <div className="bazi-support-panel__header">
           <h2>辅助盘</h2>
@@ -940,8 +1017,20 @@ export function BaziPanel({ chart, now = HYDRATION_SAFE_DATE }: BaziPanelProps) 
         </div>
       </section>
       </details>
+      </div>
 
-      <ProvenanceBlock system="bazi" />
+      {reverseSlot ? (
+        <div className={activeTab === "reverse" ? "bazi-tab-pane is-active" : "bazi-tab-pane"} data-pane="reverse">
+          {reverseSlot}
+        </div>
+      ) : null}
+
+      {compatibilitySlot ? (
+        <div className={activeTab === "pair" ? "bazi-tab-pane is-active" : "bazi-tab-pane"} data-pane="pair">
+          {compatibilitySlot}
+        </div>
+      ) : null}
+      </div>
     </div>
   );
 }
