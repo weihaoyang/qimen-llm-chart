@@ -206,6 +206,71 @@
   font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
   white-space: nowrap;
 }
+.cbtToolRow {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+.groundingBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: #18212f;
+  color: #fcf8ef;
+  font-size: 11px;
+}
+.groundingBar > div {
+  display: grid;
+  gap: 1px;
+}
+.groundingBar strong {
+  color: #e0c27d;
+  font-size: 11px;
+}
+.groundingBar span {
+  font-size: 10.5px;
+  opacity: 0.92;
+}
+.root .groundingNextBtn {
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: #1d5c58;
+  border-color: #3f8f88;
+  color: #fcf8ef;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+.thoughtCard {
+  display: grid;
+  gap: 5px;
+  padding: 7px;
+  border-radius: 6px;
+  background: #ffffff;
+  border: 1px solid rgba(29, 92, 88, 0.24);
+}
+.thoughtCard input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 5px 8px;
+  border: 1px solid rgba(24, 33, 47, 0.16);
+  border-radius: 5px;
+  font-size: 11.5px;
+  color: #18212f;
+  background: #fffef9;
+}
+.root .thoughtApplyBtn {
+  padding: 5px 8px;
+  border-radius: 5px;
+  background: #1d5c58;
+  border-color: #1d5c58;
+  color: #fcf8ef;
+  font-size: 11px;
+  font-weight: 600;
+}
 .moodHint {
   margin: 0;
   font-size: 11px;

@@ -15,7 +15,7 @@ import { PagedGrid, StudioShell } from "./studio-shell";
 
 type Props =
   | { kind: "astro"; value: AstroChart; onCopyJson?: () => void; jsonCopied?: boolean; onRequestLocation?: () => void }
-  | { kind: "human-design"; value: HumanDesignChart; onCopyJson?: () => void; jsonCopied?: boolean }
+  | { kind: "human-design"; value: HumanDesignChart; onCopyJson?: () => void; jsonCopied?: boolean; onCopyInviteLink?: () => void; inviteCopied?: boolean }
   | { kind: "tarot"; value: TarotReading; onRedraw?: () => void; onCopyJson?: () => void; jsonCopied?: boolean; onSpreadChange?: (spreadId: TarotSpreadId) => void };
 
 const astroStats = [["太阳", "sun"], ["月亮", "moon"], ["上升", "ascendant"]] as const;
@@ -166,6 +166,16 @@ export function DivinationPanel(props: Props) {
             >
               ↻ 叠加流日
             </button>
+            {props.onCopyInviteLink ? (
+              <button
+                type="button"
+                className="studio-bar__action"
+                onClick={props.onCopyInviteLink}
+                title="生成 1 对 1 人类图合图私密邀请链接"
+              >
+                {props.inviteCopied ? "已复制链接 ✓" : "邀 TA 合图 🔗"}
+              </button>
+            ) : null}
           </div>
         </header>
 

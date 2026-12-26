@@ -8,10 +8,13 @@ import { buildAssessmentHandoffUrl, buildShengtianHandoffUrl } from "@/lib/hando
 import {
   BREATHING_PHASES,
   CRISIS_HOTLINES,
+  GROUNDING_54321_STEPS,
   MOOD_OPTIONS,
+  buildThoughtRecordPrompt,
   formatLocalDateKey,
   loadMoodHistory,
   saveMoodEntry,
+  saveThoughtRecord,
   type MoodLevel,
 } from "@/lib/wellbeing/daily-pulse";
 import styles from "./agent-conversation.module.css";
@@ -72,6 +75,11 @@ export function AgentConversation(props: InspectorPanelProps) {
   });
   const [breathingActive, setBreathingActive] = useState(false);
   const [breathingTick, setBreathingTick] = useState(0);
+  const [groundingStep, setGroundingStep] = useState<number | null>(null);
+  const [thoughtOpen, setThoughtOpen] = useState(false);
+  const [thoughtFact, setThoughtFact] = useState("");
+  const [thoughtAuto, setThoughtAuto] = useState("");
+  const [thoughtReframe, setThoughtReframe] = useState("");
   useEffect(() => {
     if (!breathingActive) return;
     const timer = window.setInterval(() => {
@@ -409,21 +417,106 @@ export function AgentConversation(props: InspectorPanelProps) {
               </button>
             ))}
           </div>
+        </div>
+        <div className={styles.cbtToolRow} role="group" aria-label="CBT 情绪急救工具">
           <button
             type="button"
             className={breathingActive ? styles.breathBtnActive : styles.breathBtn}
             onClick={() => {
               setBreathingTick(0);
+              setGroundingStep(null);
+              setThoughtOpen(false);
               setBreathingActive((active) => !active);
             }}
           >
             {breathingActive ? "停止呼吸" : "4-7-8 呼吸"}
+          </button>
+          <button
+            type="button"
+            className={groundingStep !== null ? styles.breathBtnActive : styles.breathBtn}
+            onClick={() => {
+              setBreathingActive(false);
+              setThoughtOpen(false);
+              setGroundingStep((step) => (step === null ? 0 : null));
+            }}
+          >
+            {groundingStep !== null ? "收起着陆" : "5-4-3-2-1 着陆"}
+          </button>
+          <button
+            type="button"
+            className={thoughtOpen ? styles.breathBtnActive : styles.breathBtn}
+            onClick={() => {
+              setBreathingActive(false);
+              setGroundingStep(null);
+              setThoughtOpen((open) => !open);
+            }}
+          >
+            {thoughtOpen ? "收起记录" : "CBT 思维记录"}
           </button>
         </div>
         {breathingActive ? (
           <div className={styles.breathBar} role="status" aria-live="polite">
             <strong>{breathingState.phase.label} · {breathingState.remaining}s</strong>
             <span>{breathingState.phase.cue}（第 {breathingState.round} 轮）</span>
+          </div>
+        ) : groundingStep !== null ? (
+          <div className={styles.groundingBar} role="status" aria-live="polite">
+            <div>
+              <strong>{GROUNDING_54321_STEPS[groundingStep].sense}</strong>
+              <span>{GROUNDING_54321_STEPS[groundingStep].prompt}</span>
+            </div>
+            <button
+              type="button"
+              className={styles.groundingNextBtn}
+              onClick={() =>
+                setGroundingStep((step) =>
+                  step === null || step >= GROUNDING_54321_STEPS.length - 1 ? null : step + 1,
+                )
+              }
+            >
+              {groundingStep >= GROUNDING_54321_STEPS.length - 1 ? "完成 ✓" : `下一步 (${groundingStep + 1}/5)`}
+            </button>
+          </div>
+        ) : thoughtOpen ? (
+          <div className={styles.thoughtCard} role="region" aria-label="CBT 三栏思维记录">
+            <input
+              type="text"
+              value={thoughtFact}
+              onChange={(e) => setThoughtFact(e.target.value)}
+              placeholder="1. 客观发生了什么？（只写事实）"
+              aria-label="客观事实"
+            />
+            <input
+              type="text"
+              value={thoughtAuto}
+              onChange={(e) => setThoughtAuto(e.target.value)}
+              placeholder="2. 脑海立刻蹦出的担忧/自动想法"
+              aria-label="自动想法"
+            />
+            <input
+              type="text"
+              value={thoughtReframe}
+              onChange={(e) => setThoughtReframe(e.target.value)}
+              placeholder="3. 如果安慰好朋友，你会怎么看？（选填）"
+              aria-label="替代视角"
+            />
+            <button
+              type="button"
+              className={styles.thoughtApplyBtn}
+              disabled={!thoughtFact.trim() && !thoughtAuto.trim()}
+              onClick={() => {
+                saveThoughtRecord({ fact: thoughtFact, autoThought: thoughtAuto, reframe: thoughtReframe });
+                runtime.thread.composer.setText(
+                  buildThoughtRecordPrompt({ fact: thoughtFact, autoThought: thoughtAuto, reframe: thoughtReframe }),
+                );
+                setThoughtFact("");
+                setThoughtAuto("");
+                setThoughtReframe("");
+                setThoughtOpen(false);
+              }}
+            >
+              保存并带入 AI 深度拆解 ↑
+            </button>
           </div>
         ) : currentMoodOption ? (
           <p className={styles.moodHint}>{currentMoodOption.cbtHint}</p>

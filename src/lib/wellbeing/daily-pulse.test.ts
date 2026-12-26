@@ -2,8 +2,10 @@ import { describe, expect, it } from "vitest";
 import {
   BREATHING_PHASES,
   CRISIS_HOTLINES,
+  GROUNDING_54321_STEPS,
   MOOD_OPTIONS,
   buildDailyPulse,
+  buildThoughtRecordPrompt,
   computeApproxDayPillar,
   detectCrisisSignal,
   drawDailyOracle,
@@ -22,9 +24,14 @@ import { buildAgentSystemPrompt } from "@/lib/agent/chat";
 describe("wellbeing daily pulse & CBT counseling", () => {
   it("defines 4-7-8 breathing protocol and real 24h crisis hotlines", () => {
     expect(BREATHING_PHASES.map((p) => p.seconds)).toEqual([4, 7, 8]);
+    expect(GROUNDING_54321_STEPS.map((s) => s.count)).toEqual([5, 4, 3, 2, 1]);
     expect(CRISIS_HOTLINES.map((h) => h.number)).toContain("12356");
     expect(CRISIS_HOTLINES.map((h) => h.number)).toContain("400-161-9995");
     expect(MOOD_OPTIONS.length).toBe(5);
+    const thoughtPrompt = buildThoughtRecordPrompt({ fact: "同事没回消息", autoThought: "他一定讨厌我了", reframe: "他可能正在开会" });
+    expect(thoughtPrompt).toContain("客观事实：同事没回消息");
+    expect(thoughtPrompt).toContain("自动想法：他一定讨厌我了");
+    expect(thoughtPrompt).toContain("替代视角：他可能正在开会");
   });
 
   it("detects acute crisis signals without flagging normal anxiety", () => {

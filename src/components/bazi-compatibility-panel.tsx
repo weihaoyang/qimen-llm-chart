@@ -9,6 +9,7 @@ import type { Gender } from "@/lib/profile";
 import { BaziPanel } from "./bazi-panel";
 import { ProvenanceBlock } from "./provenance-block";
 import { downloadPairShareCardPng } from "@/lib/share/share-card";
+import { buildAssessmentHandoffUrl, buildShengtianHandoffUrl } from "@/lib/handoff/cross-product";
 
 type Props = {
   value: BaziCompatibility | null;
@@ -194,7 +195,46 @@ export function BaziCompatibilityPanel({
             </div>
 
             <section className={`bazi-compatibility-overview studio-pane${pairTab === "compare" ? " is-active" : ""}`} aria-label="关系总览">
-              <div className="bazi-compatibility-score"><span className="bazi-compatibility-score__label">结构评分</span><strong>{value?.score ?? 0}</strong><span className="bazi-compatibility-score__unit">/ 100</span><p>{value?.headline}</p><i aria-hidden="true"><b style={{ width: `${value?.score ?? 0}%` }} /></i></div>
+              <div className="bazi-compatibility-score">
+                <span className="bazi-compatibility-score__label">结构评分</span>
+                <strong>{value?.score ?? 0}</strong>
+                <span className="bazi-compatibility-score__unit">/ 100</span>
+                <p>{value?.headline}</p>
+                <i aria-hidden="true"><b style={{ width: `${value?.score ?? 0}%` }} /></i>
+                <div className="bazi-compatibility-trinity-links" style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginTop: "10px" }}>
+                  <a
+                    className="bazi-invite-btn"
+                    style={{ textDecoration: "none" }}
+                    href={buildAssessmentHandoffUrl({
+                      mode: "bazi-pair",
+                      focus: "relationship",
+                      assessmentId: "attachment-style",
+                      topic: `双人合盘 ${value?.score ?? 0} 分（${chart!.raw.dayMaster} × ${partnerChart!.raw.dayMaster}）`,
+                      summary: value?.headline,
+                    })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span>测亲密依恋风格 ↗</span>
+                    <small>测评中心 · 科学关系量表</small>
+                  </a>
+                  <a
+                    className="bazi-invite-btn"
+                    style={{ textDecoration: "none" }}
+                    href={buildShengtianHandoffUrl({
+                      mode: "bazi-pair",
+                      topic: `关系互动抉择（合盘参考 ${value?.score ?? 0} 分）`,
+                      chart: `第一人 ${chart!.raw.dayMaster}日主 × 第二人 ${partnerChart!.raw.dayMaster}日主 · ${value?.headline ?? ""}`,
+                      seed: `我正在梳理一段重要关系的互动模式与未来取舍（八字合盘线索：${value?.headline ?? ""}）。请帮我从现实沟通成本、核心边界与长期匹配度推演不同选择的时间线。`,
+                    })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <span>带入胜天半子推演 ↗</span>
+                    <small>多时间线现实关系沙盘</small>
+                  </a>
+                </div>
+              </div>
               <PairPillarTable left={chart!} right={partnerChart!} />
             </section>
 

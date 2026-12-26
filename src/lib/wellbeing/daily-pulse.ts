@@ -84,6 +84,72 @@ export const BREATHING_PHASES: readonly BreathingPhase[] = [
   { id: "exhale", label: "慢呼气", seconds: 8, cue: "经口缓缓吐气，把紧绷感放下" },
 ] as const;
 
+export type GroundingStep = {
+  count: number;
+  sense: string;
+  prompt: string;
+};
+
+export const GROUNDING_54321_STEPS: readonly GroundingStep[] = [
+  { count: 5, sense: "视觉 · 看见 5 样东西", prompt: "环顾四周，默数眼前 5 个具体的物体与颜色" },
+  { count: 4, sense: "触觉 · 感受 4 种触感", prompt: "感受脚底踩地、椅背支撑、衣物或桌面的温度" },
+  { count: 3, sense: "听觉 · 辨认 3 种声音", prompt: "留意远处与近处的 3 种细微环境声响" },
+  { count: 2, sense: "嗅觉 · 察觉 2 种气味", prompt: "轻轻吸气，分辨空气中 2 种细微气息" },
+  { count: 1, sense: "内在 · 1 次温和深呼吸", prompt: "对自己说一句：此刻我是安全的，我可以一步一步来" },
+] as const;
+
+export type ThoughtRecord = {
+  id: string;
+  fact: string;
+  autoThought: string;
+  reframe: string;
+  createdAt: number;
+};
+
+export const THOUGHT_RECORD_STORAGE_KEY = "zhiji.wellbeing.thought-records.v1";
+
+export function loadThoughtRecords(): ThoughtRecord[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = window.localStorage.getItem(THOUGHT_RECORD_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.slice(0, 30) : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveThoughtRecord(input: { fact: string; autoThought: string; reframe: string }): ThoughtRecord[] {
+  const entry: ThoughtRecord = {
+    id: `tr-${Date.now().toString(36)}`,
+    fact: input.fact.trim().slice(0, 200),
+    autoThought: input.autoThought.trim().slice(0, 200),
+    reframe: input.reframe.trim().slice(0, 200),
+    createdAt: Date.now(),
+  };
+  const next = [entry, ...loadThoughtRecords()].slice(0, 30);
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(THOUGHT_RECORD_STORAGE_KEY, JSON.stringify(next));
+    } catch {
+      /* ignore quota */
+    }
+  }
+  return next;
+}
+
+export function buildThoughtRecordPrompt(input: { fact: string; autoThought: string; reframe?: string }): string {
+  const parts = [
+    "我刚完成了一份 CBT 思维记录，请用温和、非评判的方式陪我拆解：",
+    input.fact.trim() ? `- 客观事实：${input.fact.trim()}` : "",
+    input.autoThought.trim() ? `- 脑海里的自动想法：${input.autoThought.trim()}` : "",
+    input.reframe?.trim() ? `- 我尝试写下的替代视角：${input.reframe.trim()}` : "",
+    "请帮我检验其中的认知偏差（如灾难化、读心术、非黑即白），并给出 1 个低负担的下一步行动。",
+  ].filter(Boolean);
+  return parts.join("\n");
+}
+
 export const CRISIS_HOTLINES = [
   { name: "全国心理援助热线", number: "12356", note: "24小时免费公益" },
   { name: "希望24热线", number: "400-161-9995", note: "24小时危机干预" },

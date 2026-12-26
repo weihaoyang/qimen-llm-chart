@@ -1880,10 +1880,11 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
     ? { usageAvailable: platformWorkspace.usage.available, usageConsumed: platformWorkspace.usage.consumed }
     : Object.values(agentState).find((state) => canUseAgentState(state)) ?? agentState[mode];
 
-  const handleCopyPairInvite = async () => {
+  const handleCopyPairInvite = async (inviteMode: "bazi" | "human-design" = "bazi") => {
     if (typeof window === "undefined") return;
     const url = buildPairInviteUrl({
       origin: window.location.origin,
+      mode: inviteMode,
       datetime: normalizedProfile.normalized.datetime,
       gender: formState.gender,
       timeZone: formState.timeZone,
@@ -2127,7 +2128,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
         {mode === "ziwei" ? <ZiweiPanel value={formState} chart={ziweiChart} /> : null}
 
         {mode === "astro" ? <DivinationPanel kind="astro" value={astroChart} onCopyJson={handleCopyJson} jsonCopied={copyState === "json"} onRequestLocation={openParameters} /> : null}
-        {mode === "human-design" ? <DivinationPanel kind="human-design" value={humanDesignChart} onCopyJson={handleCopyJson} jsonCopied={copyState === "json"} /> : null}
+        {mode === "human-design" ? <DivinationPanel kind="human-design" value={humanDesignChart} onCopyJson={handleCopyJson} jsonCopied={copyState === "json"} onCopyInviteLink={() => void handleCopyPairInvite("human-design")} inviteCopied={pairInviteCopied} /> : null}
         {mode === "tarot" ? <DivinationPanel kind="tarot" value={tarotReading} onSpreadChange={(next) => { setTarotSpreadId(next); setTarotSeed(crypto.randomUUID()); setCopyState("idle"); }} onRedraw={() => { setTarotSeed(crypto.randomUUID()); setCopyState("idle"); }} onCopyJson={handleCopyJson} jsonCopied={copyState === "json"} /> : null}
         {mode === "fourth-way" ? <FourthWayPanel content={FOURTH_WAY_CONTENT} onCopyJson={handleCopyJson} jsonCopied={copyState === "json"} /> : null}
         {mode === "harmonic" ? <HarmonicPanel value={harmonicChart} onHarmonicChange={(next) => { setHarmonic(next); setCopyState("idle"); }} onCopyJson={handleCopyJson} jsonCopied={copyState === "json"} /> : null}
