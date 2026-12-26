@@ -39,7 +39,7 @@
 }
 
 @media (min-width: 721px) {
-  html:has(.page-shell.product-chart:not(:has(.first-run-guide.is-expanded))) {
+  html:has(.page-shell.product-chart):not(:has(.first-run-guide.is-expanded)) {
     zoom: var(--ui-zoom);
     height: 100% !important;
     max-height: 100% !important;
@@ -47,7 +47,7 @@
     background: #ece6d9 !important;
   }
 
-  body:has(.page-shell.product-chart:not(:has(.first-run-guide.is-expanded))) {
+  body:has(.page-shell.product-chart):not(:has(.first-run-guide.is-expanded)) {
     height: 100% !important;
     max-height: 100% !important;
     overflow: hidden !important;
@@ -60,23 +60,12 @@
     width: 100% !important;
     max-width: 1680px !important;
     margin-inline: auto !important;
-    height: 100% !important;
+    height: calc(100dvh / var(--ui-zoom, 1)) !important;
     min-height: 0 !important;
-    max-height: 100% !important;
+    max-height: calc(100dvh / var(--ui-zoom, 1)) !important;
     padding: 4px 8px !important;
     gap: 4px !important;
     overflow: hidden !important;
-  }
-
-  /* Cap the AI rail cleanly across all desktop widths so it never bloats into a white desert */
-  @media (min-width: 961px) {
-    html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .paipan-workspace {
-      grid-template-columns: minmax(0, 1fr) 6px clamp(350px, 26%, 420px) !important;
-    }
-
-    html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .analysis-layout--classic {
-      grid-template-columns: minmax(0, 1fr) clamp(350px, 26%, 420px) !important;
-    }
   }
 
   html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .observatory-hero {
@@ -247,5 +236,16 @@
     padding: 0 4px !important;
     display: flex !important;
     align-items: center !important;
+  }
+}
+
+/* Cap the AI rail cleanly across all desktop widths so it never bloats into a white desert */
+@media (min-width: 961px) {
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .paipan-workspace {
+    grid-template-columns: minmax(0, 1fr) 6px clamp(350px, 26%, 420px) !important;
+  }
+
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .analysis-layout--classic {
+    grid-template-columns: minmax(0, 1fr) clamp(350px, 26%, 420px) !important;
   }
 }
