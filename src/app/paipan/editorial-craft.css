@@ -3469,12 +3469,18 @@ html body .page-shell.product-chart .studio-controls .vedic-selector button.is-a
   color: #fcf8ef !important;
 }
 
+html body .page-shell.product-chart .studio-controls .vedic-selector button.is-active small {
+  color: #f4d482 !important;
+}
+
 html body .page-shell.product-chart .studio-controls .vedic-selector button small {
   font-size: 9px !important;
 }
 
 html body .page-shell.product-chart .studio-controls .qabalah-input {
   display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
   align-items: center !important;
   gap: 8px !important;
   padding: 0 !important;
@@ -3483,24 +3489,35 @@ html body .page-shell.product-chart .studio-controls .qabalah-input {
 }
 
 html body .page-shell.product-chart .studio-controls .qabalah-input > label {
-  flex: 0 0 150px !important;
+  flex: 0 0 135px !important;
+  display: flex !important;
+  flex-direction: column !important;
   gap: 2px !important;
-  font-size: 10.5px !important;
+  font-size: 10px !important;
+  margin: 0 !important;
 }
 
 html body .page-shell.product-chart .studio-controls .qabalah-input input {
-  padding: 3px 6px !important;
-  font-size: 13px !important;
+  width: 100% !important;
+  padding: 2px 6px !important;
+  font-size: 12.5px !important;
+  height: 26px !important;
 }
 
 html body .page-shell.product-chart .studio-controls .qabalah-palette {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
   gap: 2px !important;
 }
 
 html body .page-shell.product-chart .studio-controls .qabalah-palette button {
-  padding: 2px 5px !important;
-  min-width: 22px !important;
+  padding: 1px 4px !important;
+  min-width: 21px !important;
+  height: 22px !important;
   font-size: 11px !important;
+  line-height: 1 !important;
+  border-radius: 4px !important;
 }
 
 html body .page-shell.product-chart .studio-controls .taiyi-controls,
@@ -3556,9 +3573,19 @@ html body .page-shell.product-chart .studio-controls :is(.harmonic-selector, .ru
     min-height: 0 !important;
   }
 
-  html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="detail"] .bazi-detail-block > .bazi-details > summary,
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="detail"] .bazi-details > summary,
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="pair"] .bazi-compatibility-disclosure > summary {
     display: none !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="detail"] .bazi-table__row > * {
+    padding: 3px 6px !important;
+    min-height: 0 !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="detail"] .bazi-table__cell--glyph {
+    font-size: 18px !important;
+    line-height: 1.1 !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="detail"] .bazi-details,
@@ -3569,23 +3596,42 @@ html body .page-shell.product-chart .studio-controls :is(.harmonic-selector, .ru
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="strength"] .bazi-strength-panel {
-    padding: 8px 12px !important;
-    gap: 6px !important;
+    padding: 7px 11px !important;
+    gap: 5px !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="strength"] .bazi-strength-panel__head {
-    padding-bottom: 5px !important;
+    padding-bottom: 4px !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="strength"] .bazi-strength-panel__summary {
     margin: 0 !important;
-    font-size: 12px !important;
-    line-height: 1.4 !important;
+    font-size: 11.5px !important;
+    line-height: 1.35 !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="strength"] .bazi-strength-sandbox {
-    padding: 7px 10px !important;
+    padding: 6px 9px !important;
+    gap: 4px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="strength"] .bazi-strength-sandbox__rows {
+    gap: 2px !important;
+    font-size: 11px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="strength"] .bazi-strength-panel__evidence {
     gap: 6px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="strength"] .bazi-strength-panel__evidence > div {
+    padding: 5px 9px !important;
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="strength"] .bazi-strength-panel__evidence li {
+    margin: 1px 0 !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="strength"] .bazi-strength-panel__weights {
@@ -3593,7 +3639,45 @@ html body .page-shell.product-chart .studio-controls :is(.harmonic-selector, .ru
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="strength"] .bazi-element-weight {
-    padding: 4px 7px !important;
+    padding: 3px 7px !important;
+  }
+
+  /* Bazi 关系 tab: crisp 2-column compact group layout so 0px scroll */
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="relations"] .bazi-relations-panel {
+    padding: 7px 11px !important;
+    gap: 6px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="relations"] .bazi-relations-panel__head {
+    padding-bottom: 4px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="relations"] .bazi-relation-groups {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    align-items: start !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="relations"] .bazi-relation-group > summary {
+    padding: 4px 8px !important;
+    font-size: 11.5px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="relations"] .bazi-relation-list {
+    padding: 3px 6px !important;
+    gap: 2px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="relations"] .bazi-relation-row {
+    padding: 3px 6px !important;
+    gap: 4px !important;
+    font-size: 11px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="relations"] .bazi-relation-row__detail {
+    font-size: 10px !important;
+    line-height: 1.25 !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="reverse"] .bazi-reverse-panel {
@@ -3616,19 +3700,25 @@ html body .page-shell.product-chart .studio-controls :is(.harmonic-selector, .ru
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-panel {
     padding: 0 !important;
-    gap: 6px !important;
+    gap: 5px !important;
     border: 0 !important;
     background: transparent !important;
     box-shadow: none !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-hero {
-    padding: 6px 10px !important;
+    padding: 5px 10px !important;
     gap: 6px !important;
+    border-radius: 8px !important;
+    background: #f6f2e8 !important;
+    color: #171e29 !important;
+    border: 1px solid rgba(24, 31, 44, 0.12) !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-hero h2 {
+    font-family: var(--paipan-font-serif) !important;
     font-size: 14px !important;
+    color: #171e29 !important;
     margin: 0 !important;
   }
 
@@ -3636,18 +3726,65 @@ html body .page-shell.product-chart .studio-controls :is(.harmonic-selector, .ru
     display: none !important;
   }
 
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-cta {
+    padding: 4px 10px !important;
+    border-radius: 6px !important;
+    background: #d4a23c !important;
+    color: #151c27 !important;
+    border: 0 !important;
+    font-size: 11px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-cta small {
+    display: none !important;
+  }
+
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-editor {
-    padding: 6px 10px !important;
+    padding: 5px 10px !important;
     gap: 6px !important;
+    border-radius: 8px !important;
+    border: 1px solid rgba(24, 31, 44, 0.12) !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-score {
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 8px 12px !important;
+    padding: 5px 12px !important;
+    border-radius: 8px !important;
+    background: linear-gradient(180deg, #1b2433 0%, #141b26 100%) !important;
+    border: 1px solid rgba(212, 168, 75, 0.28) !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-score strong {
+    font-size: 20px !important;
+    line-height: 1 !important;
+    color: #f3cb6c !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-score p {
+    margin: 0 !important;
+    font-size: 11.5px !important;
+    flex: 1 1 auto !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-score > i {
+    display: none !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-compare {
-    gap: 6px !important;
+    gap: 5px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-table__person {
+    padding: 2px 8px !important;
+    font-size: 11px !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-table__row > * {
-    padding: 3px 6px !important;
-    font-size: 11.5px !important;
+    padding: 2px 6px !important;
+    font-size: 11px !important;
   }
 
   /* Tarot cards fit comfortably in 0px scroll */
@@ -3768,45 +3905,65 @@ html body .page-shell.product-chart .studio-controls :is(.harmonic-selector, .ru
     font-size: 11px !important;
   }
 
-  /* Qabalah 4 Worlds in 4 compact columns */
+  /* Qabalah 4 Worlds in 4 compact columns (0px scroll) */
   html body .page-shell.product-chart .divination-panel--qabalah .qabalah-worlds {
     grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-    gap: 8px !important;
+    gap: 6px !important;
   }
 
   html body .page-shell.product-chart .divination-panel--qabalah .qabalah-world {
-    padding: 8px !important;
+    padding: 6px 8px !important;
+    gap: 4px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--qabalah .qabalah-world header {
+    padding-bottom: 3px !important;
+    font-size: 12px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--qabalah .qabalah-world__rows {
+    gap: 2px !important;
   }
 
   html body .page-shell.product-chart .divination-panel--qabalah .qabalah-world__rows p {
-    font-size: 11px !important;
-    margin: 2px 0 !important;
+    font-size: 10.5px !important;
+    line-height: 1.28 !important;
+    margin: 1px 0 !important;
   }
 
   html body .page-shell.product-chart .divination-panel--qabalah .qabalah-world footer {
-    font-size: 10.5px !important;
-    line-height: 1.35 !important;
+    font-size: 10px !important;
+    line-height: 1.28 !important;
+    padding-top: 3px !important;
   }
 
   /* Taiyi 5x5 plate + 8 palaces side-by-side 0-scroll */
   html body .page-shell.product-chart .divination-panel--taiyi .taiyi-layout {
-    grid-template-columns: minmax(0, 320px) minmax(0, 1fr) !important;
+    grid-template-columns: minmax(0, 310px) minmax(0, 1fr) !important;
     gap: 10px !important;
     align-items: start !important;
   }
 
   html body .page-shell.product-chart .divination-panel--taiyi .taiyi-plate {
-    max-width: 315px !important;
+    max-width: 305px !important;
   }
 
   html body .page-shell.product-chart .divination-panel--taiyi .taiyi-cell {
-    min-height: 54px !important;
-    padding: 3px !important;
+    min-height: 52px !important;
+    padding: 2px 3px !important;
   }
 
   html body .page-shell.product-chart .divination-panel--taiyi .taiyi-table__row {
-    padding: 3px 6px !important;
-    font-size: 11px !important;
+    padding: 2px 6px !important;
+    font-size: 10.5px !important;
+    line-height: 1.25 !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--taiyi .taiyi-note {
+    padding: 4px 8px !important;
+    font-size: 10.5px !important;
+    line-height: 1.32 !important;
+    margin: 4px 0 0 !important;
   }
 
   /* Akasha physics facts + mass table compact */
@@ -3835,23 +3992,30 @@ html body .page-shell.product-chart .studio-controls :is(.harmonic-selector, .ru
     padding: 6px 8px !important;
   }
 
-  /* TCM Yunqi compact summary + 6-step grid */
+  /* TCM Yunqi compact summary + 6-step grid (0px scroll) */
   html body .page-shell.product-chart .divination-panel--tcm .hd-summary {
     gap: 6px !important;
   }
 
   html body .page-shell.product-chart .divination-panel--tcm .hd-summary > div {
-    padding: 6px 9px !important;
+    padding: 5px 9px !important;
+    gap: 2px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--tcm .hd-summary strong {
+    font-size: 19px !important;
+    line-height: 1.15 !important;
   }
 
   html body .page-shell.product-chart .divination-panel--tcm .tcm-handover {
     display: flex !important;
     flex-wrap: wrap !important;
-    gap: 4px 12px !important;
+    gap: 2px 12px !important;
     padding: 4px 8px !important;
     border-radius: 6px !important;
     background: #f6f2e8 !important;
-    font-size: 10.5px !important;
+    font-size: 10px !important;
+    line-height: 1.3 !important;
     color: #5e584c !important;
   }
 
@@ -3861,7 +4025,8 @@ html body .page-shell.product-chart .studio-controls :is(.harmonic-selector, .ru
   }
 
   html body .page-shell.product-chart .divination-panel--tcm .hd-cell {
-    padding: 6px 8px !important;
+    padding: 5px 8px !important;
+    gap: 2px !important;
   }
 
   /* DaLiuren tabbed studio */
