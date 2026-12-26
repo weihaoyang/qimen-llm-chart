@@ -2601,7 +2601,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
           <a href="https://shengtian.singseq.com" target="_blank" rel="noopener noreferrer">胜天半子 · 决策推演</a>
           <button type="button" className="qmdj-footer__app-btn" onClick={() => setAppDownloadOpen(true)}>Android 客户端下载</button>
           <a href="mailto:contact@singseq.com">contact@singseq.com</a>
-          <a href="https://beian.miit.gov.cn/" target="_blank" rel="noreferrer">鄂ICP备2026026686号-1</a>
+          <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">鄂ICP备2026026686号-1</a>
         </div>
       </footer>
 

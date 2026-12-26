@@ -4840,8 +4840,10 @@ html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas [sty
 }
 
 html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas [style*="rgb(144, 152, 60)"],
-html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas [style*="#90983c"] {
-  color: #515a14 !important;
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas [style*="#90983c"],
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas .iztro-center-palace li span,
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas .iztro-center-palace ul span {
+  color: #3f4812 !important;
 }
 
 /* Qimen Selected Palace Focus Card — turns palace click into instant AI reading loop */
@@ -4935,6 +4937,45 @@ html body .page-shell.product-chart :is(
   outline: 2px solid #c58d24 !important;
   outline-offset: 2px !important;
   box-shadow: 0 0 0 4px rgba(197, 141, 36, 0.22) !important;
+}
+
+/* Round 7: Intentional Tablet Portrait Architecture (721px–960px, e.g. iPad 768x1024) */
+@media (max-width: 960px) and (min-width: 721px) {
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .paipan-workspace {
+    grid-template-columns: minmax(0, 1fr) 0px 255px !important;
+  }
+
+  /* Qimen on Tablet Portrait: full-width 9-palace grid ABOVE compact 2-column summary bar */
+  html body .page-shell.product-chart[data-mode="qimen"]:not(:has(.first-run-guide.is-expanded)) .qimen-board-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) auto !important;
+    gap: 8px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="qimen"]:not(:has(.first-run-guide.is-expanded)) .qimen-board-info {
+    height: auto !important;
+    overflow: visible !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 6px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="qimen"] .summary-strip.summary-strip--horological {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+
+  /* Bazi on Tablet Portrait: wrap studio bar onto 2 clean lines so ALL 7 tabs including 合盘 stay visible */
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-studio-bar {
+    flex-wrap: wrap !important;
+    gap: 5px 8px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-studio-tabs {
+    width: 100% !important;
+    justify-content: space-between !important;
+  }
 }
 
 
