@@ -1,14 +1,20 @@
+import type { Position } from "3meta";
 import type { NormalizedQimenChart } from "@/lib/qimen/types";
 
 type SummaryStripProps = {
   chart: NormalizedQimenChart;
+  selectedPalace?: Position | null;
+  onAskPalace?: (question: string) => void;
 };
 
-export function SummaryStrip({ chart }: SummaryStripProps) {
+export function SummaryStrip({ chart, selectedPalace, onAskPalace }: SummaryStripProps) {
   const solarTerm = chart.raw.timeInfo.solarTerm ?? "无";
   const xunShou = chart.raw.timeInfo.xunShou;
   const juType = chart.raw.ju.type;
   const juNumber = chart.raw.ju.number;
+  const focusedPalace = selectedPalace ? chart.palaceMap[selectedPalace] : chart.palaceMap[chart.raw.zhiShi.position];
+  const focusedHidden = focusedPalace ? (chart.hiddenStemsByPalace[focusedPalace.position] ?? "无") : "无";
+  const formatStem = (stem: string | string[]) => (Array.isArray(stem) ? stem.join("/") : stem);
   const pillars = [
     { label: "年", value: `${chart.raw.fourPillars.year.stem}${chart.raw.fourPillars.year.branch}` },
     { label: "月", value: `${chart.raw.fourPillars.month.stem}${chart.raw.fourPillars.month.branch}` },
@@ -21,6 +27,15 @@ export function SummaryStrip({ chart }: SummaryStripProps) {
     { label: "值使", tone: "gate", value: `${chart.raw.zhiShi.gate} · ${chart.raw.zhiShi.position}宫` },
     { label: "驿马", tone: "horse", value: `${chart.raw.postHorse.branch} · ${chart.raw.postHorse.position}宫` },
   ] as const;
+
+  const handleAskFocused = () => {
+    if (!focusedPalace || !onAskPalace) return;
+    const hStem = formatStem(focusedPalace.heavenlyStem);
+    const eStem = formatStem(focusedPalace.earthlyStem);
+    onAskPalace(
+      `请重点解读当前奇门盘第 ${focusedPalace.position} 宫（${focusedPalace.trigram}宫，${focusedPalace.star}、${focusedPalace.gate}、${focusedPalace.deity}，天盘${hStem}、地盘${eStem}、暗干${focusedHidden}，门宫${focusedPalace.gatePressure ?? "平"}）的组合象意与现实建议。`,
+    );
+  };
 
   return (
     <div className="summary-strip summary-strip--horological">
@@ -62,6 +77,25 @@ export function SummaryStrip({ chart }: SummaryStripProps) {
           </div>
         ))}
       </div>
+
+      {focusedPalace ? (
+        <section className="summary-focus" aria-label="当前选中宫位速览">
+          <div className="summary-focus__head">
+            <strong>{focusedPalace.position}宫 · {focusedPalace.trigram}</strong>
+            {onAskPalace ? (
+              <button type="button" className="summary-focus__ask" onClick={handleAskFocused}>
+                问此宫 ↗
+              </button>
+            ) : null}
+          </div>
+          <p className="summary-focus__line">
+            {focusedPalace.star} · {focusedPalace.gate} · {focusedPalace.deity}
+          </p>
+          <p className="summary-focus__stems">
+            天{formatStem(focusedPalace.heavenlyStem)} / 地{formatStem(focusedPalace.earthlyStem)} / 暗{focusedHidden}
+          </p>
+        </section>
+      ) : null}
     </div>
   );
 }

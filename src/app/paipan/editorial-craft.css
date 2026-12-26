@@ -4793,6 +4793,150 @@ html body .page-shell.product-chart .observatory-hero .birth-library-popover .bi
   }
 }
 
+/* ==========================================================================
+   YC 10-Round Campaign — Rounds 1–3:
+   1. Qimen Selected-Palace Focus Card (.summary-focus) + 1-click 问此宫 ↗
+   2. WCAG 2.1 AA 100% Contrast Compliance (Qimen, Ziwei, Dark-Lacquer Solid Fallback)
+   3. Keyboard Focus-Visible Rings & Accessible Interactive Affordances
+   ========================================================================== */
+
+/* Solid dark-lacquer background-color fallback under every dark gradient */
+html body .page-shell.product-chart .observatory-hero,
+html body .page-shell.product-chart .mobile-hero,
+html body .product-chart[data-mode="qimen"] .summary-plaque,
+html body .page-shell.product-chart[data-mode="bazi"] .bazi-studio-bar,
+html body .page-shell.product-chart .studio-bar,
+html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-score {
+  background-color: #151c27 !important;
+}
+
+/* WCAG 2.1 AA >= 4.5:1 text contrast on Qimen palace indices, labels & Ziwei iztro canvas */
+html body .product-chart[data-mode="qimen"] .palace-card__index,
+html body .product-chart[data-mode="qimen"] .palace-card__identity > span,
+html body .product-chart[data-mode="qimen"] .palace-card__primary-item span {
+  color: #544e43 !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-pillar span {
+  color: #5b5549 !important;
+}
+
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas .iztro-center-palace label,
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas .iztro-palace-minor,
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas .iztro-star-minor,
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas .star-with-mutagen {
+  color: #4f4940;
+}
+
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas [style*="rgb(140, 140, 140)"],
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas [style*="#8c8c8c"],
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas [style*="#999"] {
+  color: #575146 !important;
+}
+
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas [style*="rgb(24, 144, 255)"],
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas [style*="#1890ff"] {
+  color: #1358a8 !important;
+}
+
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas [style*="rgb(144, 152, 60)"],
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas [style*="#90983c"] {
+  color: #515a14 !important;
+}
+
+/* Qimen Selected Palace Focus Card — turns palace click into instant AI reading loop */
+html body .product-chart[data-mode="qimen"] .summary-plaque {
+  padding: 9px 11px !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-plaque__meta {
+  margin-top: 6px !important;
+  padding-top: 5px !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-signal {
+  padding: 6px 10px !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-pillar {
+  padding: 5px 2px !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-focus {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 3px !important;
+  padding: 7px 10px !important;
+  border-radius: 9px !important;
+  background: #fbf5e4 !important;
+  border: 1px solid rgba(197, 141, 36, 0.36) !important;
+  box-shadow: 0 2px 6px -4px rgba(24, 31, 44, 0.1) !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-focus__head {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-focus__head strong {
+  font-family: var(--paipan-font-serif) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  color: #171e29 !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-focus__ask {
+  padding: 2px 7px !important;
+  border-radius: 5px !important;
+  border: 1px solid #18212f !important;
+  background: #18212f !important;
+  color: #f6dc99 !important;
+  font-family: var(--paipan-font) !important;
+  font-size: 10.5px !important;
+  font-weight: 650 !important;
+  cursor: pointer !important;
+  white-space: nowrap !important;
+  transition: background-color 120ms ease, color 120ms ease !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-focus__ask:hover {
+  background: #bd3c2a !important;
+  border-color: #bd3c2a !important;
+  color: #fffef9 !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-focus__line {
+  margin: 0 !important;
+  font-size: 11.5px !important;
+  font-weight: 650 !important;
+  color: #2b2722 !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-focus__stems {
+  margin: 0 !important;
+  font-size: 10.5px !important;
+  color: #544e43 !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* Round 4: Universal Accessible Keyboard Focus-Visible Ring across all interactive controls */
+html body .page-shell.product-chart :is(
+  button,
+  a,
+  select,
+  input,
+  textarea,
+  summary,
+  [role="tab"],
+  [role="button"]
+):focus-visible {
+  outline: 2px solid #c58d24 !important;
+  outline-offset: 2px !important;
+  box-shadow: 0 0 0 4px rgba(197, 141, 36, 0.22) !important;
+}
+
 
 
 

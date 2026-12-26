@@ -1899,7 +1899,17 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
 
             {activeQimenChart ? (
               <aside className="qimen-board-info" aria-label="奇门盘面信息">
-                <SummaryStrip chart={activeQimenChart} />
+                <SummaryStrip
+                  chart={activeQimenChart}
+                  selectedPalace={selectedPalace}
+                  onAskPalace={(question) => {
+                    setAgentState((current) => ({
+                      ...current,
+                      qimen: { ...current.qimen, question },
+                    }));
+                    if (isMobile) setChartAnalysisOpen(true);
+                  }}
+                />
                 <div className="qimen-handoff-card">
                   <span>想把当前盘面带入现实推演？</span>
                   <a

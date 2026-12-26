@@ -1,60 +1,40 @@
 ---
-schema: design-md/v1
-product: 知几 (Zhiji)
-surface_mode: operate
-aesthetic: 宣纸墨韵 · 现代东方精密仪器 (Xuan Paper & Vermilion Seal Instrument)
-colors:
-  ground: "#f5f2ea"
-  surface: "#fdfcf8"
-  surface_muted: "#efece3"
-  ink: "#1d1b18"
-  ink_secondary: "#5e5a50"
-  border: "rgba(29, 27, 24, 0.12)"
-  border_strong: "rgba(29, 27, 24, 0.24)"
-  primary_action: "#1d2d44"
-  primary_action_hover: "#2a3e5c"
-  seal_red: "#b43b2b"
-  mineral_jade: "#1f6e56"
-  antique_gold: "#c89428"
-  antique_gold_soft: "#fbf3dc"
-typography:
-  display_serif: '"Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif'
-  body_sans: '"PingFang SC", "Hiragino Sans GB", "HarmonyOS Sans SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif'
-  mono: '"JetBrains Mono", "SF Mono", Menlo, Consolas, ui-monospace, monospace'
-radii:
-  panel: "8px"
-  control: "6px"
-  chip: "4px"
-elevation:
-  sm: "0 1px 2px rgba(29, 27, 24, 0.05)"
-  md: "0 3px 10px -3px rgba(29, 27, 24, 0.08), 0 1px 2px rgba(29, 27, 24, 0.04)"
-  lg: "0 12px 30px -12px rgba(29, 27, 24, 0.14), 0 2px 6px -2px rgba(29, 27, 24, 0.05)"
+product: 奇点序列 · 知几 (qmdj.singseq.com)
+archetype: operational-workbench
+theme: Lacquer-Ink & Ivory Parchment (黑漆朱印 · 宣纸象牙)
+verified_on: 2026-12-26
 ---
 
-# 知几 · 产品视觉与设计系统（DESIGN.md）
+# DESIGN.md — 知几排盘工作台设计规范
 
-本设计系统基于 **Impeccable**（`critique-rubric` / `craft-floor` / `mode-operate` / `quieter`）、**gstack Design Review**（7-Pass 硬门禁）与 **Frontend Design** 深度评审制定，作为 `https://qmdj.singseq.com`（`F:\qmdj`）的唯一视觉真相源。
+## 1. Visual Identity & Archetype
+知几是**高密度操作型术数排盘与 AI 解读工作台**（非营销落地页）。设计语言源自传统漆器铭牌、朱砂印章与宣纸古籍精排，强调**一屏零滚动、强图底分离、点击切换而非长滚动**。
 
-## 1. 评审基准与 5 轮闭环演进（0–10）
+## 2. Verified Surface & Color Tokens
+| Role | Token / Hex | Contrast Target | Usage |
+| :--- | :--- | :--- | :--- |
+| **Ground (宣石底)** | `#eae3d5` | — | 页面底色，与卡片形成明确图底层级 |
+| **Elevated Surface (象牙纸)** | `#fffef9` | ≥ 12:1 w/ Ink | 主画布卡、九宫格、六柱盘、AI 分析栏 |
+| **Muted Surface (暖石浅底)** | `#f5f0e4` / `#f6f2e8` | ≥ 10:1 w/ Ink | 宫内三才徽章、控制条托盘、分页底栏 |
+| **Primary Dark (黑漆墨)** | `#151c27` (`linear-gradient(180deg,#1c2534,#151c27)`) | ≥ 13:1 w/ Ivory | 顶部标题栏、`.studio-bar`、奇门局数铭牌 |
+| **Primary Ink (深墨字)** | `#171e29` / `#2b2722` | ≥ 12:1 on Ivory | 正文、标题、干支与数据读数 |
+| **Secondary Ink (暖灰墨)** | `#544e43` / `#5b5549` | ≥ 6.3:1 on Ivory (WCAG AA) | 辅助标签、宫序、注释与次要元数据 |
+| **Vermilion Seal (朱砂印)** | `#bd3c2a` / `#b43b2b` | ≥ 5.2:1 on Ivory | 品牌「几」方印、命中格局、吉凶强信号 |
+| **Antique Gold (古金强调)** | `#d4a23c` / `#f3cb6c` (on dark) | ≥ 8:1 on Dark | 「改时间」主按钮、选中态高光、焦点环 |
+| **Selected Wash (金箔选区)** | `#fbf1d4` / `#fbf5e4` | ≥ 6.3:1 w/ `#544e43` | 当前选中宫位、选中宫速览卡 |
 
-| 维度 | 初始基线 | 5 轮终审 | 核心收敛与实机验收 |
-| :--- | :---: | :---: | :--- |
-| 顶栏与信息架构（Miller's Law ≤4） | 4.5/10 | 9.2/10 | 取消首屏自动弹窗与四步横幅（改由「使用说明」按需唤起）；顶栏收敛为「品牌 \| 时间胶囊 \| 实用工具 \| 账户」清晰分组；消除桌面重复时间戳、3 处重复未登录提示与移动端双行小字。 |
-| 核心盘面自解释布局（奇门/八字/紫微/K线） | 6.5/10 | 9.3/10 | 奇门格局卡实时直出「成立 N · 未成立 M」计数；紫微用真实中文时辰（`寅 03–05`）取代开发术语 `时辰索引`；八字时间轴以选中运势读数取代箭头提示；人生 K 线删除眉标与顶栏方法论占高并柔化详卡；手机奇门 6 宫宫头严守单行 `14px` 且 3 枚徽章自动避让。 |
-| AI 对话台与交互流（Layout > Prose） | 5.0/10 | 9.3/10 | 4 枚宣纸凹槽模式胶囊取代整行 `对话方式` 下拉；删除欢迎说明段落、重复登录大卡与 60 字技术术语默认预填；保留单行静谧登录条、清晰占位提示与微行底注。 |
-| 次级体系、三盘联合与抽屉 | 4.5/10 | 9.2/10 | 三盘推演地图清除 80 字用法说明书与 `01/02/03` 伪编号；本命星盘默认选中 `☉ 太阳` 直接展示实时落座与聚焦相位线并移除 120px 头部装饰；全仓 18+ 体系清零违禁全大写眉标；全模式打通资料库弹窗并统一全局 `Escape` 键盘退出。 |
-| 响应式一屏纪律与无障碍 | 7.0/10 | 9.5/10 | 定制 `::selection`、细滚动条、焦点环与 `@media (prefers-reduced-motion: reduce)`；全 10 种屏幕尺寸（`360×580` 至 `1920×1080`）一屏 `0px` 截断、零横向溢出、零控制台报错。 |
+## 3. Typography & Tabular Precision
+- **Display / Serif**: `var(--paipan-font-serif)`（用于品牌标题、局数、宫卦、干支、板块标题）
+- **UI / Sans**: `var(--paipan-font)`（用于操作按钮、页签、数据表、AI 对话）
+- **Tabular Numerals**: 所有时间、干支年份、度数、占比与分页计次均启用 `font-variant-numeric: tabular-nums`。
 
-## 2. 核心设计铁律：让 Layout 说明一切（Layout Speaks First）
+## 4. Operational Layout Contract
+- **Desktop (`≥ 721px`)**: 严格 `100dvh` 锁屏，顶部 `.observatory-hero` 与底部 `.qmdj-footer` 始终同屏可见；23 个模式全部通过 `<StudioShell>` + `<PagedGrid>` 实现 `pageScrollPx === 0` 且 `innerScrollPx === 0`。
+- **Laptop (`1024×768`)**: 隐藏八字顶栏次要元信息，保证 7 页签单行不裁切；奇门铭牌锁定 `white-space: nowrap`。
+- **Mobile (`≤ 720px`)**: 顶部深漆精简栏 + 底部 4 入口操作坞（出生档案 / 复制盘面资料 / AI 盘面分析 / 改时间），纵向自然流动，严禁横向溢出（`overflowX === false`）。
 
-- **数据与结构直出，绝不贴说明书**：能通过排版分组、分段胶囊、默认选中首项数据（如星盘默认选中太阳、奇门格局直出成立计数）表达清楚的界面，禁止堆砌说明段落、引导横幅与按钮旁辅助句子。
-- **字体（Type）**：古典符号（宫名、干支、主标题）用宋体衬线，界面控件用现代无衬线，时间/数值严格 `tabular-nums`。
-- **配色（Palette）**：宣纸中性底占 90%，朱砂/石绿/泥金仅用于星门神与五行语义，青黛墨蓝（`#1D2D44`）专职主操作按钮。
-- **标志性笔触（Signature Move）**：九宫/十二宫主盘采用玉版宣底 + 淡墨发丝格 + 选中态柔和泥金描边（`#FBF3DC` / `#C89428`），所有弹窗/抽屉统一 `Escape` 即退。
-
-## 3. 禁止项（Refuse）
-
-- 禁止在工具型操作界面（Operate）大面积使用 `2px–3px solid #121214` 粗黑框或 `box-shadow: 3px 3px 0` 硬阴影。
-- 禁止在标题上方放置全大写装饰性 eyebrow kicker（如 `知几 / DIALOGUE`）。
-- 禁止所有按钮共享同一高饱和底色；同一视觉区最多 1 个主 CTA。
-- 禁止为了装饰牺牲任何屏幕尺寸下的一屏显示与 WCAG AA（`≥4.5:1`）对比度。
+## 5. Accessibility & Interaction Standards
+- **WCAG 2.1 AA**: 全站常规正文对比度 ≥ 4.5:1，大字号 ≥ 3.0:1，暗色渐变容器均提供纯色 `#151c27` 兜底。
+- **Keyboard Focus**: 统一 `2px solid #c58d24` + `4px` 柔光 `:focus-visible` 焦点环。
+- **Zero Ghosting**: 所有 `.studio-pane` 内切换禁用旧版 `opacity: 0` 延迟入场动画，切换零延迟即刻清晰。
+- **Reduced Motion**: 遵循 `@media (prefers-reduced-motion: reduce)`。

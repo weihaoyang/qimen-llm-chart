@@ -54,12 +54,32 @@ export function StudioShell({
         </div>
         <div className="studio-bar__right">
           {tabs.length > 1 ? (
-            <nav className="studio-tabs" role="tablist" aria-label={`${title}功能切换`}>
+            <nav
+              className="studio-tabs"
+              role="tablist"
+              aria-label={`${title}功能切换`}
+              onKeyDown={(event) => {
+                const currentIdx = tabs.findIndex((item) => item.id === resolvedActiveId);
+                if (currentIdx < 0) return;
+                let nextIdx = -1;
+                if (event.key === "ArrowRight") nextIdx = (currentIdx + 1) % tabs.length;
+                else if (event.key === "ArrowLeft") nextIdx = (currentIdx - 1 + tabs.length) % tabs.length;
+                else if (event.key === "Home") nextIdx = 0;
+                else if (event.key === "End") nextIdx = tabs.length - 1;
+                if (nextIdx >= 0) {
+                  event.preventDefault();
+                  setActiveId(tabs[nextIdx].id);
+                  const btns = event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+                  btns[nextIdx]?.focus();
+                }
+              }}
+            >
               {tabs.map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
                   role="tab"
+                  tabIndex={resolvedActiveId === tab.id ? 0 : -1}
                   aria-selected={resolvedActiveId === tab.id}
                   className={resolvedActiveId === tab.id ? "studio-tabs__btn is-active" : "studio-tabs__btn"}
                   onClick={() => setActiveId(tab.id)}
