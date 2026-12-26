@@ -82,10 +82,13 @@ export function QimenPatternPanel({
               </div>
             </header>
 
-            <p>中五寄宫采用阴阳均寄坤二，天禽随天芮；古籍另有分寄口径。</p>
-            <p>{QIMEN_DEITY_METHOD}</p>
-            <p>{QIMEN_PRESSURE_TERMS}</p>
-            {report.sourceNotes.map((note) => <p key={note}>{note}</p>)}
+            <details className="qimen-pattern-notes">
+              <summary>排盘与格局口径说明</summary>
+              <p>中五寄宫采用阴阳均寄坤二，天禽随天芮；古籍另有分寄口径。</p>
+              <p>{QIMEN_DEITY_METHOD}</p>
+              <p>{QIMEN_PRESSURE_TERMS}</p>
+              {report.sourceNotes.map((note) => <p key={note}>{note}</p>)}
+            </details>
 
             {groups.map(({ group, items }) => (
               <section className="qimen-pattern-group" key={group} aria-label={group}>

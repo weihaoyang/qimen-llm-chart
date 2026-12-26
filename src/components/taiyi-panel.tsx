@@ -202,7 +202,7 @@ export function TaiyiPanel({
           content: (
             <PagedGrid
               items={PATTERNS}
-              pageSize={6}
+              pageSize={4}
               className="taiyi-patterns"
               label="格局分页"
               renderItem={(pattern) => {
@@ -210,9 +210,11 @@ export function TaiyiPanel({
                 const hit = Boolean(matched);
                 return (
                   <div className={`taiyi-pattern${hit ? " is-hit" : ""}`} key={pattern.name}>
-                    <b>{pattern.name}</b>
-                    <span>{pattern.rule}</span>
-                    {matched ? <span>{matched}</span> : null}
+                    <div className="taiyi-pattern__head">
+                      <b>{pattern.name}</b>
+                      {matched ? <span className="taiyi-pattern__hit">{matched}</span> : null}
+                    </div>
+                    <span className="taiyi-pattern__rule">{pattern.rule}</span>
                     <em>{pattern.meaning}</em>
                   </div>
                 );

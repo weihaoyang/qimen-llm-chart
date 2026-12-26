@@ -11,7 +11,7 @@ import { AstroWheel } from "./astro-wheel";
 import { HumanDesignBodygraph } from "./human-design-bodygraph";
 import { InputNotice } from "./input-notice";
 import { ProvenanceBlock } from "./provenance-block";
-import { StudioShell } from "./studio-shell";
+import { PagedGrid, StudioShell } from "./studio-shell";
 
 type Props =
   | { kind: "astro"; value: AstroChart; onCopyJson?: () => void; jsonCopied?: boolean; onRequestLocation?: () => void }
@@ -81,8 +81,13 @@ export function DivinationPanel(props: Props) {
               })}
             </div>
             <div className="divination-section-heading"><span>行星落点</span><small>{value.points.length || 0} 颗 · 回归黄道</small></div>
-            <div className="astro-table">
-              {value.points.map((point, index) => (
+            <PagedGrid
+              items={value.points}
+              pageSize={6}
+              className="astro-table"
+              label="行星落点分页"
+              empty={<div className="empty-state"><b>缺少出生地</b><span>补充城市或经纬度后计算上升点与宫位。</span></div>}
+              renderItem={(point, index) => (
                 <div className="astro-row" key={point.name} style={{ "--item-index": index } as CSSProperties}>
                   <span className="astro-row__marker" />
                   <b>{point.name}</b>
@@ -90,9 +95,8 @@ export function DivinationPanel(props: Props) {
                   <strong>{point.degree === null ? "—" : point.degree + "°"}</strong>
                   <small>{point.house === null ? "—" : "H" + point.house}</small>
                 </div>
-              ))}
-              {!value.points.length ? <div className="empty-state"><b>缺少出生地</b><span>补充城市或经纬度后计算上升点与宫位。</span></div> : null}
-            </div>
+              )}
+            />
           </div>
 
           <div className={astroTab === "aspects" ? "studio-pane is-active" : "studio-pane"} data-pane="aspects">
@@ -102,22 +106,28 @@ export function DivinationPanel(props: Props) {
                 {Object.values(value.angles).map((point) => (
                   <div className="detail-line" key={point.name}><b>{point.name}</b><span>{displayPoint(point)}</span></div>
                 ))}
+                {value.lots.length ? (
+                  <>
+                    <div className="divination-section-heading"><span>阿拉伯点</span><small>{value.lots.length} 项 · {value.lots[0].sect}盘</small></div>
+                    <div className="astro-table astro-table--lots">{value.lots.map((lot, index) => <div className="astro-row" key={lot.key} style={{ "--item-index": index } as CSSProperties}><span className="astro-row__marker" /><b>{lot.name}</b><span>{lot.sign}</span><strong>{lot.degree}°</strong><small>{lot.house === null ? "—" : "H" + lot.house}</small></div>)}</div>
+                  </>
+                ) : null}
               </div>
               <div>
                 <div className="divination-section-heading"><span>相位</span><small>{value.aspects.length} 条</small></div>
-                {value.aspects.slice(0, 8).map((aspect) => (
-                  <div className="detail-line" key={aspect.body1 + aspect.body2 + aspect.type}><b>{aspect.symbol} {aspect.body1} / {aspect.body2}</b><span>{aspect.strength}%</span></div>
-                ))}
-                {!value.aspects.length ? <div className="detail-line"><span>暂无相位</span></div> : null}
+                <PagedGrid
+                  items={value.aspects.slice(0, 12)}
+                  pageSize={6}
+                  className="astro-aspects-list"
+                  label="相位分页"
+                  empty={<div className="detail-line"><span>暂无相位</span></div>}
+                  renderItem={(aspect) => (
+                    <div className="detail-line" key={aspect.body1 + aspect.body2 + aspect.type}><b>{aspect.symbol} {aspect.body1} / {aspect.body2}</b><span>{aspect.strength}%</span></div>
+                  )}
+                />
               </div>
             </div>
-            {value.lots.length ? (
-              <>
-                <div className="divination-section-heading"><span>阿拉伯点</span><small>{value.lots.length} 项 · {value.lots[0].sect}盘</small></div>
-                <div className="astro-table">{value.lots.map((lot, index) => <div className="astro-row" key={lot.key} style={{ "--item-index": index } as CSSProperties}><span className="astro-row__marker" /><b>{lot.name}</b><span>{lot.sign}</span><strong>{lot.degree}°</strong><small>{lot.house === null ? "—" : "H" + lot.house}</small></div>)}</div>
-                <p className="divination-panel__note"><span>公式</span>{value.lots.map((lot) => `${lot.name} = ${lot.formula}`).join("；")}</p>
-              </>
-            ) : null}
+            {value.lots.length ? <p className="divination-panel__note"><span>公式</span>{value.lots.map((lot) => `${lot.name} = ${lot.formula}`).join("；")}</p> : null}
             <p className="divination-panel__note">{value.disclaimer}</p>
             <ProvenanceBlock system={kind} />
           </div>
@@ -173,16 +183,20 @@ export function DivinationPanel(props: Props) {
             <div className="divination-section-heading"><span>已定义中心与通道</span><small>{value.centers.filter((center) => center.defined).length} 中心 · {value.channels.length} 通道</small></div>
             <div className="hd-chip-row">{value.centers.filter((center) => center.defined).map((center) => <span key={center.name}>{center.name}</span>)}{value.channels.slice(0, 8).map((channel) => <span key={channel.name}>{channel.gates.join("-")}</span>)}</div>
             <div className="divination-section-heading"><span>双侧激活</span><small>{Object.keys(value.activations).length} 天体</small></div>
-            <div className="hd-grid">
-              {Object.entries(value.activations).map(([name, activation], index) => (
+            <PagedGrid
+              items={Object.entries(value.activations)}
+              pageSize={6}
+              className="hd-grid"
+              label="双侧激活分页"
+              empty={<div className="empty-state"><b>暂无激活数据</b><span>请检查日期与时间。</span></div>}
+              renderItem={([name, activation], index) => (
                 <div className="hd-cell" key={name} style={{ "--item-index": index } as CSSProperties}>
                   <b>{planetLabels[name] ?? name}</b>
                   <span className="hd-cell__side"><i />人格 {activation.personality.gate}.{activation.personality.line}</span>
                   <span className="hd-cell__side hd-cell__side--design"><i />设计 {activation.design.gate}.{activation.design.line}</span>
                 </div>
-              ))}
-              {!Object.keys(value.activations).length ? <div className="empty-state"><b>暂无激活数据</b><span>请检查日期与时间。</span></div> : null}
-            </div>
+              )}
+            />
           </div>
 
           <div className={hdTab === "overlay" ? "studio-pane is-active" : "studio-pane"} data-pane="overlay">

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { TcmYunqiView } from "@/lib/tcm/chart";
 import { yunTongHua } from "@/lib/tcm/serializer";
 import { ProvenanceBlock } from "./provenance-block";
@@ -21,6 +22,7 @@ export function TcmYunqiPanel({
   onCopyJson?: () => void;
   jsonCopied?: boolean;
 }) {
+  const [elemSubTab, setElemSubTab] = useState<"contrast" | "attributes">("contrast");
   const yun = value.yunqi.yun;
   const summaries = [
     { label: "中运", main: `${yun.element}运 · ${yun.strength}`, sub: `${yun.jiName}之纪 · 平气名 ${yun.pingQiName} · ${yunTongHua(value)}` },
@@ -128,34 +130,41 @@ export function TcmYunqiPanel({
           label: "五行并置",
           content: (
             <>
-              <div className="divination-section-heading">
-                <span>五行并置</span>
-                <small>当年运气角色 × 本命五行权重占比（只并置，不判吉凶）</small>
+              <div className="studio-subbar" role="tablist" aria-label="五行对照切换">
+                <button type="button" role="tab" aria-selected={elemSubTab === "contrast"} className={elemSubTab === "contrast" ? "is-active" : ""} onClick={() => setElemSubTab("contrast")}>五行并置</button>
+                <button type="button" role="tab" aria-selected={elemSubTab === "attributes"} className={elemSubTab === "attributes" ? "is-active" : ""} onClick={() => setElemSubTab("attributes")}>五行配属</button>
               </div>
-              <div className="hd-grid tcm-contrast">
-                {value.contrast.map((row) => (
-                  <div className="hd-cell" key={row.element}>
-                    <span className="hd-cell__number">{row.element}</span>
-                    <b>{row.yunRoles.length ? row.yunRoles.join("、") : "当年运气未及"}</b>
-                    <span className="hd-cell__side"><i />本命占比 {(row.selfShare * 100).toFixed(1)}%</span>
-                    <span className="hd-cell__side">权重 {row.selfWeight}</span>
-                  </div>
-                ))}
+              <div className={elemSubTab === "contrast" ? "studio-pane is-active" : "studio-pane"}>
+                <div className="divination-section-heading">
+                  <span>五行并置</span>
+                  <small>当年运气角色 × 本命五行权重占比（只并置，不判吉凶）</small>
+                </div>
+                <div className="hd-grid tcm-contrast">
+                  {value.contrast.map((row) => (
+                    <div className="hd-cell" key={row.element}>
+                      <span className="hd-cell__number">{row.element}</span>
+                      <b>{row.yunRoles.length ? row.yunRoles.join("、") : "当年运气未及"}</b>
+                      <span className="hd-cell__side"><i />本命占比 {(row.selfShare * 100).toFixed(1)}%</span>
+                      <span className="hd-cell__side">权重 {row.selfWeight}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
-
-              <div className="divination-section-heading">
-                <span>五行配属</span>
-                <small>《素问·阴阳应象大论》·《素问·金匮真言论》</small>
-              </div>
-              <div className="hd-grid tcm-attributes">
-                {value.elementAttributes.map((item) => (
-                  <div className="hd-cell" key={item.element}>
-                    <span className="hd-cell__number">{item.element}</span>
-                    <b>{item.zang} · {item.body} · {item.orifice}</b>
-                    <span className="hd-cell__side">味 {item.flavor} / 色 {item.color} / 音 {item.note} / 声 {item.voice}</span>
-                    <span className="hd-cell__side">志 {item.emotion} / 数 {item.number} / 臭 {item.smell} / 谷 {item.grain}</span>
-                  </div>
-                ))}
+              <div className={elemSubTab === "attributes" ? "studio-pane is-active" : "studio-pane"}>
+                <div className="divination-section-heading">
+                  <span>五行配属</span>
+                  <small>《素问·阴阳应象大论》·《素问·金匮真言论》</small>
+                </div>
+                <div className="hd-grid tcm-attributes">
+                  {value.elementAttributes.map((item) => (
+                    <div className="hd-cell" key={item.element}>
+                      <span className="hd-cell__number">{item.element}</span>
+                      <b>{item.zang} · {item.body} · {item.orifice}</b>
+                      <span className="hd-cell__side">味 {item.flavor} / 色 {item.color} / 音 {item.note} / 声 {item.voice}</span>
+                      <span className="hd-cell__side">志 {item.emotion} / 数 {item.number} / 臭 {item.smell} / 谷 {item.grain}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </>
           ),

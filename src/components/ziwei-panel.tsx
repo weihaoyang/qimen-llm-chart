@@ -7,6 +7,7 @@ import { DEFAULT_BAZI_SETTINGS } from "@/lib/bazi/settings";
 import { toTimeIndex } from "@/lib/ziwei/time-index";
 import type { NormalizedZiweiChart } from "@/lib/ziwei/types";
 import { ProvenanceBlock } from "./provenance-block";
+import { PagedGrid } from "./studio-shell";
 
 type ZiweiPanelProps = {
   value: ProfileInput;
@@ -197,19 +198,23 @@ export function ZiweiPanel({ value, chart }: ZiweiPanelProps) {
                 <article><span>命主 / 身主</span><strong>{chart.raw.mingZhu} / {chart.raw.shenZhu}</strong></article>
               </div>
               {chart.raw.patterns.length ? (
-                <div className="ziwei-insights__patterns">
-                  {chart.raw.patterns.map((item) => (
+                <PagedGrid
+                  items={chart.raw.patterns}
+                  pageSize={2}
+                  className="ziwei-insights__patterns"
+                  label="紫微结构识别分页"
+                  renderItem={(item) => (
                     <article className="ziwei-insight" key={item.id}>
                       <div className="ziwei-insight__title"><h3>{item.name}</h3><span data-level={item.level}>{item.level}</span></div>
                       <p>{item.summary}</p>
                       <div className="ziwei-insight__evidence">{item.evidence.map((evidence) => <span key={evidence}>{evidence}</span>)}</div>
                       <small>来源：{item.source ?? "未标注"}</small>
                     </article>
-                  ))}
-                </div>
+                  )}
+                />
               ) : <p className="ziwei-insights__empty">当前规则未识别到已实现的格局；这不代表命盘不存在其他传统结构。</p>}
               {chart.raw.emptyPalaces.length ? (
-                <details className="ziwei-insights__empty-palaces" open>
+                <details className="ziwei-insights__empty-palaces">
                   <summary>空宫与对宫借星 <span>{chart.raw.emptyPalaces.length}</span></summary>
                   <ul>{chart.raw.emptyPalaces.map((item) => <li key={item.palace}><strong>{item.palace}</strong><span>对宫 {item.oppositePalace}</span><span>借星 {item.borrowedStars.join("、") || "无主星"}</span></li>)}</ul>
                 </details>

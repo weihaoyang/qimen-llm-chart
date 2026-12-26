@@ -4120,6 +4120,485 @@ html body .page-shell.product-chart .studio-controls :is(.harmonic-selector, .ru
   }
 }
 
+/* ==========================================================================
+   Round 15 — Thunder Audit (雷霆大审阅) Real-Human UX & 93-View Zero-Scroll
+   ========================================================================== */
+
+/* 1. Kill legacy stagger opacity:0 ghost animations inside tabbed studio panes */
+html body .page-shell.product-chart .studio-pane :is(.divination-stat, .astro-row, .hd-cell, .tarot-card, .qizheng-row, .detail-line) {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+/* 2. Fix invisible text inside 出生档案 popover inherited from dark lacquer masthead */
+html body .page-shell.product-chart .observatory-hero .birth-library-popover {
+  color: #171e29 !important;
+  background: #fffef9 !important;
+  border: 1px solid rgba(24, 31, 44, 0.16) !important;
+  box-shadow: 0 14px 36px -12px rgba(15, 20, 29, 0.36) !important;
+}
+
+html body .page-shell.product-chart .observatory-hero .birth-library-popover strong,
+html body .page-shell.product-chart .observatory-hero .birth-library-popover small,
+html body .page-shell.product-chart .observatory-hero .birth-library-popover label {
+  color: #171e29 !important;
+}
+
+html body .page-shell.product-chart .observatory-hero .birth-library-popover button {
+  color: #171e29 !important;
+  background: #f5f0e4 !important;
+  border: 1px solid rgba(24, 31, 44, 0.16) !important;
+}
+
+html body .page-shell.product-chart .observatory-hero .birth-library-popover .birth-library-save button {
+  background: #18212f !important;
+  border-color: #18212f !important;
+  color: #fcf8ef !important;
+}
+
+html body .page-shell.product-chart .observatory-hero .birth-library-popover .birth-library-history {
+  color: #2b2722 !important;
+  background: #f6f2e8 !important;
+  border: 1px solid rgba(24, 31, 44, 0.12) !important;
+  text-align: left !important;
+  padding: 5px 8px !important;
+  border-radius: 6px !important;
+  font-size: 11.5px !important;
+}
+
+html body .page-shell.product-chart .observatory-hero .birth-library-popover .birth-library-history:hover {
+  background: #ede5d2 !important;
+  color: #151c27 !important;
+}
+
+/* 3. Qimen 奇门格局 full-height view when expanded (no 90px keyhole!) */
+@media (min-width: 721px) {
+  html body .product-chart[data-mode="qimen"] .qimen-board-info:has(.qimen-pattern-disclosure[open]) > .summary-strip {
+    display: none !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .qimen-board-info:has(.qimen-pattern-disclosure[open]) > .qimen-pattern-disclosure {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .qimen-pattern-disclosure[open] > .qimen-pattern-panel {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    padding: 8px !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .qimen-pattern-notes {
+    margin: 4px 0 8px !important;
+    padding: 5px 8px !important;
+    border-radius: 6px !important;
+    background: #f6f2e8 !important;
+    border: 1px solid rgba(24, 31, 44, 0.1) !important;
+    font-size: 11px !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .qimen-pattern-notes > summary {
+    cursor: pointer !important;
+    font-weight: 600 !important;
+    color: #5e584c !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .qimen-pattern-notes p {
+    margin: 4px 0 0 !important;
+    font-size: 10.5px !important;
+    line-height: 1.4 !important;
+    color: #5e584c !important;
+  }
+
+  /* 4. Bazi 小运两法 floats upward cleanly above timeline — NEVER crushes 6-pillar board! */
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-timing-rail {
+    position: relative !important;
+    overflow: visible !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-timing-rail > .bazi-details[open] > table {
+    position: absolute !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: calc(100% + 4px) !important;
+    z-index: 25 !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
+    background: #fffef9 !important;
+    border: 1.5px solid #242e3e !important;
+    border-radius: 8px !important;
+    box-shadow: 0 -10px 28px -8px rgba(15, 20, 29, 0.28) !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    padding: 6px 10px !important;
+    gap: 2px 12px !important;
+    font-size: 11.5px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-timing-rail > .bazi-details[open] > table thead {
+    display: none !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-timing-rail > .bazi-details[open] > table tbody {
+    display: contents !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-timing-rail > .bazi-details[open] > table tr {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    padding: 3px 6px !important;
+    border-bottom: 1px solid rgba(24, 31, 44, 0.08) !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-timing-rail > .bazi-details[open] > table td:first-child {
+    font-weight: 700 !important;
+    color: #7b5314 !important;
+    min-width: 24px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-timing-rail > .bazi-details[open] > table td:first-child::after {
+    content: "岁" !important;
+    font-weight: 500 !important;
+    font-size: 10px !important;
+  }
+
+  /* 5. Taiyi 格局 fixed 2x2 flex-column card grid (eliminates 1-char vertical wrap!) */
+  html body .page-shell.product-chart .divination-panel--taiyi .taiyi-patterns {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--taiyi .taiyi-pattern {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 4px !important;
+    padding: 8px 10px !important;
+    border-radius: 8px !important;
+    border: 1px solid rgba(24, 31, 44, 0.14) !important;
+    background: #fffef9 !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--taiyi .taiyi-pattern.is-hit {
+    background: #fdf4f1 !important;
+    border-color: rgba(180, 59, 43, 0.35) !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--taiyi .taiyi-pattern__head {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--taiyi .taiyi-pattern__head b {
+    font-family: var(--paipan-font-serif) !important;
+    font-size: 14px !important;
+    color: #171e29 !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--taiyi .taiyi-pattern__hit {
+    padding: 1px 6px !important;
+    border-radius: 4px !important;
+    background: #b43b2b !important;
+    color: #fffef9 !important;
+    font-size: 10px !important;
+    font-weight: 650 !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--taiyi .taiyi-pattern__rule {
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+    color: #2b2722 !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--taiyi .taiyi-pattern em {
+    font-style: normal !important;
+    font-size: 10.5px !important;
+    line-height: 1.35 !important;
+    color: #6a6357 !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--taiyi .studio-pane[data-pane="provenance"] .divination-panel__note,
+  html body .page-shell.product-chart .divination-panel--taiyi .studio-pane[data-pane="provenance"] .taiyi-note {
+    font-size: 11px !important;
+    line-height: 1.38 !important;
+    padding: 6px 10px !important;
+    margin: 0 !important;
+  }
+
+  /* 6. Emotion K-Line sleek pills & 0-scroll 2x2 mini-chart grid */
+  html body .page-shell.product-chart .kline-panel--tabbed .kline-panel__scales {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  html body .page-shell.product-chart .kline-panel--tabbed .kline-panel__scales button {
+    padding: 3px 10px !important;
+    border-radius: 6px !important;
+    border: 1px solid rgba(24, 31, 44, 0.18) !important;
+    background: #fffef9 !important;
+    color: #2b2722 !important;
+    font-family: var(--paipan-font) !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+  }
+
+  html body .page-shell.product-chart .kline-panel--tabbed .kline-panel__scales button.is-active {
+    background: #18212f !important;
+    border-color: #18212f !important;
+    color: #f6dc99 !important;
+  }
+
+  html body .page-shell.product-chart .kline-panel--tabbed .kline-hud--block {
+    padding: 5px 10px !important;
+    gap: 4px !important;
+    border-radius: 8px !important;
+    border: 1px solid rgba(24, 31, 44, 0.14) !important;
+    box-shadow: none !important;
+  }
+
+  html body .page-shell.product-chart .kline-panel--tabbed .kline-hud--block p {
+    margin: 0 !important;
+    font-size: 11px !important;
+    line-height: 1.3 !important;
+  }
+
+  html body .page-shell.product-chart .kline-panel--tabbed .kline-panel__scale-grid {
+    gap: 6px !important;
+  }
+
+  html body .page-shell.product-chart .kline-panel--tabbed .kline-panel__scale-card {
+    padding: 5px 8px !important;
+    border-radius: 8px !important;
+    border: 1px solid rgba(24, 31, 44, 0.16) !important;
+    box-shadow: none !important;
+  }
+
+  html body .page-shell.product-chart .kline-panel--tabbed .kline-panel__scale-card.is-selected {
+    border-color: #c58d24 !important;
+    box-shadow: inset 0 0 0 1px rgba(197, 141, 36, 0.45) !important;
+  }
+
+  html body .page-shell.product-chart .kline-panel--tabbed .kline-panel__scale-card-head {
+    margin-bottom: 2px !important;
+    font-size: 11.5px !important;
+  }
+
+  html body .page-shell.product-chart .kline-panel--tabbed .kline-panel__detail {
+    padding: 5px 10px !important;
+    gap: 3px !important;
+  }
+
+  html body .page-shell.product-chart .kline-panel--tabbed .kline-panel__detail p {
+    font-size: 11px !important;
+    line-height: 1.3 !important;
+  }
+
+  /* 7. Ziwei 结构识别 compact 0-scroll */
+  html body .page-shell.product-chart .ziwei-panel--tabbed .studio-pane[data-pane="insights"] {
+    gap: 6px !important;
+  }
+
+  html body .page-shell.product-chart .ziwei-panel--tabbed .divination-panel__note {
+    padding: 5px 10px !important;
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+    margin: 0 !important;
+  }
+
+  html body .page-shell.product-chart .ziwei-panel--tabbed .ziwei-insights {
+    padding: 8px 12px !important;
+    gap: 6px !important;
+  }
+
+  html body .page-shell.product-chart .ziwei-panel--tabbed .ziwei-insights__header {
+    padding-bottom: 4px !important;
+  }
+
+  html body .page-shell.product-chart .ziwei-panel--tabbed .ziwei-insights__header h2 {
+    font-size: 15px !important;
+    margin: 0 !important;
+  }
+
+  html body .page-shell.product-chart .ziwei-panel--tabbed .ziwei-insights__facts article {
+    padding: 5px 10px !important;
+  }
+
+  html body .page-shell.product-chart .ziwei-panel--tabbed .ziwei-insights__patterns {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  html body .page-shell.product-chart .ziwei-panel--tabbed .ziwei-insight {
+    padding: 8px 10px !important;
+    gap: 4px !important;
+  }
+
+  html body .page-shell.product-chart .ziwei-panel--tabbed .ziwei-insight p {
+    font-size: 11.5px !important;
+    line-height: 1.38 !important;
+    margin: 0 !important;
+  }
+
+  html body .page-shell.product-chart .ziwei-panel--tabbed .ziwei-insights footer {
+    font-size: 10.5px !important;
+    padding-top: 4px !important;
+  }
+
+  /* 8. Astro 行星落点 / 四轴与相位 & Human Design 通道与激活 compact 0-scroll */
+  html body .page-shell.product-chart .divination-panel--astro .divination-panel__stat-grid {
+    gap: 8px !important;
+    margin: 0 !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--astro .divination-stat {
+    padding: 7px 10px !important;
+    gap: 2px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--astro .divination-stat strong {
+    font-size: 17px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--astro .astro-row {
+    padding: 5px 8px !important;
+    font-size: 12px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--astro .detail-line {
+    padding: 4px 8px !important;
+    font-size: 11.5px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--astro .astro-table--lots .astro-row {
+    padding: 3px 6px !important;
+    font-size: 11px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--human .hd-summary > div {
+    padding: 6px 10px !important;
+    gap: 2px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--human .hd-summary strong {
+    font-size: 17px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--human .hd-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--human .hd-cell {
+    padding: 6px 8px !important;
+    gap: 2px !important;
+  }
+
+  /* 9. Remaining Page 2 micro-overflows (Maya 13:20, Qabalah 十三法, Akasha, TCM) */
+  html body .page-shell.product-chart .divination-panel--maya .maya-column {
+    gap: 6px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--maya .maya-kin {
+    padding: 7px 10px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--maya .maya-oracle {
+    gap: 5px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--maya .maya-oracle__card {
+    padding: 5px 7px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--maya .maya-moons {
+    padding: 5px 8px !important;
+    gap: 4px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--qabalah .qabalah-math {
+    gap: 8px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--qabalah .qabalah-method {
+    padding: 3px 7px !important;
+    font-size: 11px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--akasha .akasha-bars__row {
+    height: 34px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--akasha .akasha-demo {
+    gap: 5px !important;
+    padding: 6px 10px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--akasha .akasha-ethics ul,
+  html body .page-shell.product-chart .divination-panel--akasha .akasha-analogy p {
+    font-size: 11px !important;
+    line-height: 1.32 !important;
+    margin: 2px 0 !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--tcm .tcm-movements {
+    margin: 0 !important;
+    padding-left: 18px !important;
+    font-size: 11.5px !important;
+    line-height: 1.45 !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--tcm .tcm-pillars {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--tcm .tcm-contrast,
+  html body .page-shell.product-chart .divination-panel--tcm .tcm-attributes {
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--tcm .tcm-boundaries {
+    margin: 0 !important;
+    padding-left: 16px !important;
+    font-size: 11px !important;
+    line-height: 1.38 !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--tcm .studio-pane[data-pane="provenance"] .divination-panel__note {
+    padding: 5px 9px !important;
+    font-size: 11px !important;
+    line-height: 1.35 !important;
+  }
+}
+
+/* 10. Mobile 390px Qimen & Footer Clearance Polish */
+@media (max-width: 720px) {
+  html body .product-chart[data-mode="qimen"] .palace-card__primary-item--star strong {
+    font-size: 11px !important;
+    letter-spacing: -0.04em !important;
+    white-space: nowrap !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="qimen"] .paipan-workspace {
+    padding-bottom: 84px !important;
+  }
+}
+
 
 
 
