@@ -29,6 +29,7 @@ const humanizeKey = (rawKey: string): string => {
   if (rawKey === "四柱_月") return "月柱";
   if (rawKey === "四柱_日") return "日柱";
   if (rawKey === "四柱_时") return "时柱";
+  if (rawKey === "解析后的本地时间") return "本地时间";
   return rawKey.replaceAll("_", " · ");
 };
 
@@ -275,6 +276,9 @@ function FormattedValue({ rawKey, value }: { rawKey: string; value: string }) {
 }
 
 const isWideValue = (rawKey: string, value: string): boolean => {
+  if (value.startsWith("[") && value.endsWith("]") && value.length <= 24) return false;
+  if (value.startsWith("{") && value.endsWith("}") && value.includes("isWuBuYuShi")) return false;
+  if (value.startsWith("{") && value.endsWith("}") && value.includes("hasJiXing") && value.includes("false")) return false;
   if (value.length > 26) return true;
   if (value.startsWith("[") || value.startsWith("{")) return true;
   if (rawKey.includes("口径") || rawKey.includes("寄宫") || rawKey.includes("术语") || rawKey.includes("算法") || rawKey.includes("版本") || rawKey.includes("克应")) {

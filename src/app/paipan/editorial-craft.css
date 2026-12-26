@@ -2080,7 +2080,7 @@ html body .product-chart[data-mode="qimen"] .paipan-workspace .palace-card.is-se
     flex-direction: column !important;
     gap: 6px !important;
     flex: 1 1 auto !important;
-    justify-content: space-between !important;
+    justify-content: flex-start !important;
   }
 
   html body .product-chart[data-mode="qimen"] .palace-card__header {
@@ -2116,13 +2116,14 @@ html body .product-chart[data-mode="qimen"] .paipan-workspace .palace-card.is-se
     color: #847d70 !important;
   }
 
-  /* 3-column balanced horizontal Star / Gate / Deity emblem band (ZERO right-half void!) */
   html body .product-chart[data-mode="qimen"] .palace-card__primary {
     display: grid !important;
     flex-direction: initial !important;
     grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
     gap: 4px !important;
     width: 100% !important;
+    flex: 1 1 auto !important;
+    align-items: stretch !important;
   }
 
   html body .product-chart[data-mode="qimen"] .palace-card__primary-item {
@@ -2130,9 +2131,9 @@ html body .product-chart[data-mode="qimen"] .paipan-workspace .palace-card.is-se
     flex-direction: column !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: 2px !important;
-    padding: 4px 2px !important;
-    border-radius: 5px !important;
+    gap: 3px !important;
+    padding: 5px 1px !important;
+    border-radius: 6px !important;
     background: #f5f0e4 !important;
     border: 1px solid rgba(29, 27, 24, 0.065) !important;
     text-align: center !important;
@@ -2150,12 +2151,18 @@ html body .product-chart[data-mode="qimen"] .paipan-workspace .palace-card.is-se
   }
 
   html body .product-chart[data-mode="qimen"] .palace-card__primary-item strong {
-    font-size: clamp(11px, 1.05vw, 13.5px) !important;
+    font-size: clamp(10.5px, 0.92vw, 13.5px) !important;
     line-height: 1.15 !important;
-    letter-spacing: -0.02em !important;
+    letter-spacing: -0.03em !important;
+    white-space: nowrap !important;
     max-width: 100% !important;
     overflow: hidden !important;
     text-overflow: ellipsis !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .palace-card__primary-item--star strong {
+    font-size: clamp(9.5px, 0.82vw, 13px) !important;
+    letter-spacing: -0.04em !important;
   }
 
   /* Crisp hairline-separated 2-column facts matrix */
@@ -2428,13 +2435,24 @@ html body .product-chart[data-mode="qimen"] .qimen-pattern-head {
   font-family: var(--paipan-font) !important;
 }
 
+html body .product-chart[data-mode="qimen"] .qimen-pattern-filter {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 4px !important;
+  width: 100% !important;
+}
+
 html body .product-chart[data-mode="qimen"] .qimen-pattern-filter button {
+  padding: 4px 2px !important;
   border: 1px solid rgba(24, 31, 44, 0.16) !important;
   border-radius: 5px !important;
   background: #fffef9 !important;
   color: #4f4a40 !important;
   font-family: var(--paipan-font) !important;
+  font-size: 10.5px !important;
   font-weight: 600 !important;
+  white-space: nowrap !important;
+  text-align: center !important;
 }
 
 html body .product-chart[data-mode="qimen"] .qimen-pattern-filter button.is-active {
