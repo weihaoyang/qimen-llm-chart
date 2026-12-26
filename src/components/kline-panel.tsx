@@ -26,7 +26,7 @@ type KlineMarker = { kind: "rise" | "turn-up" | "turn-down"; label: string; reas
 type KlineSubTab = "chart" | "data" | "ai";
 
 const FULL_CHART_HEIGHT = 278;
-const COMPACT_CHART_HEIGHT = 76;
+const COMPACT_CHART_HEIGHT = 106;
 
 const markerFor = (points: KlinePoint[], index: number): KlineMarker | null => {
   const point = points[index];
@@ -177,7 +177,7 @@ export function KlinePanel({ life, relationship, relationshipScales, aiContent, 
                 <KLineLegend />
               </>
             )}
-            {selected ? (
+            {selected && kind === "life" ? (
               <div className="kline-panel__detail">
                 <div><strong>{selected.label}</strong><span>变化 {selected.delta >= 0 ? "+" : ""}{selected.delta} · {selected.keyPoint || "常规点"}</span></div>
                 <div className="kline-panel__ohlc" aria-label="所选 K 线开高低收"><span>开 <b>{selected.open}</b></span><span>高 <b>{selected.high}</b></span><span>低 <b>{selected.low}</b></span><span>收 <b>{selected.close}</b></span></div>
