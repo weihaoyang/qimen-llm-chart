@@ -2,9 +2,9 @@
 
 import type { HarmonicPoint } from "@/lib/harmonic/chart";
 
-const CENTER = 200;
-const RADIUS = 132;
-const MIN_LABEL_GAP_DEG = 13;
+const CENTER = 220;
+const RADIUS = 128;
+const MIN_LABEL_GAP_DEG = 15;
 
 /** 0° 白羊在左侧，度数逆时针增加（标准占星轮）。 */
 const positionFor = (longitude: number, radius = RADIUS) => {
@@ -12,15 +12,15 @@ const positionFor = (longitude: number, radius = RADIUS) => {
   return { x: CENTER + radius * Math.cos(theta), y: CENTER - radius * Math.sin(theta) };
 };
 
-/** 环形角度碰撞松弛：保持圆周实点精确落位，同时将相邻过密的星体标签轻轻推开，避免文字重叠。 */
-const relaxLabelAngles = (points: HarmonicPoint[]) => {
+/** 环形角度碰撞松弛 + 双层错落半径：密集连珠时也能确保每个星名清晰不重叠。 */
+const layoutLabels = (points: HarmonicPoint[]) => {
   const indexed = points
-    .map((point, index) => ({ index, angle: ((point.longitude % 360) + 360) % 360 }))
+    .map((point, index) => ({ index, angle: ((point.longitude % 360) + 360) % 360, tier: 0 }))
     .sort((a, b) => a.angle - b.angle);
   const n = indexed.length;
   if (n > 1) {
-    const gap = Math.min(MIN_LABEL_GAP_DEG, 340 / n);
-    for (let iter = 0; iter < 18; iter += 1) {
+    const gap = Math.min(MIN_LABEL_GAP_DEG, 345 / n);
+    for (let iter = 0; iter < 24; iter += 1) {
       for (let i = 0; i < n; i += 1) {
         const curr = indexed[i];
         const next = indexed[(i + 1) % n];
@@ -33,16 +33,24 @@ const relaxLabelAngles = (points: HarmonicPoint[]) => {
         }
       }
     }
+    for (let i = 0; i < n; i += 1) {
+      const prev = indexed[(i - 1 + n) % n];
+      const curr = indexed[i];
+      const diff = (curr.angle - prev.angle + 360) % 360;
+      if (diff < 19 && prev.tier === 0) {
+        curr.tier = 1;
+      }
+    }
   }
-  const result = new Array<number>(n);
-  for (const item of indexed) result[item.index] = item.angle;
+  const result = new Array<{ angle: number; tier: number }>(n);
+  for (const item of indexed) result[item.index] = { angle: item.angle, tier: item.tier };
   return result;
 };
 
 export function HarmonicWheel({ harmonic, points }: { harmonic: number; points: HarmonicPoint[] }) {
-  const labelAngles = relaxLabelAngles(points);
+  const placed = layoutLabels(points);
   return (
-    <svg className="harmonic-svg" viewBox="0 0 400 400" role="img" aria-label={`第 ${harmonic} 谐波盘`}>
+    <svg className="harmonic-svg" viewBox="0 0 440 440" role="img" aria-label={`第 ${harmonic} 谐波盘`}>
       <circle className="harmonic-svg__ring" cx={CENTER} cy={CENTER} r={RADIUS} />
       {Array.from({ length: 12 }, (_, index) => index * 30).map((longitude) => {
         const inner = positionFor(longitude, RADIUS - 11);
@@ -51,10 +59,12 @@ export function HarmonicWheel({ harmonic, points }: { harmonic: number; points: 
       })}
       {points.map((point, index) => {
         const { x, y } = positionFor(point.longitude);
-        const labelAngle = labelAngles[index] ?? point.longitude;
+        const slot = placed[index] ?? { angle: point.longitude, tier: 0 };
+        const labelRadius = slot.tier === 1 ? RADIUS + 46 : RADIUS + 24;
         const leaderStart = positionFor(point.longitude, RADIUS + 5);
-        const leaderEnd = positionFor(labelAngle, RADIUS + 18);
-        const label = positionFor(labelAngle, RADIUS + 27);
+        const leaderEnd = positionFor(slot.angle, labelRadius - 10);
+        const label = positionFor(slot.angle, labelRadius);
+        const anchor = label.x < CENTER - 24 ? "end" : label.x > CENTER + 24 ? "start" : "middle";
         return (
           <g className="harmonic-svg__body" key={point.name}>
             <line
@@ -67,7 +77,7 @@ export function HarmonicWheel({ harmonic, points }: { harmonic: number; points: 
               strokeWidth="1"
             />
             <circle cx={x} cy={y} r={4.5} />
-            <text x={label.x} y={label.y} textAnchor="middle" dominantBaseline="central">{point.name}</text>
+            <text x={label.x} y={label.y} textAnchor={anchor} dominantBaseline="central">{point.name}</text>
           </g>
         );
       })}

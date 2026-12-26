@@ -5228,6 +5228,80 @@ html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row--ti
   }
 }
 
+/* Universal Qizheng parchment palace cards + Tablet (721-960px) & Mobile (<=720px) refinement */
+html body .page-shell.product-chart .divination-panel--qizheng .qizheng-palaces {
+  display: grid !important;
+  gap: 8px !important;
+}
+
+html body .page-shell.product-chart .divination-panel--qizheng .qizheng-palaces > span {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+  padding: 8px 10px !important;
+  border: 1px solid rgba(24, 33, 47, 0.16) !important;
+  border-radius: 8px !important;
+  background: #fffef9 !important;
+  box-shadow: 0 1px 2px rgba(24, 33, 47, 0.04) !important;
+}
+
+html body .page-shell.product-chart .divination-panel--qizheng .qizheng-palaces > span.is-ming {
+  border-color: rgba(197, 141, 36, 0.72) !important;
+  background: linear-gradient(180deg, #fffdf4 0%, #fbf3dc 100%) !important;
+}
+
+html body .page-shell.product-chart .divination-panel--qizheng .qizheng-palace__head {
+  display: flex !important;
+  align-items: baseline !important;
+  justify-content: space-between !important;
+  gap: 4px !important;
+  font-weight: 700 !important;
+  font-size: 12px !important;
+  white-space: nowrap !important;
+  color: #18212f !important;
+}
+
+html body .page-shell.product-chart .divination-panel--qizheng .qizheng-palace__head b {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: #544e43 !important;
+}
+
+html body .page-shell.product-chart .divination-panel--qizheng .qizheng-palace__stars {
+  font-style: normal !important;
+  font-size: 11px !important;
+  line-height: 1.35 !important;
+  color: #6b450c !important;
+}
+
+@media (max-width: 960px) and (min-width: 721px) {
+  html body .page-shell.product-chart .studio-bar {
+    flex-wrap: wrap !important;
+    gap: 5px 8px !important;
+  }
+
+  html body .page-shell.product-chart .studio-bar__right {
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--qizheng .qizheng-palaces {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--uranian .uranian-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: minmax(260px, 0.95fr) minmax(0, 1fr) !important;
+  }
+}
+
+@media (max-width: 720px) {
+  html body .page-shell.product-chart .divination-panel--qizheng .qizheng-palaces {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+}
+
 
 
 
