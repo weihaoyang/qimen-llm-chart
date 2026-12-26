@@ -63,7 +63,7 @@ export function DivinationPanel(props: Props) {
                 onAction={props.onRequestLocation}
               />
             ) : null}
-            <AstroWheel chart={value} />
+            <AstroWheel chart={value} showLots={false} />
           </div>
 
           <div className={astroTab === "planets" ? "studio-pane is-active" : "studio-pane"} data-pane="planets">
@@ -110,6 +110,13 @@ export function DivinationPanel(props: Props) {
                 {!value.aspects.length ? <div className="detail-line"><span>暂无相位</span></div> : null}
               </div>
             </div>
+            {value.lots.length ? (
+              <>
+                <div className="divination-section-heading"><span>阿拉伯点</span><small>{value.lots.length} 项 · {value.lots[0].sect}盘</small></div>
+                <div className="astro-table">{value.lots.map((lot, index) => <div className="astro-row" key={lot.key} style={{ "--item-index": index } as CSSProperties}><span className="astro-row__marker" /><b>{lot.name}</b><span>{lot.sign}</span><strong>{lot.degree}°</strong><small>{lot.house === null ? "—" : "H" + lot.house}</small></div>)}</div>
+                <p className="divination-panel__note"><span>公式</span>{value.lots.map((lot) => `${lot.name} = ${lot.formula}`).join("；")}</p>
+              </>
+            ) : null}
             <p className="divination-panel__note">{value.disclaimer}</p>
             <ProvenanceBlock system={kind} />
           </div>

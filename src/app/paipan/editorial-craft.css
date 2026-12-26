@@ -3173,7 +3173,7 @@ html body .page-shell.product-chart .studio-stage {
   }
 
   html body .page-shell.product-chart .divination-panel--tabbed .astro-visual,
-  html body .page-shell.product-chart .divination-panel--tabbed .bodygraph-visual {
+  html body .page-shell.product-chart .divination-panel--tabbed .bodygraph-layout {
     flex: 1 1 0 !important;
     min-height: 0 !important;
     height: 100% !important;
@@ -3186,8 +3186,9 @@ html body .page-shell.product-chart .studio-stage {
     height: 100% !important;
     min-height: 0 !important;
     padding: 8px !important;
-    display: grid !important;
-    place-items: center !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
     overflow: hidden !important;
   }
 
@@ -3197,6 +3198,7 @@ html body .page-shell.product-chart .studio-stage {
     max-width: 100% !important;
     width: auto !important;
     height: 100% !important;
+    display: block !important;
   }
 
   html body .page-shell.product-chart .divination-panel--tabbed .astro-visual__inspector,

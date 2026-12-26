@@ -11,7 +11,7 @@ const point = (longitude: number, radius: number) => { const radians = ((longitu
 const pointFor = (item: AstroPoint, radius: number) => item.longitude === null ? null : point(item.longitude, radius);
 const onKey = (event: KeyboardEvent<SVGGElement>, callback: () => void) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); callback(); } };
 
-export function AstroWheel({ chart }: { chart: AstroChart }) {
+export function AstroWheel({ chart, showLots = true }: { chart: AstroChart; showLots?: boolean }) {
   const [selected, setSelected] = useState<string | null>(() => chart.points[0]?.name ?? null);
   const points = new Map(chart.points.map((item) => [item.name, item]));
   const activeKey = selected && points.has(selected) ? selected : selected === "" ? null : (chart.points[0]?.name ?? null);
@@ -33,7 +33,7 @@ export function AstroWheel({ chart }: { chart: AstroChart }) {
     </div>
     <aside className="astro-visual__inspector"><h3>{selectedPoint ? `${PLANET_SYMBOLS[selectedPoint.name] ?? ""} ${selectedPoint.name}`.trim() : "全部相位"}</h3>{selectedPoint ? <><p className="visual-lead">{selectedPoint.sign} {selectedPoint.degree}° · 第{selectedPoint.house ?? "—"}宫</p><div className="visual-aspects">{chart.aspects.filter((item) => item.body1 === activeKey || item.body2 === activeKey).slice(0, 7).map((item) => <div key={`${item.body1}-${item.body2}-${item.type}`}><b>{item.symbol} {item.body1 === activeKey ? item.body2 : item.body1}</b><span>{item.deviation}° · {item.strength}%</span></div>)}{!chart.aspects.some((item) => item.body1 === activeKey || item.body2 === activeKey) ? <small>暂无主要相位</small> : null}</div></> : <p className="visual-lead">{chart.aspects.length} 条主要相位</p>}<div className="visual-legend"><span><i className="legend-line legend-line--soft" />和谐</span><span><i className="legend-line legend-line--hard" />张力</span><span><i className="legend-dot" />落点</span></div></aside>
   </div>
-  {chart.lots.length ? <>
+  {showLots && chart.lots.length ? <>
     <div className="divination-section-heading"><span>阿拉伯点</span><small>{chart.lots.length} 项 · {chart.lots[0].sect}盘</small></div>
     <div className="astro-table">{chart.lots.map((lot, index) => <div className="astro-row" key={lot.key} style={{ "--item-index": index } as CSSProperties}><span className="astro-row__marker" /><b>{lot.name}</b><span>{lot.sign}</span><strong>{lot.degree}°</strong><small>{lot.house === null ? "—" : "H" + lot.house}</small></div>)}</div>
     <p className="divination-panel__note"><span>公式</span>{chart.lots.map((lot) => `${lot.name} = ${lot.formula}`).join("；")}</p>
