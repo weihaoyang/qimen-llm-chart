@@ -26,7 +26,7 @@ type KlineMarker = { kind: "rise" | "turn-up" | "turn-down"; label: string; reas
 type KlineSubTab = "chart" | "data" | "ai";
 
 const FULL_CHART_HEIGHT = 278;
-const COMPACT_CHART_HEIGHT = 106;
+const COMPACT_CHART_HEIGHT = 94;
 
 const markerFor = (points: KlinePoint[], index: number): KlineMarker | null => {
   const point = points[index];
