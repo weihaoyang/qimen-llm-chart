@@ -4978,6 +4978,73 @@ html body .page-shell.product-chart :is(
   }
 }
 
+/* Deep Polish Wave: K-Line evidence tags left-aligned, Tarot eyebrow clarity & Mobile overlap fixes */
+html body .page-shell.product-chart[data-mode="research"] .kline-panel__evidence {
+  justify-content: flex-start !important;
+}
+
+html body .page-shell.product-chart[data-mode="tarot"] .tarot-card__top {
+  align-items: center !important;
+  gap: 8px !important;
+}
+
+html body .page-shell.product-chart[data-mode="tarot"] .tarot-card__top small {
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  color: #3a342c !important;
+  opacity: 1 !important;
+  letter-spacing: 0.04em !important;
+  white-space: nowrap !important;
+}
+
+@media (max-width: 720px) {
+  /* Prevent fixed mobile bottom dock from covering the last card / footer */
+  html body .page-shell.product-chart {
+    padding-bottom: 76px !important;
+  }
+
+  /* Qimen mobile palace header: never overlap palace title & multi-badge status strip */
+  html body .page-shell.product-chart[data-mode="qimen"] .palace-card__header {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 2px 4px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="qimen"] .palace-card__identity {
+    flex-shrink: 0 !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="qimen"] .palace-card__status {
+    position: static !important;
+    display: inline-flex !important;
+    flex-wrap: wrap !important;
+    justify-content: flex-end !important;
+    gap: 2px !important;
+    max-width: 100% !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="qimen"] .palace-card__status strong {
+    padding: 0 4px !important;
+    font-size: 9px !important;
+    line-height: 1.35 !important;
+  }
+
+  /* StudioShell bar on narrow phones: wrap neatly onto 2 rows so JSON/actions never slice off */
+  html body .page-shell.product-chart .studio-bar {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+
+  html body .page-shell.product-chart .studio-bar__right {
+    flex-wrap: wrap !important;
+    width: 100% !important;
+    justify-content: flex-start !important;
+    gap: 5px !important;
+  }
+}
+
 
 
 

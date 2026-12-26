@@ -53,12 +53,14 @@ export const PalaceCard = memo(function PalaceCard({
           <div className="palace-card__identity">
             <p className="palace-card__index">{palace.position}宫</p>
             <h3>{palace.trigram}</h3>
-            <span>{palace.innerOuter}</span>
+            {palace.innerOuter && palace.innerOuter !== "无" ? <span>{palace.innerOuter}</span> : null}
           </div>
           <div className="palace-card__status">
-            {[palace.gatePressure, ...statusFlags].filter(Boolean).map((flag) => (
-              <strong key={flag}>{flag}</strong>
-            ))}
+            {[palace.gatePressure && palace.gatePressure !== "无" ? palace.gatePressure : null, ...statusFlags]
+              .filter((flag): flag is string => Boolean(flag))
+              .map((flag) => (
+                <strong key={flag}>{flag}</strong>
+              ))}
           </div>
         </div>
 

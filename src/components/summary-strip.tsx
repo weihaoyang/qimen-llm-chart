@@ -32,8 +32,12 @@ export function SummaryStrip({ chart, selectedPalace, onAskPalace }: SummaryStri
     if (!focusedPalace || !onAskPalace) return;
     const hStem = formatStem(focusedPalace.heavenlyStem);
     const eStem = formatStem(focusedPalace.earthlyStem);
+    const gatePressureClause =
+      focusedPalace.gatePressure && focusedPalace.gatePressure !== "无"
+        ? `，门宫${focusedPalace.gatePressure}`
+        : "";
     onAskPalace(
-      `请重点解读当前奇门盘第 ${focusedPalace.position} 宫（${focusedPalace.trigram}宫，${focusedPalace.star}、${focusedPalace.gate}、${focusedPalace.deity}，天盘${hStem}、地盘${eStem}、暗干${focusedHidden}，门宫${focusedPalace.gatePressure ?? "平"}）的组合象意与现实建议。`,
+      `请重点解读当前奇门盘第 ${focusedPalace.position} 宫（${focusedPalace.trigram}宫，${focusedPalace.star}、${focusedPalace.gate}、${focusedPalace.deity}，天盘${hStem}、地盘${eStem}、暗干${focusedHidden}${gatePressureClause}）的组合象意与现实建议。`,
     );
   };
 

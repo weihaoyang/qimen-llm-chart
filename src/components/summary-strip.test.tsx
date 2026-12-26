@@ -25,6 +25,7 @@ describe("SummaryStrip", () => {
     const prompt = onAskPalace.mock.calls[0]?.[0] as string;
     expect(prompt).toContain("第 6 宫");
     expect(prompt).toContain("乾宫");
+    expect(prompt).not.toContain("门宫无");
   });
 
   it("falls back to zhiShi palace when selectedPalace is not set", () => {

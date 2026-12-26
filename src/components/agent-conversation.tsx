@@ -201,7 +201,7 @@ export function AgentConversation(props: InspectorPanelProps) {
       label: "开始校时",
       question: "我不确定自己的出生时辰，请通过前事和稳定性格帮我校时。我的公历生日、性别和时区是：____。候选时辰是：____、____。请先建立候选盘，再每次只问我一个能区分候选的核验问题。",
     }] : []),
-  ].filter((prompt, index, list) => list.findIndex((candidate) => candidate.question === prompt.question) === index).slice(0, 3);
+  ].filter((prompt, index, list) => list.findIndex((candidate) => candidate.question === prompt.question) === index).slice(0, 4);
   const modeDisplay = {
     free: {
       heading: "从当前盘面发问",
@@ -215,6 +215,7 @@ export function AgentConversation(props: InspectorPanelProps) {
         { label: "开始 3 轮结构访谈", question: "请以人生访谈方式，结合当前盘面分 3 轮向我提问，每次只问 1 个最关键的现实核验问题，帮我梳理当前阶段的主线与边界。" },
         { label: "复盘近三年转折", question: "请结合当前盘面，先提出 1 个用于复盘我近三年关键转折的核验问题，再根据我的回答逐步展开。" },
         { label: "梳理今年发力方向", question: "请围绕我今年的工作与生活选择展开结构化访谈，每次只问 1 个核心约束问题。" },
+        { label: "风险盲区与止损线", question: "请结合当前盘面，先问我 1 个最容易被忽略的现实盲区问题，帮我明确今年的底线与止损边界。" },
       ],
     },
     calibration: {
@@ -224,6 +225,7 @@ export function AgentConversation(props: InspectorPanelProps) {
         { label: "相邻两时辰对比校时", question: "我不确定自己的出生时辰，请帮我对比相邻两个候选时辰的盘面差异，并先问我 1 个最能区分两者的现实前事问题。" },
         { label: "用关键年份反推时辰", question: "我想通过近几年发生的重要节点（升学、换工作、情感或迁移年份）来校对出生时辰，请先告诉我需要补充哪几类信息。" },
         { label: "核对性格与处事节奏", question: "请列出当前盘面与相邻时辰在性格、处事节奏上的核心差异，逐条让我勾选核验。" },
+        { label: "真太阳时与跨日核查", question: "请帮我核查出生地经度换算真太阳时及晚子时/早子时交界是否会导致换柱，并先向我确认出生城市与分钟。" },
       ],
     },
     recalculate: {
@@ -233,6 +235,7 @@ export function AgentConversation(props: InspectorPanelProps) {
         { label: "换时间重新起盘", question: "请帮我用新的公历时间重新排盘：____年____月____日 ____:____，性别：____，出生地：____。" },
         { label: "补录出生地算上升", question: "请帮我补录出生地（城市：____）并重新计算上升点与宫位。" },
         { label: "按农历日期排盘", question: "请帮我按农历 ____年____月____日 ____时（性别：____）换算并重新排盘。" },
+        { label: "双人合盘对比起盘", question: "请帮我加入另一方的公历出生时间 ____年____月____日 ____:____（性别：____），对比双方盘面互动结构。" },
       ],
     },
   }[conversationMode];

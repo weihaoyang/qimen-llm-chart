@@ -235,6 +235,52 @@ const createInitialAgentState = (): Record<WorkbenchMode, AgentModeState> => Obj
   ]),
 ) as Record<WorkbenchMode, AgentModeState>;
 
+const DALIUREN_AGENT_ANGLES = [
+  {
+    label: "四课三传总断",
+    question: "请基于当前大六壬课盘的四课、三传（初传、中传、末传）与日干支关系，先拆解事体来龙去脉与核心格局。",
+    description: "从四课发端到三传走势，梳理事情的起承转合。",
+    evidence: ["日干支与月将", "四课阴阳上下", "初传/中传/末传"],
+  },
+  {
+    label: "课体与神煞",
+    question: "请说明当前大六壬所属课体（如贼克、比用、涉害、遥克、伏吟、返吟等）及关键神煞对现实局势的提示。",
+    description: "拆解课体特征与关键神煞所指的阻力与转机。",
+    evidence: ["课式定名", "空亡与驿马", "德禄与刑冲"],
+  },
+  {
+    label: "贵人与天将",
+    question: "请结合昼夜贵人与十二天将落宫，分析关键人物态度、助力来源以及需要防范的隐性摩擦。",
+    description: "观察天将乘临与贵人顺逆，判断外部协同与风控。",
+    evidence: ["昼夜贵人", "十二天将乘临", "天盘地盘生克"],
+  },
+  {
+    label: "应期与进退",
+    question: "请结合当前大六壬盘面给出可验证的观察节点与进退节奏，区分确定盘面依据与待验证假设。",
+    description: "将课传节奏落到清晰的观察窗口与可执行行动。",
+    evidence: ["三传旺衰", "月将加时", "填实与冲动节点"],
+  },
+] as const;
+
+const syncUrlModeParam = (nextKey: WorkbenchMode | "daliuren") => {
+  if (typeof window === "undefined") return;
+  try {
+    const url = new URL(window.location.href);
+    if (!url.pathname.startsWith("/paipan")) return;
+    if (nextKey === "qimen") {
+      url.searchParams.delete("mode");
+    } else {
+      url.searchParams.set("mode", nextKey);
+    }
+    const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+    if (nextUrl !== `${window.location.pathname}${window.location.search}${window.location.hash}`) {
+      window.history.replaceState(window.history.state, document.title, nextUrl);
+    }
+  } catch {
+    /* ignore restricted history environments */
+  }
+};
+
 type GeneratedWorkbenchCharts = {
   normalizedProfile: NormalizedProfileInput;
   qimenChart: NormalizedQimenChart;
@@ -1361,6 +1407,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
     setCopyState("idle");
     setClassicWorkspace(null);
     setParametersOpen(false);
+    syncUrlModeParam(nextMode);
   };
 
   const handleClassicWorkspaceOpen = (kind: "daliuren") => {
@@ -1371,6 +1418,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
     setResearchTool(kind);
     setClassicWorkspace(kind);
     setParametersOpen(false);
+    syncUrlModeParam(kind);
   };
 
   const handleCopyText = async () => {
@@ -1639,6 +1687,20 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       window.history.replaceState(window.history.state, document.title, cleanedPath);
       return;
     }
+    if (typeof window !== "undefined") {
+      const requestedMode = new URLSearchParams(window.location.search).get("mode")?.trim();
+      if (requestedMode === "daliuren") {
+        setMode("research");
+        setResearchTool("daliuren");
+        setClassicWorkspace("daliuren");
+        return;
+      }
+      if (requestedMode && Object.prototype.hasOwnProperty.call(MODE_META, requestedMode)) {
+        setMode(requestedMode as WorkbenchMode);
+        setClassicWorkspace(null);
+        return;
+      }
+    }
     const active = loadActiveAgentSession();
     if (!active) return;
     setMode(active.mode);
@@ -1759,7 +1821,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
   const agentInspector = (
     <InspectorPanel
       agentTitle={classicWorkspace === "daliuren" ? "大六壬 Agent 分析" : "AI 分析"}
-      agentAngles={AGENT_ANALYSIS_ANGLES[mode]}
+      agentAngles={classicWorkspace === "daliuren" ? DALIUREN_AGENT_ANGLES : AGENT_ANALYSIS_ANGLES[mode]}
       agentError={agentState[mode].error}
       agentConversation={agentState[mode].conversation}
       agentFollowUps={AGENT_FOLLOW_UP_QUESTIONS[mode]}
@@ -1770,7 +1832,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       agentUsageAvailable={displayedUsage.usageAvailable}
       agentUsageConsumed={displayedUsage.usageConsumed}
       platformStatus={platformWorkspace.status}
-      defaultAgentQuestion={DEFAULT_AGENT_QUESTIONS[mode]}
+      defaultAgentQuestion={classicWorkspace === "daliuren" ? DALIUREN_AGENT_ANGLES[0].question : DEFAULT_AGENT_QUESTIONS[mode]}
       agentResult={agentState[mode].content}
       agentResultCopied={agentResultCopied}
       copyState={copyState}
