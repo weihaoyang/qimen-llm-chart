@@ -1,0 +1,269 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { Sparkles, X } from "lucide-react";
+import {
+  CRISIS_HOTLINES,
+  MOOD_OPTIONS,
+  buildDailyPulse,
+  formatLocalDateKey,
+  getLast7DaysMood,
+  getMoodStreak,
+  loadMoodHistory,
+  saveMoodEntry,
+  type MoodEntry,
+  type MoodLevel,
+} from "@/lib/wellbeing/daily-pulse";
+import { buildAssessmentHandoffUrl, buildShengtianHandoffUrl } from "@/lib/handoff/cross-product";
+import { downloadOracleShareCardPng } from "@/lib/share/share-card";
+import styles from "./daily-pulse-drawer.module.css";
+
+type DailyPulseDrawerProps = {
+  open: boolean;
+  onClose: () => void;
+  dayPillar?: string;
+  onStartCounseling: (prompt: string) => void;
+};
+
+export function DailyPulseDrawer({
+  open,
+  onClose,
+  dayPillar,
+  onStartCounseling,
+}: DailyPulseDrawerProps) {
+  const todayKey = formatLocalDateKey(new Date());
+  const [drawOffset, setDrawOffset] = useState(0);
+  const [moodHistory, setMoodHistory] = useState<MoodEntry[]>(() => loadMoodHistory());
+  const [exportStatus, setExportStatus] = useState("");
+
+  const pulse = useMemo(
+    () => buildDailyPulse(todayKey, dayPillar, drawOffset),
+    [todayKey, dayPillar, drawOffset],
+  );
+  const todayEntry = moodHistory.find((entry) => entry.dateKey === todayKey) ?? null;
+  const activeMoodOption = todayEntry
+    ? MOOD_OPTIONS.find((item) => item.id === todayEntry.mood) ?? null
+    : null;
+  const streak = useMemo(() => getMoodStreak(moodHistory, todayKey), [moodHistory, todayKey]);
+  const last7Days = useMemo(() => getLast7DaysMood(moodHistory, todayKey), [moodHistory, todayKey]);
+
+  if (!open || typeof document === "undefined") return null;
+
+  const handleCheckIn = (mood: MoodLevel) => {
+    const next = saveMoodEntry({ dateKey: todayKey, mood }, moodHistory);
+    setMoodHistory(next);
+  };
+
+  const handleDownloadOracle = async () => {
+    setExportStatus("正在生成 3:4 高清签文卡…");
+    try {
+      const ok = await downloadOracleShareCardPng(pulse);
+      setExportStatus(ok ? "已保存 3:4 签文分享图 (PNG)" : "当前环境不支持导出图片");
+    } catch {
+      setExportStatus("导出失败，请稍后重试");
+    }
+  };
+
+  const assessmentUrl = buildAssessmentHandoffUrl({
+    mode: "daily-pulse",
+    focus: activeMoodOption ? "mood" : "personality",
+    assessmentId: activeMoodOption?.recommendedAssessmentId ?? "who-5",
+    topic: `今日一签「${pulse.oracle.title}」· ${pulse.oracle.keyword}`,
+    summary: pulse.oracle.insight,
+  });
+
+  const shengtianUrl = buildShengtianHandoffUrl({
+    mode: "daily-pulse",
+    topic: `今日一签「${pulse.oracle.title}」：${pulse.oracle.keyword}`,
+    chart: `${pulse.dateLabel} · ${pulse.dayPillar}日 · ${pulse.rhythmTitle}`,
+    seed: pulse.oracle.decisionSeed,
+  });
+
+  return createPortal(
+    <div className={styles.overlay} role="presentation">
+      <button
+        type="button"
+        tabIndex={-1}
+        aria-label="关闭今日节律与心境"
+        className={styles.backdrop}
+        onClick={onClose}
+      />
+      <section
+        className={styles.panel}
+        role="dialog"
+        aria-modal="true"
+        aria-label="今日节律、心境打卡与今日一签"
+      >
+        <header className={styles.head}>
+          <div className={styles.headTitle}>
+            <Sparkles size={16} aria-hidden="true" />
+            <div>
+              <h2>今日节律与心境</h2>
+              <small>{pulse.dateLabel} · {pulse.dayPillar}日 · {pulse.energyTag}</small>
+            </div>
+          </div>
+          <button type="button" className={styles.closeBtn} aria-label="关闭" onClick={onClose}>
+            <X size={16} aria-hidden="true" />
+          </button>
+        </header>
+
+        <div className={styles.body}>
+          {/* 1. Daily Rhythm */}
+          <article className={styles.card}>
+            <div className={styles.cardKicker}>DAILY RHYTHM · 今日节律</div>
+            <h3>{pulse.rhythmTitle}</h3>
+            <p className={styles.focusLine}>高能窗口：{pulse.focusWindow}</p>
+            <div className={styles.yiJiGrid}>
+              <div className={styles.yiBox}>
+                <strong>宜</strong>
+                <span>{pulse.suitable.join(" · ")}</span>
+              </div>
+              <div className={styles.jiBox}>
+                <strong>忌</strong>
+                <span>{pulse.avoid.join(" · ")}</span>
+              </div>
+            </div>
+            <p className={styles.promptQuote}>「{pulse.mindfulPrompt}」</p>
+          </article>
+
+          {/* 2. 7-Day Mood Check-in */}
+          <article className={styles.card}>
+            <div className={styles.cardHeadRow}>
+              <div>
+                <div className={styles.cardKicker}>MOOD PULSE · 每日心境打卡</div>
+                <h3>今天的内在温度</h3>
+              </div>
+              <span className={styles.streakBadge}>
+                {streak > 0 ? `连续 ${streak} 天` : "开启第 1 天"}
+              </span>
+            </div>
+            <div className={styles.moodButtons} role="group" aria-label="记录今日心境">
+              {MOOD_OPTIONS.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  className={todayEntry?.mood === option.id ? styles.moodBtnActive : styles.moodBtn}
+                  aria-pressed={todayEntry?.mood === option.id}
+                  onClick={() => handleCheckIn(option.id)}
+                >
+                  <strong>{option.shortLabel}</strong>
+                  <small>{option.label.slice(2)}</small>
+                </button>
+              ))}
+            </div>
+            {activeMoodOption ? (
+              <div className={styles.cbtAdvice}>
+                <p>{activeMoodOption.cbtHint}</p>
+                <div className={styles.inlineActions}>
+                  <button
+                    type="button"
+                    className={styles.primaryMini}
+                    onClick={() => {
+                      onStartCounseling(
+                        `我今日打卡心境为「${activeMoodOption.label}」。${activeMoodOption.cbtHint}请陪我用 CBT 的方式温和梳理一下当下的状态。`,
+                      );
+                      onClose();
+                    }}
+                  >
+                    进入心理倾诉室 →
+                  </button>
+                  <a
+                    className={styles.secondaryMini}
+                    href={assessmentUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    做 {activeMoodOption.recommendedAssessmentLabel} ↗
+                  </a>
+                </div>
+              </div>
+            ) : null}
+
+            <div className={styles.sparkline} aria-label="近 7 日心境轨迹">
+              {last7Days.map((day) => {
+                const pct = day.option ? day.option.score * 20 : 12;
+                return (
+                  <div key={day.dateKey} className={styles.sparkCol}>
+                    <div className={styles.sparkTrack}>
+                      <span
+                        className={day.option ? styles.sparkFill : styles.sparkEmpty}
+                        style={{
+                          height: `${pct}%`,
+                          background: day.option?.accent ?? undefined,
+                        }}
+                        title={`${day.shortDate}：${day.option?.label ?? "未打卡"}`}
+                      />
+                    </div>
+                    <small>{day.shortDate}</small>
+                  </div>
+                );
+              })}
+            </div>
+          </article>
+
+          {/* 3. Daily Oracle Card */}
+          <article className={`${styles.card} ${styles.oracleCard}`}>
+            <div className={styles.cardHeadRow}>
+              <div>
+                <div className={styles.cardKicker}>{pulse.oracle.code} · {pulse.oracle.archetype}</div>
+                <h3>今日一签：{pulse.oracle.title}</h3>
+              </div>
+              <span className={styles.keywordChip}>{pulse.oracle.keyword}</span>
+            </div>
+            <p className={styles.oracleInsight}>{pulse.oracle.insight}</p>
+            <div className={styles.microAction}>
+              <strong>10 分钟微行动</strong>
+              <span>{pulse.oracle.microAction}</span>
+            </div>
+            <div className={styles.oracleActions}>
+              <button
+                type="button"
+                className={styles.ghostBtn}
+                onClick={() => {
+                  setDrawOffset((n) => n + 1);
+                  setExportStatus("");
+                }}
+              >
+                换一签 ↻
+              </button>
+              <button
+                type="button"
+                className={styles.primaryBtn}
+                onClick={() => void handleDownloadOracle()}
+              >
+                存 3:4 签文卡 (PNG)
+              </button>
+              <button
+                type="button"
+                className={styles.ghostBtn}
+                onClick={() => {
+                  onStartCounseling(pulse.oracle.counselingPrompt);
+                  onClose();
+                }}
+              >
+                心理倾诉聊聊
+              </button>
+              <a
+                className={styles.ghostLink}
+                href={shengtianUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                带入胜天半子推演 ↗
+              </a>
+            </div>
+            {exportStatus ? <p className={styles.exportStatus} role="status">{exportStatus}</p> : null}
+          </article>
+        </div>
+
+        <footer className={styles.foot}>
+          <span>
+            奇点序列三位一体 · 自我觉察工具非医疗诊断 · 24h 心理援助 {CRISIS_HOTLINES[0].number} / {CRISIS_HOTLINES[1].number}
+          </span>
+        </footer>
+      </section>
+    </div>,
+    document.body,
+  );
+}

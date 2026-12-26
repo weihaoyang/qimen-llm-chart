@@ -4,7 +4,16 @@ import { AssistantRuntimeProvider, useLocalRuntime, ThreadPrimitive, MessagePrim
 import { AgentMarkdown } from "./agent-markdown";
 import type { InspectorPanelProps } from "./inspector-panel";
 import type { AgentConversationMessage, AgentConversationMode, AgentStreamEvent, AgentToolEvent } from "@/lib/agent/chat";
-import { buildShengtianHandoffUrl } from "@/lib/handoff/cross-product";
+import { buildAssessmentHandoffUrl, buildShengtianHandoffUrl } from "@/lib/handoff/cross-product";
+import {
+  BREATHING_PHASES,
+  CRISIS_HOTLINES,
+  MOOD_OPTIONS,
+  formatLocalDateKey,
+  loadMoodHistory,
+  saveMoodEntry,
+  type MoodLevel,
+} from "@/lib/wellbeing/daily-pulse";
 import styles from "./agent-conversation.module.css";
 
 
@@ -48,7 +57,49 @@ export function AgentConversation(props: InspectorPanelProps) {
     if (typeof window === "undefined") return [];
     try { const value = JSON.parse(localStorage.getItem(storageKey) || "[]"); return Array.isArray(value) ? value.slice(0, 20) : []; } catch { return []; }
   });
-  const [conversationMode, setConversationMode] = useState<AgentConversationMode>(props.conversationMode ?? "free");
+  const [localConversationMode, setLocalConversationMode] = useState<AgentConversationMode>(props.conversationMode ?? "free");
+  const conversationMode: AgentConversationMode =
+    props.onConversationModeChange && props.conversationMode
+      ? props.conversationMode
+      : localConversationMode;
+  const conversationModeRef = useRef(conversationMode);
+  useEffect(() => { conversationModeRef.current = conversationMode; }, [conversationMode]);
+  const [selectedMood, setSelectedMood] = useState<MoodLevel | null>(() => {
+    if (typeof window === "undefined") return null;
+    const today = formatLocalDateKey(new Date());
+    const found = loadMoodHistory().find((entry) => entry.dateKey === today);
+    return found?.mood ?? null;
+  });
+  const [breathingActive, setBreathingActive] = useState(false);
+  const [breathingTick, setBreathingTick] = useState(0);
+  useEffect(() => {
+    if (!breathingActive) return;
+    const timer = window.setInterval(() => {
+      setBreathingTick((tick) => tick + 1);
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [breathingActive]);
+  const breathingTotalSeconds = BREATHING_PHASES.reduce((sum, phase) => sum + phase.seconds, 0);
+  const breathingCyclePos = breathingTick % breathingTotalSeconds;
+  const breathingState = (() => {
+    let acc = 0;
+    for (const phase of BREATHING_PHASES) {
+      if (breathingCyclePos < acc + phase.seconds) {
+        return {
+          phase,
+          remaining: acc + phase.seconds - breathingCyclePos,
+          round: Math.floor(breathingTick / breathingTotalSeconds) + 1,
+        };
+      }
+      acc += phase.seconds;
+    }
+    return { phase: BREATHING_PHASES[0], remaining: BREATHING_PHASES[0].seconds, round: 1 };
+  })();
+  const currentMoodOption = selectedMood ? MOOD_OPTIONS.find((item) => item.id === selectedMood) ?? null : null;
+  const handleSelectMood = (mood: MoodLevel) => {
+    setSelectedMood(mood);
+    saveMoodEntry({ dateKey: formatLocalDateKey(new Date()), mood });
+  };
   const [toolStatus, setToolStatus] = useState("");
   const [toolEvents, setToolEvents] = useState<AgentToolEvent[]>(() => [...(props.toolEvents ?? [])]);
   const cloudLoaded = useRef(false);
@@ -150,7 +201,7 @@ export function AgentConversation(props: InspectorPanelProps) {
       config.onStart();
       let text="";
       try {
-        const response=await fetch("/api/agent",{method:"POST",signal:abortSignal,headers:{...(await config.requestHeaders()),"Content-Type":"application/json","X-Agent-Stream":"1"},body:JSON.stringify({...config.requestBody,conversationMode,question,history:history.slice(0,-1).slice(-16).map(m=>({...m,content:m.content.slice(-4000)}))})});
+        const response=await fetch("/api/agent",{method:"POST",signal:abortSignal,headers:{...(await config.requestHeaders()),"Content-Type":"application/json","X-Agent-Stream":"1"},body:JSON.stringify({...config.requestBody,conversationMode:conversationModeRef.current,question,history:history.slice(0,-1).slice(-16).map(m=>({...m,content:m.content.slice(-4000)}))})});
         if(!response.ok) {const body=await response.json().catch(()=>({}));throw new Error(body.error || "对话请求失败，请重试。");}
         if(!response.body) throw new Error("未收到回答流。");
         const reader=response.body.getReader(); const decoder=new TextDecoder(); let pending="";
@@ -238,6 +289,30 @@ export function AgentConversation(props: InspectorPanelProps) {
         { label: "双人合盘对比起盘", question: "请帮我加入另一方的公历出生时间 ____年____月____日 ____:____（性别：____），对比双方盘面互动结构。" },
       ],
     },
+    counseling: {
+      heading: "AI 心理倾诉 · CBT 情绪疏导室",
+      placeholder: currentMoodOption
+        ? `此刻偏「${currentMoodOption.label}」——说说让你心里发沉或放不下的事…`
+        : "说说让你心里发沉、焦虑或纠结的事，这里只倾听不评判…",
+      prompts: [
+        {
+          label: "情绪命名与接纳",
+          question: `${currentMoodOption ? `我今天的状态偏向「${currentMoodOption.label}」。` : ""}最近心里很乱，请先陪我把此刻的情绪和触发事件拆清楚，不急着给大道理。`,
+        },
+        {
+          label: "拆解灾难化想法",
+          question: "我脑海里一直在循环最坏的结果，停不下来。请用 CBT 的方式帮我区分「客观事实」和「自动化灾难假设」。",
+        },
+        {
+          label: "关系焦虑与边界",
+          question: "我在一段重要关系里总是反复内耗、害怕被冷落又不好意思提需求，请帮我理清感受与健康边界。",
+        },
+        {
+          label: "今晚 10 分钟减压",
+          question: "我现在精力很低，请结合我当下的感受，给我一个今晚 10 分钟内就能完成的低负担减压行动。",
+        },
+      ],
+    },
   }[conversationMode];
   useEffect(() => runWhenThreadReady(runtime, () => {
     if (props.agentConversation.length && !runtime.thread.getState().messages.length) {
@@ -268,6 +343,14 @@ export function AgentConversation(props: InspectorPanelProps) {
       .join("\n\n"),
   });
 
+  const assessmentHandoffUrl = buildAssessmentHandoffUrl({
+    mode: props.mode,
+    focus: conversationMode === "counseling" ? "mood" : props.mode === "bazi" ? "bazi" : "personality",
+    assessmentId: conversationMode === "counseling" ? currentMoodOption?.recommendedAssessmentId ?? "gad-7" : undefined,
+    topic: props.agentQuestion && props.agentQuestion !== props.defaultAgentQuestion ? props.agentQuestion : undefined,
+    summary: props.structuredText.split("\n").map((line) => line.trim()).filter(Boolean).slice(0, 2).join(" · "),
+  });
+
   return <AssistantRuntimeProvider runtime={runtime}><ThreadPrimitive.Root className={styles.root} data-agent-conversation="root">
     <header className={styles.head}>
       <div><h3>{props.agentTitle ?? "盘面解读"}</h3></div>
@@ -289,6 +372,7 @@ export function AgentConversation(props: InspectorPanelProps) {
     <div className={styles.modeRail} role="tablist" aria-label="对话方式">
       {([
         ["free", "自由对话"],
+        ["counseling", "心理倾诉"],
         ["interview", "人生访谈"],
         ["calibration", "出生校时"],
         ["recalculate", "重新排盘"],
@@ -300,7 +384,7 @@ export function AgentConversation(props: InspectorPanelProps) {
           aria-selected={conversationMode === value}
           className={conversationMode === value ? styles.modeTabActive : styles.modeTab}
           onClick={() => {
-            setConversationMode(value);
+            setLocalConversationMode(value);
             props.onConversationModeChange?.(value);
           }}
         >
@@ -308,6 +392,53 @@ export function AgentConversation(props: InspectorPanelProps) {
         </button>
       ))}
     </div>
+    {conversationMode === "counseling" ? (
+      <section className={styles.counselingDeck} aria-label="情绪温度计与呼吸着陆练习">
+        <div className={styles.moodRow}>
+          <span className={styles.moodLabel}>此刻心境</span>
+          <div className={styles.moodPills} role="group" aria-label="选择今日心境">
+            {MOOD_OPTIONS.map((option) => (
+              <button
+                key={option.id}
+                type="button"
+                className={selectedMood === option.id ? styles.moodPillActive : styles.moodPill}
+                aria-pressed={selectedMood === option.id}
+                onClick={() => handleSelectMood(option.id)}
+              >
+                {option.shortLabel}
+              </button>
+            ))}
+          </div>
+          <button
+            type="button"
+            className={breathingActive ? styles.breathBtnActive : styles.breathBtn}
+            onClick={() => {
+              setBreathingTick(0);
+              setBreathingActive((active) => !active);
+            }}
+          >
+            {breathingActive ? "停止呼吸" : "4-7-8 呼吸"}
+          </button>
+        </div>
+        {breathingActive ? (
+          <div className={styles.breathBar} role="status" aria-live="polite">
+            <strong>{breathingState.phase.label} · {breathingState.remaining}s</strong>
+            <span>{breathingState.phase.cue}（第 {breathingState.round} 轮）</span>
+          </div>
+        ) : currentMoodOption ? (
+          <p className={styles.moodHint}>{currentMoodOption.cbtHint}</p>
+        ) : null}
+        <div className={styles.crisisBar} role="note" aria-label="非医疗边界与心理援助热线">
+          <span>
+            AI 情绪疏导非医疗诊断 · 急需帮助请致电{" "}
+            <strong>{CRISIS_HOTLINES[0].number}</strong> / <strong>{CRISIS_HOTLINES[1].number}</strong>
+          </span>
+          <a href={assessmentHandoffUrl} target="_blank" rel="noopener noreferrer">
+            {currentMoodOption ? `${currentMoodOption.recommendedAssessmentLabel} ↗` : "科学情绪自评 ↗"}
+          </a>
+        </div>
+      </section>
+    ) : null}
     {toolEvents.some((event) => event.type === "tool_start" || event.type === "tool_result" || event.type === "chart_update") ? <div className={styles.toolCards} aria-label="工具调用记录">{toolEvents.filter((event) => event.type === "tool_start" || event.type === "tool_result" || event.type === "chart_update").slice(-4).map((event, index) => <div className={styles.toolCard} key={`${event.type}-${index}`}><strong>{event.type === "tool_start" ? `调用 ${event.toolName}` : event.type === "tool_result" ? `${event.toolName} · ${event.status === "success" ? "完成" : "失败"}` : "盘面已更新"}</strong><span>{event.type === "tool_start" ? `关键参数：${event.inputSummary ?? "参数已校验"}` : event.summary}</span>{event.type === "chart_update" && event.calibration ? <><small>候选时辰：{event.calibration.candidates.map((candidate: { time: string }) => candidate.time).join("、")}。{event.calibration.evidence ? `已确认：${event.calibration.evidence}。` : ""}{event.calibration.instruction}</small><div className={styles.toolCardActions}>{event.calibration.candidates.map((candidate) => <button type="button" key={candidate.time} onClick={() => props.onChartContextUpdate?.({ ...event, profile: candidate.profile, structuredText: candidate.structuredText, jsonPayload: candidate.jsonPayload })}>应用 {candidate.time}</button>)}</div></> : null}{event.type === "chart_update" ? <div className={styles.toolCardActions}><button type="button" onClick={() => props.onChartContextUpdate?.(event)}>应用到当前盘面</button><button type="button" onClick={() => props.agentStreamConfig?.onRestoreChartContext?.()}>恢复上一盘面</button></div> : null}</div>)}</div> : null}
     <ThreadPrimitive.Viewport className={styles.viewport} data-agent-conversation="viewport">
       <ThreadPrimitive.If empty><div className={styles.welcome}><span>{modeDisplay.heading}</span><div>{modeDisplay.prompts.map((prompt) => <button type="button" key={prompt.label} onClick={()=>runtime.thread.composer.setText(prompt.question)}>{prompt.label} <b aria-hidden="true">↗</b></button>)}</div></div></ThreadPrimitive.If>
@@ -339,11 +470,18 @@ export function AgentConversation(props: InspectorPanelProps) {
       <ComposerPrimitive.Input className={styles.input} aria-label="发送给 Agent 的问题" placeholder={modeDisplay.placeholder} maxLength={2000} />
       <div className={styles.composerFoot}><small title="Shift + Enter 换行">Enter 发送</small><ThreadPrimitive.If running={false}><ComposerPrimitive.Send disabled={!props.structuredText} className={styles.send}>提交分析 ↑</ComposerPrimitive.Send></ThreadPrimitive.If><ThreadPrimitive.If running><ComposerPrimitive.Cancel className={styles.send}>停止 ■</ComposerPrimitive.Cancel></ThreadPrimitive.If></div>
     </ComposerPrimitive.Root>
-    <div className={styles.handoffBar}>
-      <a className={styles.handoffLink} href={shengtianHandoffUrl}>
-        带入胜天半子 · 推演现实方案 →
+    <div className={styles.handoffBar} aria-label="奇点序列三位一体联动">
+      <a className={styles.handoffLinkSecondary} href={assessmentHandoffUrl} target="_blank" rel="noopener noreferrer">
+        测评中心对照 ↗
+      </a>
+      <a className={styles.handoffLink} href={shengtianHandoffUrl} target="_blank" rel="noopener noreferrer">
+        带入胜天半子 →
       </a>
     </div>
-    <p className={styles.footnote}>术数解读供参考，请结合现实判断</p>
+    <p className={styles.footnote}>
+      {conversationMode === "counseling"
+        ? "AI 情绪陪伴仅供自我觉察，不替代执业心理咨询或医疗诊断"
+        : "术数解读供参考，请结合现实判断"}
+    </p>
   </ThreadPrimitive.Root></AssistantRuntimeProvider>;
 }

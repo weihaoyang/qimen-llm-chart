@@ -50,7 +50,7 @@ export type AgentConversationMessage = {
   content: string;
 };
 
-export type AgentConversationMode = "free" | "interview" | "calibration" | "recalculate";
+export type AgentConversationMode = "free" | "interview" | "calibration" | "recalculate" | "counseling";
 export type AgentToolEvent = Extract<AgentStreamEvent, { type: "tool_start" | "tool_result" | "chart_update" }>;
 export type AgentChartUpdate = Extract<AgentStreamEvent, { type: "chart_update" }>;
 export type AgentStreamEvent =
@@ -848,12 +848,26 @@ const buildChoiceSystemPrompt = (mode: WorkbenchMode, outputContract: "choice_js
   outputContract === "choice_json_forced" ? FORCED_CHOICE_JSON_OUTPUT_CONTRACT : CHOICE_JSON_OUTPUT_CONTRACT,
 ].join("\n\n");
 
-export const buildAgentSystemPrompt = (mode: WorkbenchMode, context?: { question?: string; focus?: string; researchTool?: string; analysisProduct?: "agent" | "kline" }): string => {
+const COUNSELING_SYSTEM_PROMPT = [
+  "【AI 心理倾诉与 CBT 情绪疏导协议】",
+  "本轮用户处于「心理倾诉」模式。你的角色是温和、稳定、非评判的 AI 情绪陪伴与认知行为（CBT）结构化梳理助手，而非持证心理咨询师、精神科医生或医疗机构。",
+  "核心对话节奏：1) 先共情接纳并命名用户当下的真实感受（不急于说教或贴标签）；2) 温和帮助用户区分「客观事实」与「自动化负面/灾难化想法」；3) 给出 1–2 个今晚或 10 分钟内即可完成的低负担微行动（例如 4-7-8 呼吸着陆、写下担忧与证据两栏、设定一个小边界）；4) 结尾只提 1 个轻柔的开放式追问，让用户握有掌控感。",
+  "盘面结合边界：仅在用户主动提到盘面、运势或关系合盘时，将盘面符号作为温和的隐喻与自我觉察线索；严禁使用宿命论、恐吓性断语或“命中注定/劫难”等表达加重焦虑。",
+  "严格医疗与危机安全红线：绝不冒充医生或执业心理治疗师，绝不做抑郁症/焦虑症等医学诊断，绝不推荐药物或停药。一旦用户表达自伤、轻生、活不下去等急性危机信号，必须第一时间暂停一切术数与常规分析，以真诚简洁的语气表达关切，并明确提供免费 24 小时危机援助渠道：全国心理援助热线 12356、希望24热线 400-161-9995，或联系身边信任的人及 120/110 紧急救助。",
+].join("\n");
+
+export const buildAgentSystemPrompt = (mode: WorkbenchMode, context?: { question?: string; focus?: string; researchTool?: string; analysisProduct?: "agent" | "kline"; conversationMode?: AgentConversationMode }): string => {
   const skills = selectAgentSkills({ mode, question: context?.question, focus: context?.focus, tool: context?.researchTool });
   return [
     BASE_SYSTEM_PROMPT,
     COMMON_ANALYSIS_PROTOCOL,
-    context?.analysisProduct === "kline" ? KLINE_SYSTEM_PROMPT : mode === "bazi" ? BAZI_SYSTEM_PROMPT : MODE_SYSTEM_PROMPTS[mode],
+    context?.conversationMode === "counseling"
+      ? COUNSELING_SYSTEM_PROMPT
+      : context?.analysisProduct === "kline"
+        ? KLINE_SYSTEM_PROMPT
+        : mode === "bazi"
+          ? BAZI_SYSTEM_PROMPT
+          : MODE_SYSTEM_PROMPTS[mode],
     formatAgentSkillsPrompt(skills),
   ].join("\n\n");
 };
@@ -996,7 +1010,7 @@ export const buildAgentMessages = ({
     : [`专精方向：${focus?.trim() || "按用户问题综合取证"}`];
   const contextContent = [
     `当前模式：${modeLabel}`,
-    `Agent 工作流：${conversationMode === "interview" ? "人生议题访谈，每轮只问一个可回答的问题" : conversationMode === "calibration" ? "出生时辰校准，维护候选时辰并逐轮核验" : conversationMode === "recalculate" ? "重新排盘，资料确认后才调用排盘工具" : "自由对话，可在资料完整时主动调用工具"}`,
+    `Agent 工作流：${conversationMode === "counseling" ? "心理倾诉与 CBT 情绪疏导，先共情接纳再帮用户区分事实与想法，绝不做医疗诊断，发现危机优先提供 12356 / 400-161-9995 援助热线" : conversationMode === "interview" ? "人生议题访谈，每轮只问一个可回答的问题" : conversationMode === "calibration" ? "出生时辰校准，维护候选时辰并逐轮核验" : conversationMode === "recalculate" ? "重新排盘，资料确认后才调用排盘工具" : "自由对话，可在资料完整时主动调用工具"}`,
     ...focusContent,
     ...(baziClassicsContext ? ["", "古籍主题概述上下文：", baziClassicsContext] : []),
     "",
@@ -1010,7 +1024,7 @@ export const buildAgentMessages = ({
       role: "system",
       content: outputContract === "choice_json" || outputContract === "choice_json_forced"
         ? buildChoiceSystemPrompt(mode, outputContract)
-        : buildAgentSystemPrompt(mode, { question: resolvedQuestion, focus, researchTool, analysisProduct }),
+        : buildAgentSystemPrompt(mode, { question: resolvedQuestion, focus, researchTool, analysisProduct, conversationMode }),
     },
     {
       role: "user",

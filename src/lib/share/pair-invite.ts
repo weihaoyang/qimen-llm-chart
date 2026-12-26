@@ -1,6 +1,9 @@
 import type { Gender } from "@/lib/profile";
 
+export type PairInviteMode = "bazi" | "human-design";
+
 export type PairInvitePayload = {
+  mode?: PairInviteMode;
   datetime: string;
   gender: Gender;
   timeZone: string;
@@ -10,13 +13,14 @@ const ISO_MINUTE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 
 export const buildPairInviteUrl = ({
   origin,
+  mode = "bazi",
   datetime,
   gender,
   timeZone,
 }: PairInvitePayload & { origin: string }): string => {
   const base = origin.replace(/\/+$/, "");
   const params = new URLSearchParams({
-    mode: "bazi",
+    mode,
     invite: "1",
     p1d: datetime.slice(0, 16),
     p1g: gender,
@@ -33,7 +37,13 @@ export const parsePairInvite = (search: string): PairInvitePayload | null => {
   const rawGender = params.get("p1g")?.trim();
   const gender: Gender = rawGender === "female" ? "female" : "male";
   const timeZone = params.get("p1z")?.trim() || "Asia/Shanghai";
-  return { datetime: rawDatetime, gender, timeZone };
+  const rawMode = params.get("mode")?.trim();
+  return {
+    datetime: rawDatetime,
+    gender,
+    timeZone,
+    ...(rawMode === "human-design" ? { mode: "human-design" as const } : {}),
+  };
 };
 
 export const stripPairInviteParams = (

@@ -8,6 +8,7 @@ import { BAZI_RELATION_GROUPS, getBaziRelationGroup } from "@/lib/bazi/relations
 import type { Gender } from "@/lib/profile";
 import { BaziPanel } from "./bazi-panel";
 import { ProvenanceBlock } from "./provenance-block";
+import { downloadPairShareCardPng } from "@/lib/share/share-card";
 
 type Props = {
   value: BaziCompatibility | null;
@@ -119,6 +120,18 @@ export function BaziCompatibilityPanel({
 }: Props) {
   const [pairTab, setPairTab] = useState<"compare" | "relations" | "reading" | "charts">("compare");
   const hasResult = Boolean(value && chart && partnerChart);
+  const handleDownloadPairCard = () => {
+    if (!value || !chart || !partnerChart) return;
+    void downloadPairShareCardPng({
+      score: value.score,
+      headline: value.headline,
+      leftPillars: orderedPillars(chart).map((p) => p.pillar),
+      rightPillars: orderedPillars(partnerChart).map((p) => p.pillar),
+      leftDayMaster: chart.raw.dayMaster,
+      rightDayMaster: partnerChart.raw.dayMaster,
+      highlights: value.evidence.length ? value.evidence : value.suggestions,
+    });
+  };
   const relationGroups = (value?.relations ?? [])
     ? BAZI_RELATION_GROUPS
         .map((group) => ({
@@ -145,6 +158,12 @@ export function BaziCompatibilityPanel({
               <button className="bazi-invite-btn" type="button" onClick={onCopyInviteLink}>
                 <span>{inviteCopied ? "已复制邀请链接 ✓" : "邀 TA 合盘 🔗"}</span>
                 <small>1 对 1 私密链接 · 发给好友填生日即出合盘</small>
+              </button>
+            ) : null}
+            {hasResult ? (
+              <button className="bazi-invite-btn" type="button" onClick={handleDownloadPairCard}>
+                <span>双人合盘卡 (PNG)</span>
+                <small>3:4 高清双柱对照卡片 · 一键保存分享</small>
               </button>
             ) : null}
             <button className="bazi-compatibility-cta" type="button" onClick={onPurchase} disabled={loading}><span>{loading ? "正在处理" : "解锁 Agent 深度分析"}</span><small>{loading ? "请稍候" : "两张盘面 · 使用平台分析额度"}</small></button>

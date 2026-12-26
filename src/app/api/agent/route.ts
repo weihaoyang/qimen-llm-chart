@@ -74,8 +74,8 @@ export async function POST(request: Request) {
     if (!analysisProduct) {
       return noStore({ error: "无效的分析产品。" }, { status: 400 });
     }
-    const conversationMode = body.conversationMode === undefined || ["free", "interview", "calibration", "recalculate"].includes(String(body.conversationMode))
-      ? body.conversationMode as "free" | "interview" | "calibration" | "recalculate" | undefined
+    const conversationMode = body.conversationMode === undefined || ["free", "interview", "calibration", "recalculate", "counseling"].includes(String(body.conversationMode))
+      ? body.conversationMode as "free" | "interview" | "calibration" | "recalculate" | "counseling" | undefined
       : null;
     if (conversationMode === null) return noStore({ error: "Agent 工作模式无效。" }, { status: 400 });
     // Life K lines are derived from Bazi dayun/liunian, while relationship

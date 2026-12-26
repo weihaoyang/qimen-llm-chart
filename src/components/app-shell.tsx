@@ -7,8 +7,9 @@ import { ProductAccountCenter } from "./product-account-center";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Position } from "3meta";
-import { Clock, GripVertical, Smartphone } from "lucide-react";
+import { Clock, GripVertical, Smartphone, Sparkles } from "lucide-react";
 import { AppDownloadModal } from "./app-download-modal";
+import { DailyPulseDrawer } from "./daily-pulse-drawer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BaziPanel } from "@/components/bazi-panel";
@@ -51,8 +52,9 @@ import {
 import { mergeBirthProfiles, parseBirthLibrary, readFileText, serializeBirthLibrary, formatBirthProfileMeta, type BirthProfileEntry } from "@/lib/birth-library";
 import { getDefaultSequenceInput } from "@/lib/qimen/defaults";
 import {
+  buildAssessmentHandoffUrl,
   buildShengtianHandoffUrl,
-  parseShengtianInboundHandoff,
+  parseTrinityInboundHandoff,
   stripInboundHandoffParams,
 } from "@/lib/handoff/cross-product";
 import {
@@ -492,7 +494,8 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
   const [initialState] = useState(() =>
     getInitialState(initialNow ?? HYDRATION_SAFE_DATE, HYDRATION_SAFE_TIME_ZONE),
   );
-  const [shengtianBanner, setShengtianBanner] = useState<{ open: boolean; topic: string } | null>(null);
+  const [shengtianBanner, setShengtianBanner] = useState<{ open: boolean; from: "shengtian" | "assessment"; topic: string; profile?: string } | null>(null);
+  const [dailyPulseOpen, setDailyPulseOpen] = useState(false);
   const [mode, setMode] = useState<WorkbenchMode>("qimen");
   const [classicWorkspace, setClassicWorkspace] = useState<"daliuren" | null>(null);
   const [formState, setFormState] = useState<ProfileInput>(initialState.defaultInput);
@@ -1673,17 +1676,31 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       setKlineAiContent(savedKline.content);
       setKlineAiKind(savedKline.klineKind ?? null);
     }
-    const inbound = typeof window !== "undefined" ? parseShengtianInboundHandoff(window.location.search) : null;
+    const inbound = typeof window !== "undefined" ? parseTrinityInboundHandoff(window.location.search) : null;
     if (inbound) {
-      setShengtianBanner({ open: true, topic: inbound.topic });
+      const requestedModeParam = new URLSearchParams(window.location.search).get("mode")?.trim();
+      const targetMode: WorkbenchMode =
+        requestedModeParam === "bazi"
+          ? "bazi"
+          : requestedModeParam === "ziwei"
+            ? "ziwei"
+            : requestedModeParam === "tarot"
+              ? "tarot"
+              : inbound.from === "assessment"
+                ? "bazi"
+                : "qimen";
+      setShengtianBanner({ open: true, from: inbound.from, topic: inbound.topic, profile: inbound.profile });
+      setMode(targetMode);
+      if (inbound.conversation) {
+        setConversationModes((current) => ({ ...current, [targetMode]: inbound.conversation! }));
+      }
       if (inbound.topic) {
-        setMode("qimen");
         setAgentState((current) => ({
           ...current,
-          qimen: {
-            ...current.qimen,
+          [targetMode]: {
+            ...current[targetMode],
             question: inbound.topic,
-            focus: "自定义问题",
+            focus: inbound.conversation === "counseling" ? "心理倾诉" : "自定义问题",
             error: null,
           },
         }));
@@ -1718,10 +1735,14 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
         } catch {
           /* keep default chart if invite payload fails validation */
         }
-        setMode("bazi");
         setClassicWorkspace(null);
-        setBaziPairOpen(true);
-        setBaziInitialTab("pair");
+        if (invite.mode === "human-design") {
+          setMode("human-design");
+        } else {
+          setMode("bazi");
+          setBaziPairOpen(true);
+          setBaziInitialTab("pair");
+        }
         setPairInviteBanner(
           `第一人：${invite.datetime.replace("T", " ")}（${invite.gender === "female" ? "女" : "男"}）· 在下方填写你的出生时间即可 3 秒生成双人合盘`,
         );
@@ -2577,6 +2598,9 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
                       : "登录 / 账户"}
                 </span>
               </button>
+              <button type="button" className="mobile-account-trigger" aria-haspopup="dialog" onClick={() => setDailyPulseOpen(true)}>
+                <span>今日心境</span>
+              </button>
               <button type="button" className="mobile-account-trigger" aria-haspopup="dialog" onClick={() => setAppDownloadOpen(true)}>
                 <span>手机 App</span>
               </button>
@@ -2611,6 +2635,10 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
 
           {/* 资料库与手机客户端入口，任何模式都可一键打开。 */}
           <div className="birth-library-control">
+            <button type="button" className="hero-action" aria-haspopup="dialog" onClick={() => setDailyPulseOpen(true)} title="今日节律、7 日心境打卡与今日一签">
+              <Sparkles size={13} aria-hidden="true" />
+              <span>今日心境</span>
+            </button>
             <button type="button" className="hero-action hero-action--app" aria-haspopup="dialog" onClick={() => setAppDownloadOpen(true)} title="下载知几 Android 客户端（含扫码下载）">
               <Smartphone size={13} aria-hidden="true" />
               <span>手机 App</span>
@@ -2665,9 +2693,13 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       ) : null}
 
       {shengtianBanner?.open ? (
-        <div className="shengtian-handoff-banner" role="region" aria-label="来自胜天半子的推演议题">
+        <div className="shengtian-handoff-banner" role="region" aria-label={shengtianBanner.from === "assessment" ? "来自测评中心的量表线索" : "来自胜天半子的推演议题"}>
           <div className="shengtian-handoff-banner__text">
-            <strong>已从「胜天半子」带入现实议题（以下排盘仅供传统文化视角参考）</strong>
+            <strong>
+              {shengtianBanner.from === "assessment"
+                ? `已从「奇点序列测评中心」带入自我观察线索${shengtianBanner.profile ? `（${shengtianBanner.profile}）` : ""}`
+                : "已从「胜天半子」带入现实议题（以下排盘仅供传统文化视角参考）"}
+            </strong>
             {shengtianBanner.topic ? <p>议题：{shengtianBanner.topic}</p> : null}
           </div>
           <div className="shengtian-handoff-banner__actions">
@@ -2686,12 +2718,12 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
                 setChartAnalysisOpen(true);
               }}
             >
-              打开 AI 盘面分析 →
+              {shengtianBanner.from === "assessment" ? "开始对照 / 心理倾诉 →" : "打开 AI 盘面分析 →"}
             </button>
             <button
               type="button"
               className="shengtian-handoff-banner__close"
-              aria-label="关闭来自胜天半子的提示"
+              aria-label="关闭跨产品联动提示"
               onClick={() => setShengtianBanner(null)}
             >
               ×
@@ -2741,6 +2773,19 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
 
       <ProductAccountCenter open={productCenterOpen} onClose={() => setProductCenterOpen(false)} accessToken={platformWorkspace.session?.access_token} baseUrl={platformConfig.baseUrl} productCode={platformConfig.productCode} productName="知几" subjectId={platformWorkspace.session?.current_subject_id} onLogin={() => void handlePlatformLogin()} />
       <AppDownloadModal open={appDownloadOpen} onClose={() => setAppDownloadOpen(false)} />
+      <DailyPulseDrawer
+        open={dailyPulseOpen}
+        onClose={() => setDailyPulseOpen(false)}
+        dayPillar={baziChart?.raw.pillars.find((p) => p.key === "day")?.pillar}
+        onStartCounseling={(prompt) => {
+          setConversationModes((current) => ({ ...current, [mode]: "counseling" }));
+          setAgentState((current) => ({
+            ...current,
+            [mode]: { ...current[mode], question: prompt, focus: "心理倾诉", error: null },
+          }));
+          if (isMobile) setChartAnalysisOpen(true);
+        }}
+      />
       {mobileActionBar}
       {mobileSheets}
       {parametersOverlay}
@@ -2748,6 +2793,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       <footer className="qmdj-footer">
         <div className="qmdj-footer__compact">
           <span>奇点序列 · 知几</span><span>© 2026 知几排盘</span>
+          <a href={buildAssessmentHandoffUrl({ mode })} target="_blank" rel="noopener noreferrer">测评中心 · 科学量表</a>
           <a href="https://shengtian.singseq.com" target="_blank" rel="noopener noreferrer">胜天半子 · 决策推演</a>
           <button type="button" className="qmdj-footer__app-btn" onClick={() => setAppDownloadOpen(true)}>Android 客户端下载</button>
           <a href="mailto:contact@singseq.com">contact@singseq.com</a>
