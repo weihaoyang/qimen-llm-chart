@@ -906,8 +906,8 @@ html body .product-chart .chart-analysis-drawer__panel {
   position: relative !important;
   z-index: 1 !important;
   display: grid !important;
-  width: min(calc(100vw - 32px), 540px) !important;
-  height: min(calc(100dvh - 36px), 840px) !important;
+  width: min(calc(100vw / var(--ui-zoom, 1) - 32px), 540px) !important;
+  height: min(calc(100dvh / var(--ui-zoom, 1) - 36px), 840px) !important;
   margin: auto !important;
   grid-template-rows: 48px minmax(0, 1fr) !important;
   overflow: hidden !important;
@@ -921,8 +921,8 @@ html body .product-chart .chart-analysis-drawer__panel {
 }
 
 html body .product-chart #source-library-drawer.chart-analysis-drawer__panel {
-  width: min(calc(100vw - 32px), 800px) !important;
-  height: min(calc(100dvh - 40px), 820px) !important;
+  width: min(calc(100vw / var(--ui-zoom, 1) - 32px), 800px) !important;
+  height: min(calc(100dvh / var(--ui-zoom, 1) - 40px), 820px) !important;
 }
 
 html body .product-chart .chart-analysis-drawer.is-open .chart-analysis-drawer__panel {
@@ -4567,24 +4567,24 @@ html body .page-shell.product-chart .observatory-hero .birth-library-popover .bi
 
   /* 9. Remaining Page 2 micro-overflows (Maya 13:20, Qabalah 十三法, Akasha, TCM) */
   html body .page-shell.product-chart .divination-panel--maya .maya-column {
-    gap: 6px !important;
+    gap: 4px !important;
   }
 
   html body .page-shell.product-chart .divination-panel--maya .maya-kin {
-    padding: 7px 10px !important;
+    padding: 6px 10px !important;
   }
 
   html body .page-shell.product-chart .divination-panel--maya .maya-oracle {
-    gap: 5px !important;
+    gap: 4px !important;
   }
 
   html body .page-shell.product-chart .divination-panel--maya .maya-oracle__card {
-    padding: 5px 7px !important;
+    padding: 4px 7px !important;
   }
 
   html body .page-shell.product-chart .divination-panel--maya .maya-moons {
-    padding: 5px 8px !important;
-    gap: 4px !important;
+    padding: 4px 8px !important;
+    gap: 3px !important;
   }
 
   html body .page-shell.product-chart .divination-panel--qabalah .qabalah-math {
@@ -5274,7 +5274,32 @@ html body .page-shell.product-chart .divination-panel--qizheng .qizheng-palace__
   color: #6b450c !important;
 }
 
+@media (max-width: 960px) {
+  html body .page-shell.product-chart .studio-tabs {
+    flex-wrap: wrap !important;
+    max-width: 100% !important;
+  }
+}
+
+/* Universal 5-column Akasha mass table so both desktop & mobile stay aligned */
+html body .page-shell.product-chart .divination-panel--akasha .akasha-table__row:has(> :nth-child(5)) {
+  display: grid !important;
+  grid-template-columns: 1.05fr 0.95fr 0.95fr 1.15fr 0.95fr !important;
+  gap: 6px !important;
+  align-items: center !important;
+}
+
 @media (max-width: 960px) and (min-width: 721px) {
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .analysis-layout--classic {
+    grid-template-columns: minmax(0, 1fr) 255px !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+  }
+
+  html body .page-shell.product-chart .daliuren-board {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+  }
+
   html body .page-shell.product-chart .studio-bar {
     flex-wrap: wrap !important;
     gap: 5px 8px !important;
@@ -5293,12 +5318,51 @@ html body .page-shell.product-chart .divination-panel--qizheng .qizheng-palace__
     grid-template-columns: minmax(0, 1fr) !important;
     grid-template-rows: minmax(260px, 0.95fr) minmax(0, 1fr) !important;
   }
+
+  html body .page-shell.product-chart .divination-panel--taiyi .taiyi-layout {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--runes .rune-board {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--runes .rune-card {
+    min-height: 220px !important;
+    padding: 10px !important;
+    gap: 4px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--vedic .vedic-chart__grid {
+    max-width: 240px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--vedic .vedic-cell {
+    min-height: 52px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--tabbed .studio-pane.is-active {
+    overflow-y: auto !important;
+  }
 }
 
 @media (max-width: 720px) {
   html body .page-shell.product-chart .divination-panel--qizheng .qizheng-palaces {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 6px !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--akasha .akasha-table {
+    overflow-x: auto !important;
+    max-width: 100% !important;
+  }
+
+  html body .page-shell.product-chart .divination-panel--akasha .akasha-table__row {
+    font-size: 9.5px !important;
+    padding: 3px 4px !important;
+    gap: 4px !important;
   }
 }
 

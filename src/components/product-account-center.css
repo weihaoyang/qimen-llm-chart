@@ -2,7 +2,7 @@
   box-sizing: border-box;
   width: min(720px, calc(100vw - 32px));
   max-width: 720px;
-  max-height: calc(100dvh - 40px);
+  max-height: calc(100dvh / var(--ui-zoom, 1) - 40px);
   padding: 0;
   border: 1px solid rgba(29, 27, 24, 0.22);
   border-radius: 12px;
