@@ -1509,3 +1509,138 @@ html body .page-shell.product-chart .bazi-reverse-kicker {
   }
 }
 
+/* ==========================================================================
+   Round 6 — Core Typographic Precision & Legacy Black-Box Purge (Qimen/Bazi/Ziwei)
+   ========================================================================== */
+html body .page-shell.product-chart .summary-chip--pillars strong {
+  white-space: nowrap !important;
+  font-size: 12px !important;
+  letter-spacing: 0.02em !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* Bazi: never break left row labels mid-word & replace 2px black .bazi-details */
+html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row > span:first-child {
+  white-space: nowrap !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  color: var(--paipan-slate) !important;
+}
+
+html body .page-shell.product-chart[data-mode="bazi"] .bazi-details {
+  border: 1px solid var(--paipan-border) !important;
+  border-radius: 8px !important;
+  background: var(--paipan-paper) !important;
+  box-shadow: var(--paipan-shadow-sm) !important;
+}
+
+html body .page-shell.product-chart[data-mode="bazi"] .bazi-details > summary {
+  padding: 9px 13px !important;
+  background: var(--paipan-ground) !important;
+  border-bottom: 1px solid var(--paipan-border) !important;
+  font-weight: 650 !important;
+  font-size: 12.5px !important;
+  color: var(--paipan-ink) !important;
+}
+
+html body .page-shell.product-chart[data-mode="bazi"] .bazi-panel .bazi-table {
+  border: 1px solid var(--paipan-border-strong) !important;
+  border-radius: 7px !important;
+  background: var(--paipan-border) !important;
+  gap: 1px !important;
+}
+
+/* Ziwei: purge 2px/3px black boxes, yellow shadows, & fix 身宫 overlap */
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__meta-toggle {
+  border: 1px solid var(--paipan-border) !important;
+  border-radius: 7px !important;
+  background: var(--paipan-paper) !important;
+  box-shadow: var(--paipan-shadow-sm) !important;
+  color: var(--paipan-ink) !important;
+  font-family: var(--paipan-font) !important;
+  font-weight: 650 !important;
+}
+
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas .iztro-center-palace {
+  border: 1px solid var(--paipan-border-strong) !important;
+  box-shadow: inset 0 0 0 1px rgba(200, 148, 40, 0.28) !important;
+  background: var(--paipan-paper) !important;
+}
+
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas .iztro-center-palace .center-title {
+  background: var(--paipan-primary) !important;
+  color: #fffdf8 !important;
+  border-radius: 4px !important;
+  font-family: var(--paipan-font-serif) !important;
+  font-weight: 700 !important;
+}
+
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas .horo-buttons .center-button {
+  border: 1px solid var(--paipan-border-strong) !important;
+  border-radius: 4px !important;
+  background: var(--paipan-ground) !important;
+  color: var(--paipan-ink) !important;
+  box-shadow: none !important;
+  font-weight: 600 !important;
+}
+
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas .horo-buttons .center-button:hover {
+  background: var(--paipan-accent-soft) !important;
+  border-color: var(--paipan-yellow) !important;
+}
+
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas .solar-horoscope .today {
+  border: 1px solid var(--paipan-primary) !important;
+  border-radius: 4px !important;
+  background: var(--paipan-primary) !important;
+  color: #fffdf8 !important;
+  box-shadow: none !important;
+  font-weight: 650 !important;
+}
+
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas .iztro-palace-footer {
+  grid-template-columns: auto minmax(0, 1fr) auto !important;
+  align-items: end !important;
+  gap: 2px !important;
+}
+
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas .iztro-palace-name {
+  white-space: nowrap !important;
+  font-size: clamp(7.5px, 0.92cqw, 11px) !important;
+}
+
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-insights {
+  border: 1px solid var(--paipan-border) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--paipan-shadow-sm) !important;
+}
+
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-insights__header {
+  border-bottom: 1px solid var(--paipan-border) !important;
+}
+
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-insights__header > span,
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-insight__title span {
+  border: 1px solid rgba(200, 148, 40, 0.34) !important;
+  border-radius: 5px !important;
+  background: var(--paipan-accent-soft) !important;
+  color: #6b450c !important;
+}
+
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-insights__facts article {
+  border: 1px solid var(--paipan-border) !important;
+  border-left: 1px solid var(--paipan-border) !important;
+  border-radius: 7px !important;
+  background: var(--paipan-ground) !important;
+}
+
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-insight {
+  border: 1px solid var(--paipan-border) !important;
+  border-radius: 8px !important;
+  box-shadow: var(--paipan-shadow-sm) !important;
+}
+
+html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-insights__empty-palaces {
+  border-top: 1px solid var(--paipan-border) !important;
+}
+

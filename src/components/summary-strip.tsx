@@ -35,7 +35,7 @@ export function SummaryStrip({ chart }: SummaryStripProps) {
       chart.raw.fourPillars.hour,
     ]
       .map((pillar) => `${pillar.stem}${pillar.branch}`)
-      .join(" · "),
+      .join(" "),
   };
 
   return (

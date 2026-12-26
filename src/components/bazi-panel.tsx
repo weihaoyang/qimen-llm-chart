@@ -476,7 +476,7 @@ export function BaziPanel({ chart, now = HYDRATION_SAFE_DATE }: BaziPanelProps) 
               {corePillars.map((pillar) => <strong className={pillar.isTiming ? "is-timing" : pillar.isDayMaster ? "is-day-master" : ""} key={`${pillar.id}-head`}><small>{pillar.label}</small>{pillar.ganZhi}</strong>)}
             </div>
             <div className="bazi-six-pillars__row bazi-six-pillars__row--god">
-              <span>天干十神</span>
+              <span>干十神</span>
               {corePillars.map((pillar) => <div key={`${pillar.id}-stem-god`}>{renderTenGodBadge(pillar.stemTenGod)}</div>)}
             </div>
             <div className="bazi-six-pillars__row bazi-six-pillars__row--glyph">
@@ -487,7 +487,7 @@ export function BaziPanel({ chart, now = HYDRATION_SAFE_DATE }: BaziPanelProps) 
               })}
             </div>
             <div className="bazi-six-pillars__row bazi-six-pillars__row--god">
-              <span>地支十神</span>
+              <span>支十神</span>
               {corePillars.map((pillar) => {
                 const branchGod = pillar.hiddenStems[0] ? getTenGod(chart.raw.dayMaster, pillar.hiddenStems[0]) : null;
                 return <div key={`${pillar.id}-branch-god`}>{branchGod ? renderTenGodBadge(branchGod) : <span className="bazi-stack-cell__empty">—</span>}</div>;
@@ -501,7 +501,7 @@ export function BaziPanel({ chart, now = HYDRATION_SAFE_DATE }: BaziPanelProps) 
               })}
             </div>
             <div className="bazi-six-pillars__row bazi-six-pillars__row--hidden">
-              <span>藏干十神</span>
+              <span>藏干</span>
               {corePillars.map((pillar) => (
                 <div className="bazi-hidden-gods" key={`${pillar.id}-hidden`}>
                   {pillar.hiddenStems.length
