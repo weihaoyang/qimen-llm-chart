@@ -26,6 +26,7 @@ import {
 } from "@/lib/bazi/structure-audit";
 import { getLuShenBranch, getTianYiBranches, getWenChangBranch, getYangRenBranch } from "@/lib/bazi/shen-sha";
 import { ProvenanceBlock } from "./provenance-block";
+import { PagedGrid } from "./studio-shell";
 
 type BaziSubTab = "board" | "detail" | "strength" | "relations" | "luming" | "reverse" | "pair";
 
@@ -179,6 +180,8 @@ export function BaziPanel({
   onPairTabToggle,
 }: BaziPanelProps) {
   const [activeTab, setActiveTab] = useState<BaziSubTab>("board");
+  const [detailSubTab, setDetailSubTab] = useState<"pillars" | "support" | "yun">("pillars");
+  const [lumingSubTab, setLumingSubTab] = useState<"sanming" | "shensha" | "source">("sanming");
   const [selectedDaYunIndex, setSelectedDaYunIndex] = useState(0);
   const [selectedLiuNianYear, setSelectedLiuNianYear] = useState<number | null>(null);
   const [selectedLiuYueMonth, setSelectedLiuYueMonth] = useState<number | null>(null);
@@ -376,7 +379,15 @@ export function BaziPanel({
       </header>
 
       <div className="bazi-studio-stage">
-      <div className={activeTab === "detail" ? "bazi-tab-pane is-active" : "bazi-tab-pane"} data-pane="overview">
+      <div className={activeTab === "detail" ? "bazi-tab-pane is-active" : "bazi-tab-pane"} data-pane="detail-switcher">
+        <div className="studio-subbar" role="tablist" aria-label="详表子视图">
+          <button type="button" role="tab" aria-selected={detailSubTab === "pillars"} className={detailSubTab === "pillars" ? "is-active" : ""} onClick={() => setDetailSubTab("pillars")}>四柱详表</button>
+          <button type="button" role="tab" aria-selected={detailSubTab === "support"} className={detailSubTab === "support" ? "is-active" : ""} onClick={() => setDetailSubTab("support")}>辅助盘与总览</button>
+          <button type="button" role="tab" aria-selected={detailSubTab === "yun"} className={detailSubTab === "yun" ? "is-active" : ""} onClick={() => setDetailSubTab("yun")}>大运全表（{chart.raw.yun.daYun.length}步）</button>
+        </div>
+      </div>
+
+      <div className={activeTab === "detail" && detailSubTab === "support" ? "bazi-tab-pane is-active" : "bazi-tab-pane"} data-pane="overview">
       <section className="bazi-panel__overview">
         <div className="panel-heading">
           <div>
@@ -630,7 +641,7 @@ export function BaziPanel({
       </section>
       </div>
 
-      <div className={activeTab === "detail" ? "bazi-tab-pane is-active" : "bazi-tab-pane"} data-pane="detail">
+      <div className={activeTab === "detail" && detailSubTab === "pillars" ? "bazi-tab-pane is-active" : "bazi-tab-pane"} data-pane="detail">
         <details className="bazi-details" open>
           <summary>四柱详表 · 藏干 / 长生 / 旬空</summary>
           <div className="bazi-traditional-board__viewport">
@@ -822,7 +833,13 @@ export function BaziPanel({
       </div>
 
       <div className={activeTab === "luming" ? "bazi-tab-pane is-active" : "bazi-tab-pane"} data-pane="luming">
+      <div className="studio-subbar" role="tablist" aria-label="禄命子视图">
+        <button type="button" role="tab" aria-selected={lumingSubTab === "sanming"} className={lumingSubTab === "sanming" ? "is-active" : ""} onClick={() => setLumingSubTab("sanming")}>三命与调候</button>
+        <button type="button" role="tab" aria-selected={lumingSubTab === "shensha"} className={lumingSubTab === "shensha" ? "is-active" : ""} onClick={() => setLumingSubTab("shensha")}>神煞与禄命速查</button>
+        <button type="button" role="tab" aria-selected={lumingSubTab === "source"} className={lumingSubTab === "source" ? "is-active" : ""} onClick={() => setLumingSubTab("source")}>出处与原文</button>
+      </div>
       <section className="bazi-luming-panel" aria-label="禄命法工具">
+        <div className={lumingSubTab === "shensha" ? "studio-pane is-active" : "studio-pane"}>
         <div className="bazi-luming-panel__head">
           <div>
             <h2>禄命法工具</h2>
@@ -839,7 +856,9 @@ export function BaziPanel({
             </article>
           ))}
         </div>
+        </div>
 
+        <div className={lumingSubTab === "sanming" ? "studio-pane is-active" : "studio-pane"}>
         <div className="bazi-sanming" aria-label="三命取象">
           <article className="bazi-sanming__card">
             <div className="bazi-sanming__top"><strong>禄命</strong><span>干禄</span></div>
@@ -864,7 +883,9 @@ export function BaziPanel({
           <p className="bazi-tiaohou__direction">取用方向：{tiaohou.direction}</p>
           <small>寒暖燥湿为启发式评估，非《穷通宝鉴》逐格调候用神表。</small>
         </div>
+        </div>
 
+        <div className={lumingSubTab === "shensha" ? "studio-pane is-active" : "studio-pane"}>
         <div className="bazi-luming-lookup" aria-label="禄命速查">
           <div className="bazi-luming-lookup__head"><strong>禄命速查</strong><span>以日主 {chart.raw.dayMaster} 起，四柱对照</span></div>
           <ul className="bazi-luming-lookup__rows">
@@ -877,13 +898,14 @@ export function BaziPanel({
             ))}
           </ul>
         </div>
+        </div>
       </section>
+      <div className={lumingSubTab === "source" ? "studio-pane is-active" : "studio-pane"}>
       <ProvenanceBlock system="bazi" />
       </div>
+      </div>
 
-      <div className={activeTab === "detail" ? "bazi-tab-pane is-active" : "bazi-tab-pane"} data-pane="support">
-      <details className="bazi-details bazi-details--secondary" open>
-        <summary>辅助盘与完整大运表</summary>
+      <div className={activeTab === "detail" && detailSubTab === "support" ? "bazi-tab-pane is-active" : "bazi-tab-pane"} data-pane="support">
       <section className="bazi-support-panel">
         <div className="bazi-support-panel__header">
           <h2>辅助盘</h2>
@@ -950,31 +972,33 @@ export function BaziPanel({
           })}
         </div>
       </section>
+      </div>
 
+      <div className={activeTab === "detail" && detailSubTab === "yun" ? "bazi-tab-pane is-active" : "bazi-tab-pane"} data-pane="yun">
       <section className="bazi-yun-panel">
-        <div className="panel-heading">
-          <div>
-            <h2>起运与大运</h2>
-          </div>
-        </div>
-
         <div className="bazi-yun-summary">
           <span>起运差 {startOffsetText}</span>
           <span>首运 {chart.raw.yun.daYun[0]?.ganZhi ?? "无"}</span>
           <span>共 {chart.raw.yun.daYun.length} 步大运</span>
         </div>
 
-        <div className="bazi-yun-table">
-          <div className="bazi-yun-table__row bazi-yun-table__row--head">
-            <span>序</span>
-            <span>大运</span>
-            <span>运干</span>
-            <span>运支</span>
-            <span>年龄</span>
-            <span>年份</span>
-            <span>旬空</span>
-          </div>
-          {chart.raw.yun.daYun.map((item) => {
+        <PagedGrid
+          items={chart.raw.yun.daYun}
+          pageSize={4}
+          className="bazi-yun-table"
+          label="大运表分页"
+          header={
+            <div className="bazi-yun-table__row bazi-yun-table__row--head">
+              <span>序</span>
+              <span>大运</span>
+              <span>运干</span>
+              <span>运支</span>
+              <span>年龄</span>
+              <span>年份</span>
+              <span>旬空</span>
+            </div>
+          }
+          renderItem={(item) => {
             const { stem, branch } = splitGanZhi(item.ganZhi);
             const stemTrait = getStemTrait(stem);
             const branchTrait = getBranchTrait(branch);
@@ -1013,10 +1037,9 @@ export function BaziPanel({
                 </span>
               </div>
             );
-          })}
-        </div>
+          }}
+        />
       </section>
-      </details>
       </div>
 
       {reverseSlot ? (

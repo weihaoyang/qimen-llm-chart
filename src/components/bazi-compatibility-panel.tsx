@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { BaziCompatibility } from "@/lib/bazi/compatibility";
 import type { NormalizedBaziChart } from "@/lib/bazi/types";
 import { getTenGodGroup } from "@/lib/bazi/relations";
@@ -110,6 +111,7 @@ export function BaziCompatibilityPanel({
   open,
   onOpenChange,
 }: Props) {
+  const [pairTab, setPairTab] = useState<"compare" | "relations" | "reading" | "charts">("compare");
   const hasResult = Boolean(value && chart && partnerChart);
   const relationGroups = (value?.relations ?? [])
     ? BAZI_RELATION_GROUPS
@@ -144,36 +146,38 @@ export function BaziCompatibilityPanel({
           <div className="bazi-compatibility-empty"><span className="bazi-compatibility-empty__glyph">✦</span><div><strong>等待第二张盘面</strong><p>填写出生日期与时间后，系统会生成免费规则版合盘。</p></div></div>
         ) : (
           <>
-            <section className="bazi-compatibility-overview" aria-label="关系总览">
-              <div className="bazi-compatibility-section-heading"><div><span className="bazi-compatibility-section-number">02</span><div><strong>上下对照</strong><small>两张盘面的四柱逐列对齐</small></div></div><span className="bazi-compatibility-section-heading__rule" /></div>
-              <div className="bazi-compatibility-score"><span className="bazi-compatibility-score__label">STRUCTURE SCORE</span><strong>{value?.score ?? 0}</strong><span className="bazi-compatibility-score__unit">/ 100</span><p>{value?.headline}</p><i aria-hidden="true"><b style={{ width: `${value?.score ?? 0}%` }} /></i></div>
+            <div className="studio-subbar" role="tablist" aria-label="合盘视图切换">
+              <button type="button" role="tab" aria-selected={pairTab === "compare"} className={pairTab === "compare" ? "is-active" : ""} onClick={() => setPairTab("compare")}>上下对照</button>
+              <button type="button" role="tab" aria-selected={pairTab === "relations"} className={pairTab === "relations" ? "is-active" : ""} onClick={() => setPairTab("relations")}>关系信号</button>
+              <button type="button" role="tab" aria-selected={pairTab === "reading"} className={pairTab === "reading" ? "is-active" : ""} onClick={() => setPairTab("reading")}>依据与建议</button>
+              <button type="button" role="tab" aria-selected={pairTab === "charts"} className={pairTab === "charts" ? "is-active" : ""} onClick={() => setPairTab("charts")}>双方完整盘面</button>
+            </div>
+
+            <section className={`bazi-compatibility-overview studio-pane${pairTab === "compare" ? " is-active" : ""}`} aria-label="关系总览">
+              <div className="bazi-compatibility-score"><span className="bazi-compatibility-score__label">结构评分</span><strong>{value?.score ?? 0}</strong><span className="bazi-compatibility-score__unit">/ 100</span><p>{value?.headline}</p><i aria-hidden="true"><b style={{ width: `${value?.score ?? 0}%` }} /></i></div>
               <PairPillarTable left={chart!} right={partnerChart!} />
             </section>
 
-            <section className="bazi-compatibility-relations" aria-label="关系信号">
-              <div className="bazi-compatibility-section-heading"><div><span className="bazi-compatibility-section-number">03</span><div><strong>关系信号</strong><small>从四柱交互里提取出的结构提示</small></div></div><span className="bazi-compatibility-section-heading__rule" /></div>
+            <section className={`bazi-compatibility-relations studio-pane${pairTab === "relations" ? " is-active" : ""}`} aria-label="关系信号">
               {relationGroups.length ? <div className="bazi-relation-groups">{relationGroups.map((bucket) => <details className="bazi-relation-group" key={bucket.group} open><summary><strong>{bucket.group}</strong><span>{bucket.items.length}</span></summary><ul className="bazi-relation-list">{bucket.items.map((relation, index) => <li className={`bazi-relation-row is-${relation.tone}`} key={`${relation.type}-${relation.left}-${relation.right}-${index}`}><b className="bazi-relation-row__symbols">{relation.type}</b><span className="bazi-relation-row__pair">{relation.left} × {relation.right}</span><small className="bazi-relation-row__detail">{relation.detail}</small></li>)}</ul></details>)}</div> : <div className="bazi-compatibility-relations__none">四柱之间暂未发现已登记的六合、冲克、刑害破关系，先从现实互动观察。</div>}
             </section>
 
-            <section className="bazi-compatibility-reading" aria-label="合盘解读">
-              <div className="bazi-compatibility-reading__column"><div className="bazi-compatibility-section-heading"><div><span className="bazi-compatibility-section-number">04</span><div><strong>盘面依据</strong><small>为什么会得到这个判断</small></div></div></div><ol>{value?.evidence.map((item) => <li key={item}>{item}</li>)}</ol></div>
-              <div className="bazi-compatibility-reading__column bazi-compatibility-reading__column--advice"><div className="bazi-compatibility-section-heading"><div><span className="bazi-compatibility-section-number">05</span><div><strong>现实建议</strong><small>把线索变成可执行的动作</small></div></div></div><ol>{value?.suggestions.map((item) => <li key={item}>{item}</li>)}</ol></div>
+            <section className={`bazi-compatibility-reading studio-pane${pairTab === "reading" ? " is-active" : ""}`} aria-label="合盘解读">
+              <div className="bazi-compatibility-reading__column"><div className="bazi-compatibility-section-heading"><div><div><strong>盘面依据</strong><small>为什么会得到这个判断</small></div></div></div><ol>{value?.evidence.map((item) => <li key={item}>{item}</li>)}</ol></div>
+              <div className="bazi-compatibility-reading__column bazi-compatibility-reading__column--advice"><div className="bazi-compatibility-section-heading"><div><div><strong>现实建议</strong><small>把线索变成可执行的动作</small></div></div></div><ol>{value?.suggestions.map((item) => <li key={item}>{item}</li>)}</ol></div>
+              <small className="bazi-compatibility-disclaimer">{value?.disclaimer}</small>
             </section>
 
-            <section className="bazi-compatibility-charts" aria-label="双方完整八字盘">
-              <div className="bazi-compatibility-section-heading"><div><span className="bazi-compatibility-section-number">06</span><div><strong>双方完整盘面</strong><small>自上而下核对每一张盘</small></div></div></div>
+            <section className={`bazi-compatibility-charts studio-pane${pairTab === "charts" ? " is-active" : ""}`} aria-label="双方完整八字盘">
               <div className="bazi-compatibility-charts__stack">
                 <details className="bazi-compatibility-chart"><summary><span>第一人 · {chart!.raw.dayMaster} 日主</span><b>展开盘面 +</b></summary><BaziPanel chart={chart!} /></details>
                 <details className="bazi-compatibility-chart"><summary><span>第二人 · {partnerChart!.raw.dayMaster} 日主</span><b>展开盘面 +</b></summary><BaziPanel chart={partnerChart!} /></details>
               </div>
+              <ProvenanceBlock system="bazi" />
             </section>
-
-            <small className="bazi-compatibility-disclaimer">{value?.disclaimer}</small>
           </>
         )}
       </section>
-
-      <ProvenanceBlock system="bazi" />
     </details>
   );
 }

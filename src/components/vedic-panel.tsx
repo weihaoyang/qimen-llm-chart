@@ -7,6 +7,7 @@ import { GRAHAS, RASHIS, VARGA_DEFINITIONS } from "@/lib/vedic/data";
 import { formatRashiDegree } from "@/lib/vedic/format";
 import { InputNotice } from "./input-notice";
 import { ProvenanceBlock } from "./provenance-block";
+import { PagedGrid, StudioShell } from "./studio-shell";
 
 /** 南印度盘（固定宫位）：12 宫外环 + 中央留白。 */
 const SOUTH_INDIAN: Array<{ rashi: number; row: number; col: number }> = [
@@ -63,119 +64,137 @@ export function VedicPanel({
   }
 
   return (
-    <section className="divination-panel divination-panel--vedic" aria-label="吠陀分盘">
-      <div className="divination-panel__topline">
-        <span>VEDIC / SHODASHAVARGA</span>
-        <span className="status status--live">LAHIRI {chart.ayanamsa.toFixed(2)}°</span>
-      </div>
-      <header className="divination-panel__header">
-        <div>
-          <p className="divination-panel__kicker">JYOTISH · DIVISIONAL CHARTS D1–D60</p>
-          <h2>吠陀分盘 · {definition.code} {definition.iast}</h2>
-          <p className="divination-panel__subhead">
-            {definition.iast}（{definition.zh}）· 每宫 1/{definition.divisions}
-            {chart.lagna ? ` · 上升 ${chart.lagna.rashi.zh}${chart.lagna.rashi.iast} ${formatRashiDegree(chart.lagna.degreeInRashi)}` : chart.input.locationIssue === "pole" ? " · 未计算上升（地理极点）" : " · 未计算上升（缺出生地）"}
-          </p>
-        </div>
-        <div className="divination-panel__header-actions">
-          {onCopyJson ? (
-            <button type="button" className="divination-panel__export" onClick={onCopyJson}>
-              复制 JSON <span>{jsonCopied ? "✓" : "⧉"}</span>
+    <StudioShell
+      className="divination-panel--vedic"
+      ariaLabel="吠陀分盘"
+      title={`吠陀分盘 · ${definition.code} ${definition.iast}`}
+      badge={`LAHIRI ${chart.ayanamsa.toFixed(2)}°`}
+      meta={`${definition.zh} · 每宫 1/${definition.divisions}${chart.lagna ? ` · 上升 ${chart.lagna.rashi.zh}${formatRashiDegree(chart.lagna.degreeInRashi)}` : chart.input.locationIssue === "pole" ? " · 未计算上升（地理极点）" : " · 未计算上升（缺出生地）"}`}
+      onCopyJson={onCopyJson}
+      jsonCopied={jsonCopied}
+      controls={
+        <div className="vedic-selector" role="group" aria-label="选择分盘">
+          {VARGA_DEFINITIONS.map((item) => (
+            <button key={item.code} type="button" className={item.code === definition.code ? "is-active" : undefined} aria-pressed={item.code === definition.code} onClick={() => onVargaChange?.(item.code)} title={`${item.iast} · ${item.zh}`}>
+              {item.code}
+              <small>{item.zh}</small>
             </button>
-          ) : null}
-        </div>
-      </header>
-      <div className="divination-panel__rule" />
-
-      {!chart.lagna ? (
-        <InputNotice
-          title={chart.input.locationIssue === "pole" ? "地理极点无法确定常规上升，上升（Lagna）与分盘命宫未计算。" : "还差出生地：上升（Lagna）与分盘命宫未计算。"}
-          detail={chart.input.locationIssue === "pole" ? "行星与分盘星位仍可查看；请检查是否需要改用实际出生地坐标。" : "行星的恒星黄经、宫位与各分盘不受出生地影响；补上城市或经纬度后，上升与以命宫起的落宫会立即出现。"}
-          onAction={chart.input.locationIssue === "pole" ? undefined : onRequestLocation}
-        />
-      ) : null}
-
-      <div className="vedic-selector" role="group" aria-label="选择分盘">
-        {VARGA_DEFINITIONS.map((item) => (
-          <button key={item.code} type="button" className={item.code === definition.code ? "is-active" : undefined} aria-pressed={item.code === definition.code} onClick={() => onVargaChange?.(item.code)} title={`${item.iast} · ${item.zh}`}>
-            {item.code}
-            <small>{item.zh}</small>
-          </button>
-        ))}
-      </div>
-
-      <div className="vedic-layout">
-        <div className="vedic-chart">
-          <div className="vedic-chart__grid" role="img" aria-label={`${definition.code} 南印度盘`}>
-            {SOUTH_INDIAN.map(({ rashi, row, col }) => {
-              const isLagna = lagnaRashi === rashi;
-              const house = lagnaRashi ? ((rashi - lagnaRashi + 12) % 12) + 1 : null;
-              return (
-                <div key={rashi} className={`vedic-cell${isLagna ? " is-lagna" : ""}`} style={{ gridRow: row, gridColumn: col }}>
-                  <span className="vedic-cell__sign">{RASHIS[rashi - 1].abbr}<em>{RASHIS[rashi - 1].zh}</em></span>
-                  {house ? <span className="vedic-cell__house">{house}</span> : null}
-                  <span className="vedic-cell__grahas">{(grahasByRashi.get(rashi) ?? []).join(" ")}</span>
-                </div>
-              );
-            })}
-            <div className="vedic-center">
-              <b>{definition.code}</b>
-              <span>{definition.iast}</span>
-              <em>{definition.zh}</em>
-            </div>
-          </div>
-          <p className="vedic-chart__note">南印度盘：宫位固定（白羊在第二格顺时针），数字为自上升起算的宫序；标 <b>Lagna</b> 的格子为命宫。</p>
-        </div>
-
-        <div className="vedic-side">
-          <div className="divination-section-heading"><span>九曜 · D1 恒星位置</span><small>Lahiri {chart.ayanamsa.toFixed(2)}°</small></div>
-          <div className="vedic-selector" role="group" aria-label="罗睺 / 计都交点口径">
-            {(["mean", "true"] as const).map((mode) => (
-              <button key={mode} type="button" className={mode === nodeMode ? "is-active" : undefined} aria-pressed={mode === nodeMode} onClick={() => setNodeMode(mode)} title={chart.nodes[mode].label}>
-                {mode === "mean" ? "平交点" : "真交点"}
-                <small>{mode === "mean" ? "Mean" : "True"}</small>
-              </button>
-            ))}
-          </div>
-          <div className="vedic-table">
-            {grahas.map((graha) => (
-              <div className="vedic-row" key={graha.id}>
-                <b>{graha.abbr}</b>
-                <span>{graha.zh}<small>{graha.iast}</small></span>
-                <strong>{graha.rashi.zh}{formatRashiDegree(graha.degreeInRashi)}</strong>
-                <em>{graha.nakshatra.index} {graha.nakshatra.name} · {graha.nakshatra.pada}足 · {graha.nakshatra.lordZh}</em>
-                {graha.retrograde ? <i className="vedic-row__retro">逆</i> : null}
-              </div>
-            ))}
-          </div>
-          <p className="vedic-chart__note">罗睺 / 计都取{nodeVariant.label}（可切换，平交点为默认）；真交点公式直接复用 MIT 的 <code>celestine</code>。宿为 27 宿，每宿四足（pada）。</p>
-        </div>
-      </div>
-
-      <div className="divination-section-heading"><span>十六分盘矩阵 · 各曜落宫</span><small>{vargottamaList.length ? `Vargottama：${vargottamaList.join("、")}` : "无 Vargottama"}</small></div>
-      <div className="vedic-matrix">
-        <div className="vedic-matrix__row vedic-matrix__row--head">
-          <b>盘</b>
-          {GRAHAS.map((graha) => (
-            <b key={graha.id} title={graha.zh}>{graha.abbr}</b>
           ))}
         </div>
-        {VARGA_DEFINITIONS.map((item) => (
-          <div className={`vedic-matrix__row${item.code === definition.code ? " is-active" : ""}`} key={item.code} onClick={() => onVargaChange?.(item.code)} role="button" tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") onVargaChange?.(item.code); }}>
-            <b>{item.code}<small>{item.zh}</small></b>
-            {GRAHAS.map((graha) => {
-              const rasi = positionOf(item.code, graha.id);
-              const vargottama = rasi && item.code !== "D1" && rasi === positionOf("D1", graha.id);
-              return (
-                <span key={graha.id} className={vargottama ? "is-vargottama" : undefined}>{rasi ? RASHIS[rasi - 1].abbr : "—"}</span>
-              );
-            })}
-          </div>
-        ))}
-      </div>
+      }
+      tabs={[
+        {
+          id: "chart",
+          label: "南印度盘与九曜",
+          content: (
+            <>
+              {!chart.lagna ? (
+                <InputNotice
+                  title={chart.input.locationIssue === "pole" ? "地理极点无法确定常规上升，上升（Lagna）与分盘命宫未计算。" : "还差出生地：上升（Lagna）与分盘命宫未计算。"}
+                  detail={chart.input.locationIssue === "pole" ? "行星与分盘星位仍可查看；请检查是否需要改用实际出生地坐标。" : "行星的恒星黄经、宫位与各分盘不受出生地影响；补上城市或经纬度后，上升与以命宫起的落宫会立即出现。"}
+                  onAction={chart.input.locationIssue === "pole" ? undefined : onRequestLocation}
+                />
+              ) : null}
 
-      <p className="divination-panel__note"><span>BOUNDARY</span>{chart.disclaimer}分盘规则出自 Parashara 体系的十六分盘（Shodashavarga），本仓按 MIT 许可的开源实现移植（`vedic-kundali` / `vedic-panchanga` / `celestine`）。</p>
-      <ProvenanceBlock system="vedic" />
-    </section>
+              <div className="vedic-layout">
+                <div className="vedic-chart">
+                  <div className="vedic-chart__grid" role="img" aria-label={`${definition.code} 南印度盘`}>
+                    {SOUTH_INDIAN.map(({ rashi, row, col }) => {
+                      const isLagna = lagnaRashi === rashi;
+                      const house = lagnaRashi ? ((rashi - lagnaRashi + 12) % 12) + 1 : null;
+                      return (
+                        <div key={rashi} className={`vedic-cell${isLagna ? " is-lagna" : ""}`} style={{ gridRow: row, gridColumn: col }}>
+                          <span className="vedic-cell__sign">{RASHIS[rashi - 1].abbr}<em>{RASHIS[rashi - 1].zh}</em></span>
+                          {house ? <span className="vedic-cell__house">{house}</span> : null}
+                          <span className="vedic-cell__grahas">{(grahasByRashi.get(rashi) ?? []).join(" ")}</span>
+                        </div>
+                      );
+                    })}
+                    <div className="vedic-center">
+                      <b>{definition.code}</b>
+                      <span>{definition.iast}</span>
+                      <em>{definition.zh}</em>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="vedic-side">
+                  <div className="vedic-side__head">
+                    <span>九曜 · D1 恒星位置（{nodeVariant.label}）</span>
+                    <div className="vedic-selector vedic-selector--inline" role="group" aria-label="罗睺 / 计都交点口径">
+                      {(["mean", "true"] as const).map((mode) => (
+                        <button key={mode} type="button" className={mode === nodeMode ? "is-active" : undefined} aria-pressed={mode === nodeMode} onClick={() => setNodeMode(mode)} title={chart.nodes[mode].label}>
+                          {mode === "mean" ? "平交点" : "真交点"}
+                          <small>{mode === "mean" ? "Mean" : "True"}</small>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="vedic-table">
+                    {grahas.map((graha) => (
+                      <div className="vedic-row" key={graha.id}>
+                        <b>{graha.abbr}</b>
+                        <span>{graha.zh}<small>{graha.iast}</small></span>
+                        <strong>{graha.rashi.zh}{formatRashiDegree(graha.degreeInRashi)}</strong>
+                        <em>{graha.nakshatra.index} {graha.nakshatra.name} · {graha.nakshatra.pada}足 · {graha.nakshatra.lordZh}</em>
+                        {graha.retrograde ? <i className="vedic-row__retro">逆</i> : null}
+                      </div>
+                    ))}
+                  </div>
+                  <p className="vedic-chart__note">罗睺 / 计都取{nodeVariant.label}（可切换，平交点为默认）；宿为 27 宿，每宿四足（pada）。</p>
+                </div>
+              </div>
+            </>
+          ),
+        },
+        {
+          id: "matrix",
+          label: "十六分盘矩阵",
+          count: VARGA_DEFINITIONS.length,
+          content: (
+            <>
+              <div className="divination-section-heading"><span>十六分盘矩阵 · 各曜落宫</span><small>{vargottamaList.length ? `Vargottama：${vargottamaList.join("、")}` : "无 Vargottama"}</small></div>
+              <PagedGrid
+                items={VARGA_DEFINITIONS}
+                pageSize={8}
+                className="vedic-matrix"
+                label="十六分盘分页"
+                header={
+                  <div className="vedic-matrix__row vedic-matrix__row--head">
+                    <b>盘</b>
+                    {GRAHAS.map((graha) => (
+                      <b key={graha.id} title={graha.zh}>{graha.abbr}</b>
+                    ))}
+                  </div>
+                }
+                renderItem={(item) => (
+                  <div className={`vedic-matrix__row${item.code === definition.code ? " is-active" : ""}`} key={item.code} onClick={() => onVargaChange?.(item.code)} role="button" tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") onVargaChange?.(item.code); }}>
+                    <b>{item.code}<small>{item.zh}</small></b>
+                    {GRAHAS.map((graha) => {
+                      const rasi = positionOf(item.code, graha.id);
+                      const vargottama = rasi && item.code !== "D1" && rasi === positionOf("D1", graha.id);
+                      return (
+                        <span key={graha.id} className={vargottama ? "is-vargottama" : undefined}>{rasi ? RASHIS[rasi - 1].abbr : "—"}</span>
+                      );
+                    })}
+                  </div>
+                )}
+              />
+            </>
+          ),
+        },
+        {
+          id: "provenance",
+          label: "出处",
+          content: (
+            <>
+              <p className="vedic-chart__note">南印度盘：宫位固定（白羊在第二格顺时针），数字为自上升起算的宫序；标 <b>Lagna</b> 的格子为命宫。罗睺 / 计都取{nodeVariant.label}（可切换，平交点为默认）；真交点公式直接复用 MIT 的 <code>celestine</code>。宿为 27 宿，每宿四足（pada）。</p>
+              <p className="divination-panel__note"><span>BOUNDARY</span>{chart.disclaimer}分盘规则出自 Parashara 体系的十六分盘（Shodashavarga），本仓按 MIT 许可的开源实现移植（`vedic-kundali` / `vedic-panchanga` / `celestine`）。</p>
+              <ProvenanceBlock system="vedic" />
+            </>
+          ),
+        },
+      ]}
+    />
   );
 }

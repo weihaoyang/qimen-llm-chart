@@ -3,6 +3,7 @@
 import type { ReactElement } from "react";
 import { PATTERNS, patternById, type SacredShape } from "@/lib/sacred-geometry/patterns";
 import { ProvenanceBlock } from "./provenance-block";
+import { StudioShell } from "./studio-shell";
 
 const renderShape = (shape: SacredShape, index: number): ReactElement => {
   const className = shape.guide ? "sacred-shape sacred-shape--guide" : shape.fill ? "sacred-shape sacred-shape--fill" : "sacred-shape";
@@ -27,45 +28,66 @@ export function SacredGeometryPanel({ patternId, steps, onPatternChange, onSteps
   const figure = pattern.draw({ steps: activeSteps });
   const guideCount = figure.shapes.filter((shape) => shape.guide).length;
   const viewBox = `${-figure.extent} ${-figure.extent} ${figure.extent * 2} ${figure.extent * 2}`;
+
   return (
-    <section className="divination-panel divination-panel--sacred" aria-label="神圣几何">
-      <div className="divination-panel__topline"><span>SACRED GEOMETRY / 08</span><span className="status status--live">{figure.shapes.length} SHAPES</span></div>
-      <header className="divination-panel__header">
-        <div>
-          <p className="divination-panel__kicker">CIRCLES &amp; LINES / UNIT SPACE</p>
-          <h2>神圣几何 · 生命之花</h2>
-          <p className="divination-panel__subhead">{pattern.name} —— {pattern.tagline}</p>
+    <StudioShell
+      className="divination-panel--sacred"
+      ariaLabel="神圣几何"
+      title="神圣几何"
+      badge={pattern.name}
+      meta={`${figure.shapes.length} 形状 · ${guideCount} 构造线`}
+      onCopyJson={onCopyJson}
+      jsonCopied={jsonCopied}
+      controls={
+        <div className="sacred-controls-row">
+          <div className="sacred-selector" role="group" aria-label="选择图形">
+            {PATTERNS.map((item) => (
+              <button key={item.id} type="button" className={item.id === pattern.id ? "is-active" : undefined} aria-pressed={item.id === pattern.id} onClick={() => onPatternChange?.(item.id)}>{item.name}</button>
+            ))}
+          </div>
+          {pattern.steps ? (
+            <div className="sacred-steps">
+              <label>{pattern.steps.label}<input type="range" min={pattern.steps.min} max={pattern.steps.max} value={steps} onChange={(event) => onStepsChange?.(Number(event.target.value))} aria-label={`层数（${pattern.steps.label}）`} /></label>
+              <span>{steps}</span>
+            </div>
+          ) : null}
         </div>
-        <div className="divination-panel__header-actions">
-          {onCopyJson ? <button type="button" className="divination-panel__export" onClick={onCopyJson}>复制 JSON <span>{jsonCopied ? "✓" : "⧉"}</span></button> : null}
-        </div>
-      </header>
-      <div className="divination-panel__rule" />
-
-      <div className="sacred-selector" role="group" aria-label="选择图形">
-        {PATTERNS.map((item) => (
-          <button key={item.id} type="button" className={item.id === pattern.id ? "is-active" : undefined} aria-pressed={item.id === pattern.id} onClick={() => onPatternChange?.(item.id)}>{item.name}</button>
-        ))}
-      </div>
-
-      {pattern.steps ? (
-        <div className="sacred-steps">
-          <label>{pattern.steps.label}<input type="range" min={pattern.steps.min} max={pattern.steps.max} value={steps} onChange={(event) => onStepsChange?.(Number(event.target.value))} aria-label={`层数（${pattern.steps.label}）`} /></label>
-          <span>{steps}</span>
-        </div>
-      ) : null}
-
-      <div className="sacred-stage">
-        <svg className="sacred-svg" viewBox={viewBox} role="img" aria-label={`${pattern.name} 图形`}>
-          <g transform="scale(1,-1)">{figure.shapes.map(renderShape)}</g>
-        </svg>
-      </div>
-
-      <div className="divination-section-heading"><span>FIGURE</span><small>{figure.shapes.length} 形状 · {guideCount} 构造线 · extent {figure.extent}</small></div>
-      <p className="sacred-blurb">{pattern.blurb}</p>
-
-      <p className="divination-panel__note"><span>BOUNDARY</span>图形由圆与直线在单位空间构造（构造圆半径 = 1），图案定义移植自 MIT 项目 evoluteur/sacred-geometry；仅作几何与象征研究，不作现实预测。</p>
-      <ProvenanceBlock system="sacred-geometry" />
-    </section>
+      }
+      tabs={[
+        {
+          id: "canvas",
+          label: "几何构造",
+          content: (
+            <div className="bodygraph-layout">
+              <div className="sacred-stage">
+                <svg className="sacred-svg" viewBox={viewBox} role="img" aria-label={`${pattern.name} 图形`}>
+                  <g transform="scale(1,-1)">{figure.shapes.map(renderShape)}</g>
+                </svg>
+              </div>
+              <aside className="bodygraph-inspector">
+                <h3>{pattern.name}</h3>
+                <p className="visual-lead">{pattern.tagline}</p>
+                <p className="visual-copy">{pattern.blurb}</p>
+                <div className="visual-aspects">
+                  <div><b>图形数</b><span>{figure.shapes.length}</span></div>
+                  <div><b>构造线</b><span>{guideCount}</span></div>
+                  <div><b>空间半径</b><span>extent {figure.extent}</span></div>
+                </div>
+              </aside>
+            </div>
+          ),
+        },
+        {
+          id: "sources",
+          label: "说明与出处",
+          content: (
+            <>
+              <p className="divination-panel__note"><span>BOUNDARY</span>图形由圆与直线在单位空间构造（构造圆半径 = 1），图案定义移植自 MIT 项目 evoluteur/sacred-geometry；仅作几何与象征研究，不作现实预测。</p>
+              <ProvenanceBlock system="sacred-geometry" />
+            </>
+          ),
+        },
+      ]}
+    />
   );
 }

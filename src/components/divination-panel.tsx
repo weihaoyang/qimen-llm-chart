@@ -11,6 +11,7 @@ import { AstroWheel } from "./astro-wheel";
 import { HumanDesignBodygraph } from "./human-design-bodygraph";
 import { InputNotice } from "./input-notice";
 import { ProvenanceBlock } from "./provenance-block";
+import { StudioShell } from "./studio-shell";
 
 type Props =
   | { kind: "astro"; value: AstroChart; onCopyJson?: () => void; jsonCopied?: boolean; onRequestLocation?: () => void }
@@ -202,37 +203,61 @@ export function DivinationPanel(props: Props) {
   }
 
   return (
-    <section className="divination-panel divination-panel--tarot" aria-label="塔罗牌">
-      <header className="divination-panel__header">
-        <div><h2>塔罗牌</h2></div>
-        <div className="divination-panel__header-actions">
+    <StudioShell
+      className="divination-panel--tarot"
+      ariaLabel="塔罗牌"
+      title="塔罗牌"
+      badge={value.spreadId === "decision" ? "决策三牌" : value.spreadId === "relationship" ? "关系三牌" : "当前主题"}
+      onCopyJson={props.onCopyJson}
+      jsonCopied={props.jsonCopied}
+      actions={
+        <>
           {props.onSpreadChange ? (
-            <select className="divination-panel__spread-select" aria-label="选择塔罗牌阵" value={value.spreadId} onChange={(event) => props.onSpreadChange?.(event.target.value as TarotSpreadId)}>
+            <select className="studio-bar__select" aria-label="选择塔罗牌阵" value={value.spreadId} onChange={(event) => props.onSpreadChange?.(event.target.value as TarotSpreadId)}>
               <option value="three-card">当前主题</option>
               <option value="decision">决策三牌</option>
               <option value="relationship">关系三牌</option>
             </select>
           ) : null}
-          {props.onCopyJson ? <button type="button" className="divination-panel__export" onClick={props.onCopyJson}>复制 JSON <span>{props.jsonCopied ? "✓" : "⧉"}</span></button> : null}
-          {props.onRedraw ? <button type="button" className="divination-panel__action" onClick={props.onRedraw}><span>↻</span>重新抽牌</button> : null}
-        </div>
-      </header>
-      <div className="tarot-spread">
-        {value.cards.map((card, index) => (
-          <article className={"tarot-card " + (card.orientation === "逆位" ? "is-reversed" : "")} key={card.id} style={{ "--item-index": index } as CSSProperties}>
-            {card.orientation === "逆位" ? <span className="tarot-card__reversed-badge" aria-hidden="true">倒立</span> : null}
-            <div className="tarot-card__top"><small>{value.positions[index]}</small><em>{String(card.number).padStart(2, "0")}</em></div>
-            <div className="tarot-card__sigil" aria-hidden="true">{index === 0 ? "✦" : index === 1 ? "◈" : "✳"}</div>
-            <strong>{card.name}</strong>
-            <span data-orientation={card.orientation}>{card.orientation === "逆位" ? "倒立" : card.orientation} · 牌面核心词：{card.keyword}</span>
-            <p>{card.meaning}</p>
-            {card.sourceComparison ? <p>{card.sourceComparison}</p> : null}
-            <div className="tarot-card__footer">{card.arcana === "major" ? "大阿卡纳" : "小阿卡纳"}</div>
-          </article>
-        ))}
-      </div>
-      <p className="divination-panel__note">{value.disclaimer}</p>
-      <ProvenanceBlock system={kind} />
-    </section>
+          {props.onRedraw ? (
+            <button type="button" className="studio-bar__action studio-bar__action--gold" onClick={props.onRedraw}>
+              ↻ 重新抽牌
+            </button>
+          ) : null}
+        </>
+      }
+      tabs={[
+        {
+          id: "spread",
+          label: "牌阵展开",
+          content: (
+            <div className="tarot-spread">
+              {value.cards.map((card, index) => (
+                <article className={"tarot-card " + (card.orientation === "逆位" ? "is-reversed" : "")} key={card.id} style={{ "--item-index": index } as CSSProperties}>
+                  {card.orientation === "逆位" ? <span className="tarot-card__reversed-badge" aria-hidden="true">倒立</span> : null}
+                  <div className="tarot-card__top"><small>{value.positions[index]}</small><em>{String(card.number).padStart(2, "0")}</em></div>
+                  <div className="tarot-card__sigil" aria-hidden="true">{index === 0 ? "✦" : index === 1 ? "◈" : "✳"}</div>
+                  <strong>{card.name}</strong>
+                  <span data-orientation={card.orientation}>{card.orientation === "逆位" ? "倒立" : card.orientation} · 牌面核心词：{card.keyword}</span>
+                  <p>{card.meaning}</p>
+                  {card.sourceComparison ? <p>{card.sourceComparison}</p> : null}
+                  <div className="tarot-card__footer">{card.arcana === "major" ? "大阿卡纳" : "小阿卡纳"}</div>
+                </article>
+              ))}
+            </div>
+          ),
+        },
+        {
+          id: "sources",
+          label: "说明与出处",
+          content: (
+            <>
+              <p className="divination-panel__note">{value.disclaimer}</p>
+              <ProvenanceBlock system={kind} />
+            </>
+          ),
+        },
+      ]}
+    />
   );
 }

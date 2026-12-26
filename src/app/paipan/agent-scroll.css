@@ -81,9 +81,9 @@
   html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .analysis-layout--classic > .classic-observatory {
     height: 100% !important;
     min-height: 0 !important;
-    overflow-x: hidden !important;
-    overflow-y: auto !important;
-    overscroll-behavior: contain !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
   }
 
   html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .combined-map {
@@ -91,8 +91,8 @@
     overflow: hidden !important;
   }
 
-  /* Tabbed studios lock their outer canvas so primary views fit with zero scroll */
-  html body .page-shell.product-chart:is([data-mode="bazi"], [data-mode="ziwei"], [data-mode="research"], [data-mode="astro"], [data-mode="human-design"]):not(:has(.first-run-guide.is-expanded)) .canvas-panel__content {
+  /* ALL non-Qimen modes use tabbed StudioShell — lock outer canvas so every mode fits with 0px scroll */
+  html body .page-shell.product-chart:not([data-mode="qimen"]):not(:has(.first-run-guide.is-expanded)) .canvas-panel__content {
     overflow: hidden !important;
     display: flex !important;
     flex-direction: column !important;

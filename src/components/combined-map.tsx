@@ -8,7 +8,7 @@ import styles from "./combined-map.module.css";
 
 const topics = [{ name: "事业", palace: "官禄" }, { name: "财务", palace: "财帛" }, { name: "关系", palace: "夫妻" }, { name: "迁移", palace: "迁移" }];
 const sources = ["八字", "奇门", "紫微"];
-type CombinedTab = "map" | "timeline" | "paths";
+type CombinedTab = "map" | "timeline" | "paths" | "guide";
 type Props = { qimen: NormalizedQimenChart | null; bazi: NormalizedBaziChart | null; ziwei: NormalizedZiweiChart | null; agent: ReactNode; onQuestion: (question: string) => void };
 
 export function CombinedMap({ qimen, bazi, ziwei, agent, onQuestion }: Props) {
@@ -88,6 +88,15 @@ export function CombinedMap({ qimen, bazi, ziwei, agent, onQuestion }: Props) {
               >
                 <span>行动路径</span>
               </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={tab === "guide"}
+                className={tab === "guide" ? "studio-tabs__btn is-active" : "studio-tabs__btn"}
+                onClick={() => setTab("guide")}
+              >
+                <span>用法</span>
+              </button>
             </nav>
           </header>
 
@@ -134,7 +143,7 @@ export function CombinedMap({ qimen, bazi, ziwei, agent, onQuestion }: Props) {
                     aria-pressed={source === i}
                     onClick={() => setSource(i)}
                   >
-                    <small>{i === 0 ? "长期结构" : i === 1 ? "当下情境" : "领域落点"}</small>
+                    <small>{`0${i + 1} · ${i === 0 ? "长期结构" : i === 1 ? "当下情境" : "领域落点"}`}</small>
                     <strong>{s}</strong>
                     <span>
                       {i === 0
@@ -155,7 +164,7 @@ export function CombinedMap({ qimen, bazi, ziwei, agent, onQuestion }: Props) {
                     type="button"
                     onClick={() => send(`请重点解释${sources[source]}在${topics[topic].name}问题上的依据，以及与另外两盘的关系`)}
                   >
-                    就这些依据追问 ↗
+                    解释这些依据 ↗
                   </button>
                 </div>
                 <div className={styles.evidenceGrid}>
@@ -195,10 +204,20 @@ export function CombinedMap({ qimen, bazi, ziwei, agent, onQuestion }: Props) {
                       send(`请评估“${p}”路径，列出盘面依据、现实约束、最小行动和改变判断的条件，并与另外两条路径比较`);
                     }}
                   >
+                    <small>{`PATH 0${i + 1}`}</small>
                     <strong>{p} ↗</strong>
                     <span>{["核对前提与不可逆成本", "小规模验证与退出条件", "明确等待信号与重评节点"][i]}</span>
                   </button>
                 ))}
+              </div>
+            </section>
+
+            <section className={`${styles.panel} studio-pane${tab === "guide" ? " is-active" : ""}`}>
+              <div className={styles.sectionTitle}><span>三盘推演用法说明</span></div>
+              <div className={styles.evidenceGrid}>
+                <p>① 选一个议题（事业 / 财务 / 关系 / 迁移），分别点击八字、奇门、紫微查看原始盘面依据。</p>
+                <p>② 三套系统时间基准不同，各自独立呈现，不强行对齐或折算为单一结论。</p>
+                <p>③ 如需调整出生时间或起局时刻，请使用顶部「改时间」入口更新盘面。</p>
               </div>
             </section>
           </div>
