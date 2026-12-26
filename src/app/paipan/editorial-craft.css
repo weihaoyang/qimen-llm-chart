@@ -1769,3 +1769,31 @@ html body .page-shell.product-chart .classic-agent-rail {
   }
 }
 
+/* ==========================================================================
+   Round 10 — Final Mobile Clearance & Micro-Precision Polish
+   ========================================================================== */
+html body .page-shell.product-chart .daliuren-board {
+  padding: 0 !important;
+}
+
+@media (max-width: 720px) {
+  html body .page-shell.product-chart .classic-observatory {
+    padding: 10px 10px 16px !important;
+  }
+  html body .page-shell.product-chart .analysis-layout--classic {
+    padding-bottom: 84px !important;
+  }
+  html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas .iztro-palace-name {
+    display: inline-flex !important;
+    flex-wrap: nowrap !important;
+    align-items: baseline !important;
+    gap: 1px !important;
+    font-size: 8.5px !important;
+    line-height: 1.1 !important;
+  }
+  html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas .iztro-palace-name > * {
+    font-size: 7.5px !important;
+    white-space: nowrap !important;
+  }
+}
+
