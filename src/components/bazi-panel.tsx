@@ -330,12 +330,12 @@ export function BaziPanel({
 
   const baziTabs: Array<{ key: BaziSubTab; label: string; count?: string }> = [
     { key: "board", label: "命盘" },
-    { key: "detail", label: "详表与大运" },
-    { key: "strength", label: "旺衰沙盒" },
-    { key: "relations", label: "结构关系", count: String(relationAnalysis.relations.length) },
-    { key: "luming", label: "禄命调候" },
-    ...(reverseSlot ? [{ key: "reverse" as const, label: "四柱逆推" }] : []),
-    ...(compatibilitySlot ? [{ key: "pair" as const, label: "双人合盘" }] : []),
+    { key: "detail", label: "详表" },
+    { key: "strength", label: "旺衰" },
+    { key: "relations", label: "关系", count: String(relationAnalysis.relations.length) },
+    { key: "luming", label: "禄命" },
+    ...(reverseSlot ? [{ key: "reverse" as const, label: "逆推" }] : []),
+    ...(compatibilitySlot ? [{ key: "pair" as const, label: "合盘" }] : []),
   ];
 
   return (
