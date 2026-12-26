@@ -49,6 +49,7 @@ export type InspectorPanelProps = {
   activeAgentCaseId?: string | null;
   onToolEvent?: (event: AgentToolEvent) => void;
   onChartContextUpdate?: (event: AgentChartUpdate) => void;
+  onShareCard?: () => void;
 };
 
 

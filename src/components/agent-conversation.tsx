@@ -272,6 +272,9 @@ export function AgentConversation(props: InspectorPanelProps) {
     <header className={styles.head}>
       <div><h3>{props.agentTitle ?? "盘面解读"}</h3></div>
       <div className={styles.headActions}>
+        {props.onShareCard ? (
+          <button type="button" onClick={props.onShareCard} title="生成 3:4 漆墨宣纸风高清盘面分享卡片（PNG）">分享图</button>
+        ) : null}
         <button type="button" onClick={() => setHistoryOpen((value) => !value)} aria-expanded={historyOpen}>历史</button>
         {props.platformStatus === "checking" ? (
           <span className={styles.quotaBadge}>读取中…</span>

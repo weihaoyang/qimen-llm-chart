@@ -55,6 +55,12 @@ import {
   parseShengtianInboundHandoff,
   stripInboundHandoffParams,
 } from "@/lib/handoff/cross-product";
+import {
+  buildPairInviteUrl,
+  parsePairInvite,
+  stripPairInviteParams,
+} from "@/lib/share/pair-invite";
+import { downloadChartShareCardPng } from "@/lib/share/share-card";
 import { buildQimenChartFromProfile } from "@/lib/qimen/chart";
 import { DEFAULT_QIMEN_SETTINGS, type QimenSettings } from "@/lib/qimen/settings";
 import {
@@ -644,6 +650,9 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
   const [klineAiLoading, setKlineAiLoading] = useState(false);
   const [compatibilityLoading, setCompatibilityLoading] = useState(false);
   const [baziPairOpen, setBaziPairOpen] = useState(false);
+  const [baziInitialTab, setBaziInitialTab] = useState<"board" | "pair" | undefined>(undefined);
+  const [pairInviteCopied, setPairInviteCopied] = useState(false);
+  const [pairInviteBanner, setPairInviteBanner] = useState<string | null>(null);
   const [chartAnalysisOpen, setChartAnalysisOpen] = useState(false);
   const [sourceLibraryOpen, setSourceLibraryOpen] = useState(false);
   // 布局自解释：首屏不主动弹出说明横幅或阻断式遮罩，仅在用户点「使用说明」时按需展开。
@@ -1688,6 +1697,38 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       return;
     }
     if (typeof window !== "undefined") {
+      const invite = parsePairInvite(window.location.search);
+      if (invite) {
+        const inviterInput: ProfileInput = {
+          ...initialState.defaultInput,
+          calendarMode: "solar",
+          datetime: invite.datetime,
+          gender: invite.gender,
+          timeZone: invite.timeZone,
+          solar: undefined,
+          lunar: undefined,
+        };
+        try {
+          const generated = buildWorkbenchCharts(inviterInput, initialState.defaultQimenSettings);
+          setFormState(inviterInput);
+          setNormalizedProfile(generated.normalizedProfile);
+          setQimenChart(generated.qimenChart);
+          setBaziChart(generated.baziChart);
+          setZiweiChart(generated.ziweiChart);
+        } catch {
+          /* keep default chart if invite payload fails validation */
+        }
+        setMode("bazi");
+        setClassicWorkspace(null);
+        setBaziPairOpen(true);
+        setBaziInitialTab("pair");
+        setPairInviteBanner(
+          `第一人：${invite.datetime.replace("T", " ")}（${invite.gender === "female" ? "女" : "男"}）· 在下方填写你的出生时间即可 3 秒生成双人合盘`,
+        );
+        const cleaned = stripPairInviteParams(window.location.pathname, window.location.search, window.location.hash);
+        window.history.replaceState(window.history.state, document.title, cleaned);
+        return;
+      }
       const requestedMode = new URLSearchParams(window.location.search).get("mode")?.trim();
       if (requestedMode === "daliuren") {
         setMode("research");
@@ -1818,9 +1859,35 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
     ? { usageAvailable: platformWorkspace.usage.available, usageConsumed: platformWorkspace.usage.consumed }
     : Object.values(agentState).find((state) => canUseAgentState(state)) ?? agentState[mode];
 
+  const handleCopyPairInvite = async () => {
+    if (typeof window === "undefined") return;
+    const url = buildPairInviteUrl({
+      origin: window.location.origin,
+      datetime: normalizedProfile.normalized.datetime,
+      gender: formState.gender,
+      timeZone: formState.timeZone,
+    });
+    try {
+      await navigator.clipboard.writeText(url);
+      setPairInviteCopied(true);
+      window.setTimeout(() => setPairInviteCopied(false), 2400);
+    } catch {
+      window.prompt("复制以下 1 对 1 合盘邀请链接发给好友：", url);
+    }
+  };
+
+  const handleDownloadShareCard = () => {
+    void downloadChartShareCardPng({
+      modeTitle: classicWorkspace === "daliuren" ? "大六壬" : activeModeMeta.title,
+      datetimeLabel: normalizedProfile.normalized.datetime.replace("T", " ").slice(0, 16),
+      structuredText,
+    });
+  };
+
   const agentInspector = (
     <InspectorPanel
       agentTitle={classicWorkspace === "daliuren" ? "大六壬 Agent 分析" : "AI 分析"}
+      onShareCard={handleDownloadShareCard}
       agentAngles={classicWorkspace === "daliuren" ? DALIUREN_AGENT_ANGLES : AGENT_ANALYSIS_ANGLES[mode]}
       agentError={agentState[mode].error}
       agentConversation={agentState[mode].conversation}
@@ -1999,8 +2066,10 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
 
         {mode === "bazi" ? (
           <BaziPanel
+            key={baziInitialTab ?? "default"}
             chart={baziChart}
             now={clock.now}
+            initialTab={baziInitialTab}
             onPairTabToggle={setBaziPairOpen}
             reverseSlot={
               <BaziReversePanel
@@ -2026,6 +2095,9 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
                 loading={compatibilityLoading}
                 open={baziPairOpen}
                 onOpenChange={setBaziPairOpen}
+                onCopyInviteLink={() => void handleCopyPairInvite()}
+                inviteCopied={pairInviteCopied}
+                inviteBanner={pairInviteBanner}
               />
             }
           />
@@ -2445,7 +2517,13 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
         <button type="button" className="mobile-action" aria-expanded={birthLibraryOpen} onClick={() => setBirthLibraryOpen((value) => !value)}>出生档案</button>
       ) : null}
       <div className="mobile-action mobile-action--materials" data-tour="materials">
-        <ChartMaterials text={structuredText} json={jsonPayload} literature={agentLiteratureContext} />
+        <ChartMaterials
+          text={structuredText}
+          json={jsonPayload}
+          literature={agentLiteratureContext}
+          modeTitle={classicWorkspace === "daliuren" ? "大六壬" : activeModeMeta.title}
+          datetimeLabel={normalizedProfile.normalized.datetime.replace("T", " ").slice(0, 16)}
+        />
       </div>
       {mode !== "combined" && !classicWorkspace ? (
         <button type="button" className="mobile-action mobile-action--analysis" data-tour="ai" onClick={() => setChartAnalysisOpen(true)} title="在底部「AI 盘面分析」里提问，或把分析台展开">
@@ -2520,7 +2598,13 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
           <ModeTabs mode={mode} onChange={handleModeChange} classicActive={classicWorkspace} onClassicSelect={handleClassicWorkspaceOpen} />
 
           <div className="observatory-hero__materials" data-tour="materials">
-            <ChartMaterials text={structuredText} json={jsonPayload} literature={agentLiteratureContext} />
+            <ChartMaterials
+          text={structuredText}
+          json={jsonPayload}
+          literature={agentLiteratureContext}
+          modeTitle={classicWorkspace === "daliuren" ? "大六壬" : activeModeMeta.title}
+          datetimeLabel={normalizedProfile.normalized.datetime.replace("T", " ").slice(0, 16)}
+        />
           </div>
 
           {platformAccount}

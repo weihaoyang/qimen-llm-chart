@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { BookOpen, Check, ClipboardCopy, Code2, Copy, Download, FileText, Layers, X } from "lucide-react";
+import { BookOpen, Check, ClipboardCopy, Code2, Copy, Download, FileText, ImageDown, Layers, X } from "lucide-react";
+import { downloadChartShareCardPng } from "@/lib/share/share-card";
 import styles from "./chart-materials.module.css";
 
 type MaterialTab = "text" | "json" | "literature";
@@ -323,7 +324,19 @@ function renderHighlightedJson(formattedJson: string): ReactNode[] {
  * 盘面资料抽屉：把**当前盘面**的结构化文本 / JSON / 文献上下文以精排档案或源码形式查阅、复制或下载。
  * 无论处于精排视图还是原文视图，复制与下载始终输出完整的无损原始资料。
  */
-export function ChartMaterials({ text, json, literature }: { text: string; json: string; literature: string }) {
+export function ChartMaterials({
+  text,
+  json,
+  literature,
+  modeTitle = "排盘",
+  datetimeLabel = "",
+}: {
+  text: string;
+  json: string;
+  literature: string;
+  modeTitle?: string;
+  datetimeLabel?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<MaterialTab>("text");
   const [textView, setTextView] = useState<TextViewMode>("formatted");
@@ -499,6 +512,24 @@ export function ChartMaterials({ text, json, literature }: { text: string; json:
                 >
                   <Download size={13} aria-hidden="true" />
                   下载
+                </button>
+                <button
+                  type="button"
+                  className={styles.secondaryAction}
+                  aria-label="导出盘面分享图"
+                  disabled={!text}
+                  onClick={() => {
+                    void downloadChartShareCardPng({
+                      modeTitle,
+                      datetimeLabel: datetimeLabel || new Date().toISOString().slice(0, 16).replace("T", " "),
+                      structuredText: text,
+                    }).then((ok) => {
+                      if (ok) setNotice("已保存分享图 PNG");
+                    });
+                  }}
+                >
+                  <ImageDown size={13} aria-hidden="true" />
+                  分享图
                 </button>
                 {notice && !copied ? <span className={styles.statusNote} role="status">{notice}</span> : null}
                 {copied ? <span className={styles.srOnly} role="status">{notice}</span> : null}

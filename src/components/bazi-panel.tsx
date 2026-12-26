@@ -42,6 +42,7 @@ type BaziPanelProps = {
   reverseSlot?: ReactNode;
   compatibilitySlot?: ReactNode;
   onPairTabToggle?: (active: boolean) => void;
+  initialTab?: BaziSubTab;
 };
 
 type CorePillar = {
@@ -178,8 +179,9 @@ export function BaziPanel({
   reverseSlot,
   compatibilitySlot,
   onPairTabToggle,
+  initialTab,
 }: BaziPanelProps) {
-  const [activeTab, setActiveTab] = useState<BaziSubTab>("board");
+  const [activeTab, setActiveTab] = useState<BaziSubTab>(initialTab ?? "board");
   const [detailSubTab, setDetailSubTab] = useState<"pillars" | "support" | "yun">("pillars");
   const [lumingSubTab, setLumingSubTab] = useState<"sanming" | "shensha" | "source">("sanming");
   const [selectedDaYunIndex, setSelectedDaYunIndex] = useState(0);

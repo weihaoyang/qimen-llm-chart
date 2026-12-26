@@ -21,6 +21,9 @@ type Props = {
   loading: boolean;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  onCopyInviteLink?: () => void;
+  inviteCopied?: boolean;
+  inviteBanner?: string | null;
 };
 
 const PILLAR_ORDER = ["year", "month", "day", "time"] as const;
@@ -110,6 +113,9 @@ export function BaziCompatibilityPanel({
   loading,
   open,
   onOpenChange,
+  onCopyInviteLink,
+  inviteCopied,
+  inviteBanner,
 }: Props) {
   const [pairTab, setPairTab] = useState<"compare" | "relations" | "reading" | "charts">("compare");
   const hasResult = Boolean(value && chart && partnerChart);
@@ -134,8 +140,23 @@ export function BaziCompatibilityPanel({
       <section className="bazi-compatibility-panel" aria-label="八字双人合盘">
         <header className="bazi-compatibility-hero">
           <div className="bazi-compatibility-hero__copy"><span className="bazi-compatibility-kicker">RELATION LAB / 八字关系实验室</span><h2>把两张盘，读成一段关系</h2><p>先看结构，再看分数。合盘只提供可复盘的互动线索，不替你决定关系。</p></div>
-          <button className="bazi-compatibility-cta" type="button" onClick={onPurchase} disabled={loading}><span>{loading ? "正在处理" : "解锁 Agent 深度分析"}</span><small>{loading ? "请稍候" : "两张盘面 · 使用平台分析额度"}</small></button>
+          <div className="bazi-compatibility-hero__actions">
+            {onCopyInviteLink ? (
+              <button className="bazi-invite-btn" type="button" onClick={onCopyInviteLink}>
+                <span>{inviteCopied ? "已复制邀请链接 ✓" : "邀 TA 合盘 🔗"}</span>
+                <small>1 对 1 私密链接 · 发给好友填生日即出合盘</small>
+              </button>
+            ) : null}
+            <button className="bazi-compatibility-cta" type="button" onClick={onPurchase} disabled={loading}><span>{loading ? "正在处理" : "解锁 Agent 深度分析"}</span><small>{loading ? "请稍候" : "两张盘面 · 使用平台分析额度"}</small></button>
+          </div>
         </header>
+
+        {inviteBanner ? (
+          <div className="bazi-invite-banner" role="status">
+            <strong>✦ 好友合盘邀请已载入</strong>
+            <span>{inviteBanner}</span>
+          </div>
+        ) : null}
 
         <section className="bazi-compatibility-editor" aria-label="第二人资料">
           <div className="bazi-compatibility-editor__title"><span className="bazi-compatibility-section-number">01</span><div><strong>补充第二人资料</strong><small>出生时刻越准确，关系结构越可读</small></div></div>
