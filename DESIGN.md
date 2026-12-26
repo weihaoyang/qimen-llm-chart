@@ -38,3 +38,14 @@ verified_on: 2026-12-26
 - **Keyboard Focus**: 统一 `2px solid #c58d24` + `4px` 柔光 `:focus-visible` 焦点环。
 - **Zero Ghosting**: 所有 `.studio-pane` 内切换禁用旧版 `opacity: 0` 延迟入场动画，切换零延迟即刻清晰。
 - **Reduced Motion**: 遵循 `@media (prefers-reduced-motion: reduce)`。
+
+## 5. Multi-Resolution Ergonomic Scale & Ultrawide Framing Contract
+| Viewport Tier | Resolution Example | `--ui-zoom` | Effective Stage | AI Rail Width | Frame Rule |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| Mobile | `375×812` / `390×844` | `1.0` | Full width | Bottom sheet | Fixed dock + `76px` clearance |
+| Tablet Portrait | `768×1024` | `1.0` | `768×1024` | `255px` | Qimen full-width above 2-col summary; Bazi 2-row 7-tab header |
+| Compact / Laptop | `1024×768` – `1600×900` | `1.0` | Native | `clamp(350px, 26%, 420px)` | Locked 100% single-screen workstation |
+| FHD 1080p | `1920×1080` | `1.2` | `1600×900` | `clamp(350px, 26%, 420px)` | Native vector crispness, zero tiny text |
+| QHD 2K / 4K@150% | `2560×1440` | `1.6` | `1600×900` | `clamp(350px, 26%, 420px)` | Zero vertical deserts, balanced SVG aspect |
+| UHD 4K@100% | `3840×2160` | `2.4` | `1600×900` | `clamp(350px, 26%, 420px)` | 2.4× vector sharpness, zero microscopic glyphs |
+| Ultrawide 21:9+ | `3440×1440` / `5120×2160` | `1.6` / `2.4` | `max-width: 1680px` | `clamp(350px, 26%, 420px)` | Centered on `#ece6d9` parchment desk backdrop |

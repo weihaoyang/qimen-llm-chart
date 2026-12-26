@@ -52,9 +52,20 @@ export function QizhengPanel({ value, onCopyJson, jsonCopied }: { value: Qizheng
             <>
               {!value.complete ? <p role="status" className="divination-panel__note">部分排盘：缺少 {value.missingStars.join("、")} 的有效星位。</p> : null}
               <div className="qizheng-palaces">
-                {value.palaces.map((palace) => (
-                  <span key={palace.name} className={palace.name === "命宫" ? "is-ming" : undefined}>{palace.name}<b>{palace.branch} · {palace.ruler}</b></span>
-                ))}
+                {value.palaces.map((palace) => {
+                  const residents = value.stars.filter((star) => star.branch === palace.branch).map((star) => star.name);
+                  return (
+                    <span key={palace.name} className={palace.name === "命宫" ? "is-ming" : undefined}>
+                      <span className="qizheng-palace__head">
+                        {palace.name}
+                        <b>{palace.branch} · {palace.ruler}</b>
+                      </span>
+                      <em className="qizheng-palace__stars">
+                        {residents.length ? `入宫：${residents.join("、")}` : "空宫 · 借对宫参看"}
+                      </em>
+                    </span>
+                  );
+                })}
               </div>
               {value.bodyDegree ? <p className="divination-panel__note"><span>身度（伴月法）</span>{value.bodyDegree.mansion}宿起点东行约 {value.bodyDegree.degreesFromMansionStart.toFixed(2)}° · 度主{value.bodyDegree.ruler}</p> : null}
               <details className="qizheng-limits">

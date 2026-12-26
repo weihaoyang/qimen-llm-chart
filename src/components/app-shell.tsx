@@ -1827,7 +1827,11 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       agentFollowUps={AGENT_FOLLOW_UP_QUESTIONS[mode]}
       agentLoading={agentState[mode].loading}
       agentModel={agentState[mode].model}
-      agentQuestion={agentState[mode].question}
+      agentQuestion={
+        classicWorkspace === "daliuren" && agentState[mode].question === DEFAULT_AGENT_QUESTIONS[mode]
+          ? ""
+          : agentState[mode].question
+      }
       isInterviewZeroState={agentState[mode].focus === "人生议题访谈" && !agentState[mode].question.trim() && agentState[mode].conversation.length === 0}
       agentUsageAvailable={displayedUsage.usageAvailable}
       agentUsageConsumed={displayedUsage.usageConsumed}
