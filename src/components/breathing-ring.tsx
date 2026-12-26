@@ -72,35 +72,35 @@ export function BreathingRing({ autoStart = true, onStop }: BreathingRingProps) 
   const palette =
     phaseId === "hold"
       ? {
-          auraStart: "rgba(212, 162, 60, 0.34)",
-          auraMid: "rgba(243, 203, 108, 0.14)",
-          outerStart: "rgba(212, 162, 60, 0.36)",
-          outerEnd: "rgba(243, 203, 108, 0.12)",
-          outerStroke: "rgba(180, 128, 28, 0.42)",
-          innerStart: "rgba(243, 203, 108, 0.42)",
-          innerEnd: "rgba(212, 162, 60, 0.14)",
-          innerStroke: "rgba(166, 118, 24, 0.38)",
+          auraStart: "rgba(212, 162, 60, 0.42)",
+          auraMid: "rgba(243, 203, 108, 0.18)",
+          outerStart: "rgba(212, 162, 60, 0.44)",
+          outerEnd: "rgba(243, 203, 108, 0.14)",
+          outerStroke: "rgba(170, 118, 22, 0.52)",
+          innerStart: "rgba(243, 203, 108, 0.48)",
+          innerEnd: "rgba(212, 162, 60, 0.18)",
+          innerStroke: "rgba(166, 118, 24, 0.46)",
         }
       : phaseId === "exhale"
         ? {
-            auraStart: "rgba(24, 33, 47, 0.2)",
-            auraMid: "rgba(29, 92, 88, 0.1)",
-            outerStart: "rgba(24, 33, 47, 0.24)",
-            outerEnd: "rgba(29, 92, 88, 0.08)",
-            outerStroke: "rgba(24, 33, 47, 0.28)",
-            innerStart: "rgba(29, 92, 88, 0.28)",
-            innerEnd: "rgba(24, 33, 47, 0.1)",
-            innerStroke: "rgba(29, 92, 88, 0.32)",
+            auraStart: "rgba(24, 33, 47, 0.24)",
+            auraMid: "rgba(29, 92, 88, 0.12)",
+            outerStart: "rgba(24, 33, 47, 0.28)",
+            outerEnd: "rgba(29, 92, 88, 0.1)",
+            outerStroke: "rgba(24, 33, 47, 0.34)",
+            innerStart: "rgba(29, 92, 88, 0.34)",
+            innerEnd: "rgba(24, 33, 47, 0.12)",
+            innerStroke: "rgba(29, 92, 88, 0.38)",
           }
         : {
-            auraStart: "rgba(29, 92, 88, 0.3)",
-            auraMid: "rgba(74, 155, 147, 0.12)",
-            outerStart: "rgba(29, 92, 88, 0.34)",
-            outerEnd: "rgba(92, 179, 170, 0.12)",
-            outerStroke: "rgba(29, 92, 88, 0.36)",
-            innerStart: "rgba(62, 145, 138, 0.36)",
-            innerEnd: "rgba(29, 92, 88, 0.12)",
-            innerStroke: "rgba(29, 92, 88, 0.34)",
+            auraStart: "rgba(29, 92, 88, 0.38)",
+            auraMid: "rgba(74, 155, 147, 0.16)",
+            outerStart: "rgba(29, 92, 88, 0.42)",
+            outerEnd: "rgba(92, 179, 170, 0.14)",
+            outerStroke: "rgba(29, 92, 88, 0.46)",
+            innerStart: "rgba(56, 142, 134, 0.44)",
+            innerEnd: "rgba(29, 92, 88, 0.16)",
+            innerStroke: "rgba(29, 92, 88, 0.42)",
           };
 
   const auraClass =
@@ -259,9 +259,9 @@ export function BreathingRing({ autoStart = true, onStop }: BreathingRingProps) 
               <ellipse
                 key={angle}
                 cx="110"
-                cy="72"
-                rx="20"
-                ry="34"
+                cy="66"
+                rx="19"
+                ry="32"
                 fill={`url(#${outerGradId})`}
                 stroke={palette.outerStroke}
                 strokeWidth="0.9"
@@ -276,9 +276,9 @@ export function BreathingRing({ autoStart = true, onStop }: BreathingRingProps) 
               <ellipse
                 key={angle}
                 cx="110"
-                cy="79"
-                rx="15"
-                ry="26"
+                cy="74"
+                rx="14"
+                ry="25"
                 fill={`url(#${innerGradId})`}
                 stroke={palette.innerStroke}
                 strokeWidth="0.85"
@@ -287,8 +287,9 @@ export function BreathingRing({ autoStart = true, onStop }: BreathingRingProps) 
             ))}
           </g>
 
-          {/* Serene ivory center core */}
-          <circle className={`${styles.coreDisc} ${coreClass}`} cx="110" cy="110" r="34" />
+          {/* Serene ivory center core — enamel horological dial sized so readout stays comfortably centered */}
+          <circle className={`${styles.coreDisc} ${coreClass}`} cx="110" cy="110" r="46" />
+          <circle className={styles.coreInnerRing} cx="110" cy="110" r="41" aria-hidden="true" />
         </svg>
 
         <div className={styles.centerReadout} aria-live="polite" role="status">

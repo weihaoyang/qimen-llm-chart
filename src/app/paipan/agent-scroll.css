@@ -97,6 +97,16 @@
     overflow: hidden !important;
   }
 
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .paipan-workspace > .analysis-panel-divider {
+    background: transparent !important;
+    border: 0 !important;
+    pointer-events: none !important;
+  }
+
+  html body .page-shell.product-chart .analysis-panel-divider__grip {
+    display: none !important;
+  }
+
   html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .paipan-workspace > #qimen-chart > .canvas-panel {
     display: grid !important;
     grid-template-rows: auto minmax(0, 1fr) !important;
@@ -242,7 +252,7 @@
 /* Cap the AI rail cleanly across all desktop widths so it never bloats into a white desert */
 @media (min-width: 961px) {
   html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .paipan-workspace {
-    grid-template-columns: minmax(0, 1fr) 6px clamp(350px, 26%, 420px) !important;
+    grid-template-columns: minmax(0, 1fr) 8px clamp(350px, 26%, 420px) !important;
   }
 
   html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .analysis-layout--classic {

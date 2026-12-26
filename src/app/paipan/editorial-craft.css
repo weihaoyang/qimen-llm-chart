@@ -2534,14 +2534,14 @@ html body .page-shell.product-chart .qmdj-footer__app-btn {
   padding: 0 !important;
   border: 0 !important;
   background: transparent !important;
-  color: #182334 !important;
-  font: 650 11px/1.2 var(--paipan-font) !important;
+  color: var(--paipan-red) !important;
+  font: 500 11px/1.2 var(--paipan-font) !important;
   cursor: pointer !important;
   text-decoration: none !important;
 }
 
 html body .page-shell.product-chart .qmdj-footer__app-btn:hover {
-  color: #b43b2b !important;
+  color: #8f2a1d !important;
   text-decoration: underline !important;
 }
 
@@ -2742,18 +2742,20 @@ html body .page-shell.product-chart[data-mode="bazi"] .bazi-studio-stage {
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row--head > strong {
-    min-height: 26px !important;
+    min-height: 32px !important;
     font-size: 13.5px !important;
-    padding: 2px 4px !important;
+    padding: 6px 4px 4px !important;
+    gap: 2px !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row--head > strong small {
-    font-size: 9px !important;
+    font-size: 10px !important;
+    line-height: 1.25 !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row--glyph > strong {
-    min-height: 34px !important;
-    font-size: clamp(20px, 2.2vw, 28px) !important;
+    min-height: 36px !important;
+    font-size: clamp(22px, 2.5vw, 34px) !important;
     line-height: 1 !important;
   }
 
@@ -2791,15 +2793,15 @@ html body .page-shell.product-chart[data-mode="bazi"] .bazi-studio-stage {
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-timing-track button {
-    min-height: 27px !important;
-    padding: 1px 6px !important;
-    gap: 0 !important;
+    min-height: 30px !important;
+    padding: 3px 6px !important;
+    gap: 1px !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-timing-track button small,
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-timing-track button em {
-    font-size: 8.5px !important;
-    line-height: 1.05 !important;
+    font-size: 9px !important;
+    line-height: 1.2 !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-timing-track button strong {
@@ -3788,30 +3790,61 @@ html body .page-shell.product-chart .studio-controls :is(.harmonic-selector, .ru
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-score {
     display: flex !important;
     flex-direction: row !important;
+    flex-wrap: nowrap !important;
     align-items: center !important;
     gap: 8px 12px !important;
-    padding: 8px 12px !important;
+    margin-bottom: 4px !important;
+    padding: 8px 14px !important;
     border-radius: 10px !important;
     background: linear-gradient(180deg, #1b2433 0%, #141b26 100%) !important;
     background-color: #151c27 !important;
     border: 1px solid rgba(212, 168, 75, 0.28) !important;
   }
 
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-score__label {
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    color: #d6cfbf !important;
+    white-space: nowrap !important;
+  }
+
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-score strong {
-    font-size: 18px !important;
+    font-size: 22px !important;
     line-height: 1 !important;
     font-variant-numeric: tabular-nums !important;
     color: #f3cb6c !important;
   }
 
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-score__unit {
+    align-self: center !important;
+    margin-left: -6px !important;
+    font-size: 12px !important;
+    line-height: 1 !important;
+    color: #b7b0a0 !important;
+    white-space: nowrap !important;
+  }
+
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-score p {
     margin: 0 !important;
-    font-size: 11px !important;
+    font-size: 12px !important;
+    color: #f2ece0 !important;
     flex: 1 1 auto !important;
+    min-width: 0 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-score > i {
     display: none !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-score .bazi-compatibility-trinity-links {
+    margin-top: 0 !important;
+    margin-left: auto !important;
+    padding-top: 0 !important;
+    border-top: 0 !important;
+    flex-shrink: 0 !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-overview {
@@ -5771,6 +5804,8 @@ html body .page-shell.product-chart .hero-tools__menu {
   padding: 0 !important;
   border: 0 !important;
   overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  visibility: hidden !important;
   opacity: 0 !important;
   pointer-events: none !important;
   transform: translateY(-4px) !important;
@@ -5790,6 +5825,8 @@ html body .page-shell.product-chart .hero-tools__menu.is-open {
   padding: 8px !important;
   border: 1px solid rgba(212, 168, 75, 0.28) !important;
   overflow-y: auto !important;
+  clip-path: none !important;
+  visibility: visible !important;
   opacity: 1 !important;
   pointer-events: auto !important;
   transform: translateY(0) !important;
@@ -5917,6 +5954,26 @@ html body .page-shell.product-chart .hero-tools > .birth-library-popover {
     background: rgba(29, 92, 88, 0.38) !important;
     border-color: rgba(114, 198, 186, 0.38) !important;
     color: #dff5f0 !important;
+  }
+
+  html body .page-shell.product-chart .mobile-action-bar {
+    gap: 6px !important;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom)) !important;
+  }
+
+  html body .page-shell.product-chart .mobile-action-bar .mobile-action {
+    flex: 1 1 0 !important;
+    min-height: 44px !important;
+    gap: 3px !important;
+    padding: 4px 4px !important;
+    font-size: 11px !important;
+  }
+
+  html body .page-shell.product-chart[data-shell] .mobile-action-bar .chart-toolbar__edit {
+    flex: 1.15 1 0 !important;
+    min-height: 44px !important;
+    padding: 4px 8px !important;
+    font-size: 12px !important;
   }
 }
 
@@ -6046,6 +6103,601 @@ html body .page-shell.product-chart :is(
   .sequence-rail__item
 ) {
   font-variant-numeric: tabular-nums !important;
+}
+
+/* ==========================================================================
+   Round 7 — Typography Scale, Color Restraint, Contrast & Surface Materiality
+   ========================================================================== */
+
+/* 1. Footer Color Restraint: quiet warm-slate colophon links instead of 5 red links */
+html body .page-shell.product-chart .qmdj-footer__compact {
+  color: #544e43 !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+}
+
+html body .page-shell.product-chart .qmdj-footer__compact > span:first-child {
+  color: #18212f !important;
+  font-weight: 600 !important;
+}
+
+html body .page-shell.product-chart .qmdj-footer__compact a,
+html body .page-shell.product-chart .qmdj-footer__compact button {
+  color: #4c463c !important;
+  font-weight: 500 !important;
+  text-decoration: none !important;
+  transition: color 140ms ease !important;
+}
+
+html body .page-shell.product-chart .qmdj-footer__compact a:hover,
+html body .page-shell.product-chart .qmdj-footer__compact button:hover {
+  color: #18212f !important;
+  text-decoration: underline !important;
+  text-underline-offset: 2px !important;
+}
+
+/* 2. Dark-Lacquer Topbar & Bazi Studio Bar Contrast + Button Restraint */
+html body .page-shell.product-chart .observatory-hero .chart-toolbar__mode,
+html body .page-shell.product-chart .mobile-hero .chart-toolbar__mode {
+  color: #dbd5c8 !important;
+  font-weight: 500 !important;
+}
+
+html body .page-shell.product-chart .observatory-hero .chart-toolbar__readout > span,
+html body .page-shell.product-chart .mobile-hero .chart-toolbar__readout > span,
+body .product-chart .observatory-hero .workbench-tabs__indicator,
+html body .page-shell.product-chart .mobile-hero .workbench-tabs__indicator {
+  color: #cfc8b8 !important;
+}
+
+html body .page-shell.product-chart .observatory-hero .platform-account__button.is-primary {
+  background: rgba(255, 250, 238, 0.1) !important;
+  border: 1px solid rgba(255, 250, 238, 0.24) !important;
+  color: #fffef9 !important;
+  font-weight: 600 !important;
+}
+
+html body .page-shell.product-chart .observatory-hero .platform-account__button.is-primary:hover {
+  background: rgba(255, 250, 238, 0.18) !important;
+  border-color: rgba(212, 162, 60, 0.56) !important;
+  color: #fffef9 !important;
+}
+
+html body .page-shell.product-chart[data-mode="bazi"] .bazi-studio-tabs__btn {
+  color: #e0dacc !important;
+}
+
+/* 3. Surface Materiality: replace stark solid-black outer boxes with refined lacquer hairlines */
+html body .product-chart[data-mode="qimen"] .paipan-workspace .palace-grid {
+  border: 1px solid rgba(24, 33, 47, 0.24) !important;
+  box-shadow: 0 8px 24px -14px rgba(24, 33, 47, 0.2), 0 1px 3px rgba(24, 33, 47, 0.06) !important;
+}
+
+html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars {
+  border: 1px solid rgba(24, 33, 47, 0.22) !important;
+  box-shadow: 0 6px 18px -12px rgba(24, 33, 47, 0.16), 0 1px 2px rgba(24, 33, 47, 0.05) !important;
+}
+
+html body .product-chart[data-mode="bazi"] .bazi-timing-track button.is-active,
+html body .product-chart[data-mode="bazi"] .bazi-timing-track button[aria-pressed="true"] {
+  border: 1.5px solid #c58d24 !important;
+  background: #fbf3dc !important;
+  color: #5c3b09 !important;
+  box-shadow: inset 0 0 0 0.5px rgba(197, 141, 36, 0.25) !important;
+}
+
+/* 4. Tall Desktop / 1080p / 2K / 4K Bazi Proportions (eliminates vertical blank canyons in 天干/地支) */
+@media (min-width: 721px) and (min-height: 781px) {
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="board"] .bazi-reading-workspace {
+    gap: 12px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars {
+    grid-template-rows: auto auto minmax(64px, 0.9fr) auto minmax(64px, 0.9fr) minmax(42px, 0.55fr) auto auto minmax(40px, 0.5fr) !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row--head > strong {
+    min-height: 44px !important;
+    font-size: 15px !important;
+    padding: 8px 4px 6px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row--glyph > strong {
+    font-size: clamp(32px, 2.7vw, 44px) !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row > * {
+    padding: 4px 6px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-timing-rail__head {
+    padding: 6px 12px !important;
+    font-size: 12px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-timing-track {
+    min-height: 44px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-timing-track > div {
+    padding: 4px 8px !important;
+    gap: 6px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-timing-track button {
+    min-height: 36px !important;
+    padding: 4px 8px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-timing-rail > .bazi-details > summary {
+    padding: 6px 12px !important;
+    font-size: 11px !important;
+  }
+}
+
+/* 5. Bazi Pair Radar Above-the-Fold Polish (alignment, single-CTA hierarchy, zero legend clipping) */
+@media (min-width: 721px) {
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-hero {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding: 6px 12px !important;
+    min-height: 44px !important;
+    border-radius: 10px !important;
+    background: #f5f1e7 !important;
+    border: 1px solid rgba(24, 33, 47, 0.1) !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-hero__copy {
+    display: flex !important;
+    align-items: center !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-hero h2 {
+    font-size: 15px !important;
+    line-height: 1.25 !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-cta {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 12px !important;
+    border: 1px solid #18212f !important;
+    border-radius: 6px !important;
+    background: #18212f !important;
+    color: #fffef9 !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    line-height: 1 !important;
+    box-shadow: none !important;
+    transition: background 140ms ease !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-cta:hover:not(:disabled) {
+    background: #253347 !important;
+    border-color: #253347 !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-invite-banner {
+    padding: 5px 12px !important;
+    gap: 8px !important;
+    border-radius: 8px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-editor {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    padding: 6px 12px !important;
+    border-radius: 10px !important;
+    background: #fffef9 !important;
+    border: 1px solid rgba(24, 33, 47, 0.12) !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-editor__fields {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    flex: 1 1 auto !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-editor label {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex: 1 1 auto !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-editor label:last-child {
+    flex: 0 0 auto !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-editor label > span {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    color: #544e43 !important;
+    white-space: nowrap !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-editor input,
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-editor select {
+    height: 30px !important;
+    padding: 0 10px !important;
+    border: 1px solid rgba(24, 33, 47, 0.18) !important;
+    border-radius: 6px !important;
+    background: #fffef9 !important;
+    box-shadow: none !important;
+    font-size: 12px !important;
+    font-variant-numeric: tabular-nums !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-editor input:focus,
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-editor select:focus {
+    outline: 2px solid #d4a23c !important;
+    outline-offset: 1px !important;
+    border-color: #d4a23c !important;
+    box-shadow: none !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-score {
+    padding: 6px 14px !important;
+    margin-bottom: 2px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-score__unit {
+    color: #cfc8b8 !important;
+  }
+}
+
+/* 6. Mobile 390px Qimen Nine-Palace Clarity (eliminate 45 boxed micro-tag clutter & badge crowding) */
+@media (max-width: 720px) {
+  html body .product-chart[data-mode="qimen"] .palace-card__fact dt {
+    background: transparent !important;
+    padding: 0 2px 0 0 !important;
+    color: #6b6457 !important;
+    font-size: 9.5px !important;
+    font-weight: 600 !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .palace-card__status {
+    gap: 2px !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .palace-card__status strong {
+    padding: 0.5px 3px !important;
+    font-size: 8.5px !important;
+    line-height: 1.25 !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .palace-card__primary-item--star strong {
+    line-height: 1.12 !important;
+  }
+}
+
+/* ==========================================================================
+   Round 8 — Immersive Ritual Craft (Pair Radar Above-Fold & Mobile 390px)
+   ========================================================================== */
+@media (min-width: 721px) and (max-height: 780px) {
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-panel {
+    gap: 4px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-hero {
+    min-height: 36px !important;
+    padding: 4px 12px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-invite-banner {
+    padding: 4px 12px !important;
+    font-size: 12px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-editor {
+    padding: 4px 12px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-score {
+    padding: 4px 12px !important;
+    margin-bottom: 0 !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-panel .studio-subbar {
+    margin-block: 0 !important;
+    padding: 2px !important;
+  }
+}
+
+@media (max-width: 720px) {
+  html body .page-shell.product-chart .mobile-hero__actions {
+    gap: 6px !important;
+  }
+
+  html body .page-shell.product-chart .mobile-account-trigger {
+    min-height: 30px !important;
+    padding: 4px 8px !important;
+    font-size: 12px !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .palace-card__header {
+    padding-inline: 5px !important;
+    gap: 2px !important;
+  }
+}
+
+/* ==========================================================================
+   Round 9 — 4K (3840x2160) & Mobile (390x844) Extreme-Resolution Pixel Polish
+   ========================================================================== */
+
+/* 1. Desktop Qimen time-stepper right-alignment parity with Bazi + Pair hero border subtraction */
+@media (min-width: 721px) {
+  html body .page-shell.product-chart[data-mode="qimen"] .chart-time-stepper {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+    padding: 4px 10px 6px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-hero {
+    border: 0 !important;
+    background: transparent !important;
+    padding: 2px 4px !important;
+    min-height: 36px !important;
+  }
+}
+
+/* 2. 4K / Spacious Desktop (>=1440x820 logical, incl. 3840x2160 @ zoom 2.4 -> 1600x900) Qimen Horological Scale */
+@media (min-width: 1400px) and (min-height: 820px) {
+  html body .product-chart[data-mode="qimen"] .paipan-workspace .palace-grid > .palace-card {
+    padding: 8px 10px !important;
+    gap: 6px !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .palace-card__header h3 {
+    font-size: 19px !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .palace-card__primary {
+    gap: 6px !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .palace-card__primary-item {
+    gap: 4px !important;
+    padding: 8px 4px !important;
+    border-radius: 8px !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .palace-card__primary-item span {
+    font-size: 11px !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .palace-card__primary-item strong {
+    font-family: var(--paipan-font-serif) !important;
+    font-size: 17px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.01em !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .palace-card__primary-item--star strong {
+    font-size: 15.5px !important;
+    letter-spacing: -0.02em !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .palace-card__facts {
+    gap: 4px 8px !important;
+    padding-top: 6px !important;
+  }
+
+  html body .product-chart[data-mode="qimen"] .palace-card__fact dd {
+    font-size: 13px !important;
+  }
+}
+
+/* 3. Mobile 390x844 Bazi Six-Pillar Zero-Clip, Qimen Single-Row Header, Balanced Dock & Colophon Footer */
+@media (max-width: 720px) {
+  /* Bazi 6-pillar table: fix clipped top labels (年柱/流年) and right-clipped 2030年 · 一月 */
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row > * {
+    padding: 3px 2px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row--head > strong {
+    min-height: 36px !important;
+    padding: 4px 2px !important;
+    gap: 2px !important;
+    overflow: visible !important;
+    font-size: 0.86rem !important;
+    line-height: 1.15 !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row--head > strong small {
+    font-size: 8.5px !important;
+    line-height: 1.15 !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row--glyph > strong {
+    min-height: 32px !important;
+    font-size: 1.32rem !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row--hidden > div,
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row--shensha > div {
+    padding: 3px 2px !important;
+    gap: 2px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row--timing small {
+    white-space: normal !important;
+    font-size: 9px !important;
+    line-height: 1.2 !important;
+    text-align: center !important;
+    word-break: keep-all !important;
+  }
+
+  /* Qimen 9-palace mobile: keep all 3 top-row headers single-line & prevent 天芮天禽 2-line crush */
+  html body .page-shell.product-chart[data-mode="qimen"] .palace-grid {
+    aspect-ratio: auto !important;
+    max-height: none !important;
+    grid-auto-rows: minmax(126px, auto) !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="qimen"] .palace-card {
+    padding: 5px 4px !important;
+    gap: 4px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="qimen"] .palace-card__header {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    padding-inline: 2px !important;
+    gap: 2px !important;
+    min-height: 18px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="qimen"] .palace-card__status {
+    flex-wrap: nowrap !important;
+    gap: 1.5px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="qimen"] .palace-card__status strong {
+    padding: 0 2.5px !important;
+    font-size: 8px !important;
+    line-height: 1.3 !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="qimen"] .palace-card__primary-item {
+    justify-content: center !important;
+    min-height: 36px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="qimen"] .palace-card__primary-item--star strong {
+    max-width: 2.35em !important;
+    font-size: 11px !important;
+    line-height: 1.08 !important;
+    letter-spacing: -0.02em !important;
+    white-space: normal !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
+  }
+
+  /* Mobile bottom dock: give 6-char 复制盘面资料 comfortable horizontal breathing */
+  html body .page-shell.product-chart .mobile-action-bar .mobile-action--materials {
+    flex: 1.22 1 0 !important;
+    padding-inline: 2px !important;
+    font-size: 10.5px !important;
+    letter-spacing: -0.02em !important;
+  }
+
+  /* Mobile colophon footer: clean centered flow without ragged 3-column orphan */
+  html body .page-shell.product-chart .qmdj-footer {
+    padding: 12px 12px !important;
+  }
+
+  html body .page-shell.product-chart .qmdj-footer__compact {
+    justify-content: center !important;
+    align-items: center !important;
+    gap: 6px 12px !important;
+    text-align: center !important;
+    line-height: 1.5 !important;
+  }
+}
+
+/* ==========================================================================
+   Round 10 — Final Flagship Museum Release Polish (1280p / 4K / Mobile 390px)
+   ========================================================================== */
+
+@media (min-width: 721px) {
+  /* 1. Bazi Timeline Tracks: fill width rhythmically on 1280p & 4K (eliminate right-hand blank desert) */
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-timing-track > div button {
+    flex: 1 1 0 !important;
+    min-width: 56px !important;
+    max-width: 116px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-timing-track--month > div button {
+    min-width: 48px !important;
+    max-width: 84px !important;
+  }
+
+  /* 2. Pair Editor Focus: crisp single-halo focus instead of double-gold railroad box */
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-editor input:focus,
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-editor select:focus {
+    outline: none !important;
+    border-color: #b8841f !important;
+    box-shadow: 0 0 0 2px rgba(212, 162, 60, 0.24) !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-editor input:focus-visible,
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-editor select:focus-visible {
+    outline: 2px solid #d4a23c !important;
+    outline-offset: 2px !important;
+    box-shadow: none !important;
+  }
+}
+
+@media (max-width: 720px) {
+  /* 3. Mobile 390px Header Proportion & Timestamp Hairline */
+  html body .page-shell.product-chart .mobile-account-trigger {
+    min-height: 28px !important;
+    height: 28px !important;
+    padding: 0 8px !important;
+    font-size: 11.5px !important;
+  }
+
+  html body .page-shell.product-chart .mobile-hero .chart-toolbar__readout {
+    padding-top: 4px !important;
+    margin-top: 2px !important;
+    border-top: 1px solid rgba(255, 250, 238, 0.08) !important;
+  }
+
+  /* 4. Mobile 9-Palace Grid: Swiss-watch columnar facts matrix & comfortable edge margins */
+  html body .page-shell.product-chart[data-mode="qimen"] .palace-grid {
+    grid-auto-rows: minmax(132px, auto) !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="qimen"] .palace-card {
+    padding: 6px 6px !important;
+    gap: 4px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="qimen"] .palace-card__facts {
+    gap: 2px 4px !important;
+    padding-top: 4px !important;
+    border-top: 1px solid rgba(24, 33, 47, 0.08) !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="qimen"] .palace-card__fact {
+    display: flex !important;
+    align-items: baseline !important;
+    gap: 3px !important;
+    min-width: 0 !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="qimen"] .palace-card__fact dt {
+    flex: 0 0 auto !important;
+    padding: 0 !important;
+    font-size: 9px !important;
+    color: #70695b !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="qimen"] .palace-card__fact dd {
+    font-size: 10.5px !important;
+    line-height: 1.25 !important;
+    letter-spacing: -0.02em !important;
+    text-align: left !important;
+    color: #18212f !important;
+  }
+
+  /* 5. Mobile Bottom Dock: refined upward elevation shadow separating dock from scroll content */
+  html body .page-shell.product-chart .mobile-action-bar {
+    border-top: 1px solid rgba(24, 33, 47, 0.16) !important;
+    box-shadow: 0 -8px 20px -6px rgba(24, 33, 47, 0.14) !important;
+  }
 }
 
 

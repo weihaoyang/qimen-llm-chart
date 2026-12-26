@@ -113,15 +113,15 @@ function PairPillarTable({ left, right }: { left: NormalizedBaziChart; right: No
   );
 }
 
-const RADAR_CENTER = { x: 160, y: 148 } as const;
-const RADAR_MAX_RADIUS = 82;
+const RADAR_CENTER = { x: 160, y: 142 } as const;
+const RADAR_MAX_RADIUS = 76;
 const RADAR_RING_LEVELS = [0.25, 0.5, 0.75, 1] as const;
 const RADAR_LABEL_ANCHORS = [
-  { x: 160, y: 26, scoreY: 44, anchor: "middle" as const },
-  { x: 250, y: 118, scoreY: 134, anchor: "start" as const },
-  { x: 218, y: 242, scoreY: 258, anchor: "middle" as const },
-  { x: 102, y: 242, scoreY: 258, anchor: "middle" as const },
-  { x: 70, y: 118, scoreY: 134, anchor: "end" as const },
+  { x: 160, y: 24, scoreY: 42, anchor: "middle" as const },
+  { x: 246, y: 114, scoreY: 132, anchor: "start" as const },
+  { x: 218, y: 230, scoreY: 248, anchor: "middle" as const },
+  { x: 102, y: 230, scoreY: 248, anchor: "middle" as const },
+  { x: 74, y: 114, scoreY: 132, anchor: "end" as const },
 ] as const;
 
 const TONE_LABELS: Record<RelationshipAxisTone, string> = {
@@ -165,7 +165,7 @@ function RelationshipSynergyRadar({ radar }: { radar: RelationshipRadar }) {
       <div className={radarStyles.chartCol}>
         <svg
           className={radarStyles.svg}
-          viewBox="0 0 320 284"
+          viewBox="0 0 320 264"
           role="img"
           aria-label={ariaLabel}
         >
@@ -232,6 +232,13 @@ function RelationshipSynergyRadar({ radar }: { radar: RelationshipRadar }) {
             data-radar-polygon="true"
             points={dataPoints}
             fill={`url(#${polyGradId})`}
+          />
+          <circle
+            className={radarStyles.originDot}
+            cx={RADAR_CENTER.x}
+            cy={RADAR_CENTER.y}
+            r={2.2}
+            aria-hidden="true"
           />
 
           {/* Vertex dots + crisp Chinese labels & tabular scores */}
@@ -402,13 +409,13 @@ function RelationshipSynergyRadar({ radar }: { radar: RelationshipRadar }) {
                   <span className={`${radarStyles.toneTag} ${toneTagClass}`}>
                     {TONE_LABELS[axis.tone]}
                   </span>
+                  <div className={radarStyles.axisTrack} aria-hidden="true">
+                    <span
+                      className={`${radarStyles.axisFill} ${fillClass}`}
+                      style={{ width: `${axis.score > 0 ? Math.max(axis.score, 3) : 0}%` }}
+                    />
+                  </div>
                   <span className={radarStyles.axisValue}>{axis.score}</span>
-                </div>
-                <div className={radarStyles.axisTrack} aria-hidden="true">
-                  <span
-                    className={`${radarStyles.axisFill} ${fillClass}`}
-                    style={{ width: `${axis.score}%` }}
-                  />
                 </div>
                 <p className={radarStyles.axisInsight}>{axis.insight}</p>
               </li>

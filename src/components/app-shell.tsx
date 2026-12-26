@@ -2850,7 +2850,10 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
   const mobileActionBar = isMobile ? (
     <nav className="mobile-action-bar" aria-label="排盘操作">
       {mode !== "research" && !classicWorkspace ? (
-        <button type="button" className="mobile-action" aria-expanded={birthLibraryOpen} onClick={() => setBirthLibraryOpen((value) => !value)}>出生档案</button>
+        <button type="button" className="mobile-action" aria-expanded={birthLibraryOpen} onClick={() => setBirthLibraryOpen((value) => !value)}>
+          <UserRound size={15} strokeWidth={2} aria-hidden="true" />
+          <span>出生档案</span>
+        </button>
       ) : null}
       <div className="mobile-action mobile-action--materials" data-tour="materials">
         <ChartMaterials

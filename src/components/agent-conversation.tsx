@@ -927,9 +927,11 @@ export function AgentConversation(props: InspectorPanelProps) {
             aria-expanded={crisisGuideOpen}
             onClick={() => setCrisisGuideOpen((open) => !open)}
           >
-            <span>
-              AI 情绪陪伴非医疗诊断 · 24h 援助{" "}
-              <strong>{CRISIS_HOTLINES[0].number}</strong> / <strong>{CRISIS_HOTLINES[1].number}</strong>
+            <span className={styles.crisisSummary}>
+              <span className={styles.crisisLabel}>AI 情绪陪伴非医疗诊断</span>
+              <span className={styles.crisisHotlines}>
+                24h 援助 <strong>{CRISIS_HOTLINES[0].number}</strong> / <strong>{CRISIS_HOTLINES[1].number}</strong>
+              </span>
             </span>
             <span className={styles.crisisMore}>{crisisGuideOpen ? "收起" : "求助指引"}</span>
           </button>
@@ -955,8 +957,15 @@ export function AgentConversation(props: InspectorPanelProps) {
       </section>
     ) : null}
     {toolEvents.some((event) => event.type === "tool_start" || event.type === "tool_result" || event.type === "chart_update") ? <div className={styles.toolCards} aria-label="工具调用记录">{toolEvents.filter((event) => event.type === "tool_start" || event.type === "tool_result" || event.type === "chart_update").slice(-4).map((event, index) => <div className={styles.toolCard} key={`${event.type}-${index}`}><strong>{event.type === "tool_start" ? `调用 ${event.toolName}` : event.type === "tool_result" ? `${event.toolName} · ${event.status === "success" ? "完成" : "失败"}` : "盘面已更新"}</strong><span>{event.type === "tool_start" ? `关键参数：${event.inputSummary ?? "参数已校验"}` : event.summary}</span>{event.type === "chart_update" && event.calibration ? <><small>候选时辰：{event.calibration.candidates.map((candidate: { time: string }) => candidate.time).join("、")}。{event.calibration.evidence ? `已确认：${event.calibration.evidence}。` : ""}{event.calibration.instruction}</small><div className={styles.toolCardActions}>{event.calibration.candidates.map((candidate) => <button type="button" key={candidate.time} onClick={() => props.onChartContextUpdate?.({ ...event, profile: candidate.profile, structuredText: candidate.structuredText, jsonPayload: candidate.jsonPayload })}>应用 {candidate.time}</button>)}</div></> : null}{event.type === "chart_update" ? <div className={styles.toolCardActions}><button type="button" onClick={() => props.onChartContextUpdate?.(event)}>应用到当前盘面</button><button type="button" onClick={() => props.agentStreamConfig?.onRestoreChartContext?.()}>恢复上一盘面</button></div> : null}</div>)}</div> : null}
-    <ThreadPrimitive.Viewport className={styles.viewport} data-agent-conversation="viewport">
-      <ThreadPrimitive.If empty><div className={styles.welcome}><span>{modeDisplay.heading}</span><div>{modeDisplay.prompts.map((prompt) => <button type="button" key={prompt.label} onClick={() => runtime.thread.composer.setText(prompt.question)}>{prompt.label} <b aria-hidden="true">↗</b></button>)}</div></div></ThreadPrimitive.If>
+    <ThreadPrimitive.Viewport
+      className={`${styles.viewport}${conversationMode === "counseling" && calmToolsOpen ? ` ${styles.viewportCalmFocus}` : ""}`}
+      data-agent-conversation="viewport"
+    >
+      <ThreadPrimitive.If empty>
+        {!(conversationMode === "counseling" && calmToolsOpen) ? (
+          <div className={styles.welcome}><span>{modeDisplay.heading}</span><div>{modeDisplay.prompts.map((prompt) => <button type="button" key={prompt.label} onClick={() => runtime.thread.composer.setText(prompt.question)}>{prompt.label} <b aria-hidden="true">↗</b></button>)}</div></div>
+        ) : null}
+      </ThreadPrimitive.If>
       <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage }} />
       <ThreadPrimitive.If running><p className={styles.generating} role="status">● 正在生成回答…</p></ThreadPrimitive.If>
       {toolStatus ? <p className={styles.toolStatus} role="status">◇ {toolStatus}</p> : null}

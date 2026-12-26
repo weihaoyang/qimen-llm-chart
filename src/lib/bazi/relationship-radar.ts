@@ -383,7 +383,7 @@ export const deriveRelationshipRadar = (
   const summary =
     strongestAxis.key === growthAxis.key
       ? `五维分布均衡（均分 ${averageScore}），适合通过日常小步协作检验节奏。`
-      : `核心优势在「${strongestAxis.label}」（${strongestAxis.score}），优先共建「${growthAxis.label}」（${growthAxis.score}）边界。`;
+      : `核心优势在「${strongestAxis.label}」（${strongestAxis.score}），优先打磨「${growthAxis.label}」（${growthAxis.score}）的日常默契。`;
 
   return {
     axes,
