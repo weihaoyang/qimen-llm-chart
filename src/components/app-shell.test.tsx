@@ -461,4 +461,43 @@ describe("AppShell", () => {
       expect(screen.getByRole("button", { name: label })).toBeEnabled();
     }
   }, 60000);
+
+  it("consolidates secondary utilities and Trinity links into an Escape-closable 工具 popover menu", async () => {
+    const { container } = render(<AppShell platformConfig={{
+      baseUrl: "https://platform.singseq.com",
+      productCode: "qimen",
+    }} />);
+
+    await screen.findByRole("heading", { name: "知几" }, { timeout: 30000 });
+
+    // Strict DESIGN.md subtraction gates: <= 5 top-level desktop anchors, no dead agent-entry
+    // node, no duplicate desktop qimen-handoff-card, and single primary login control in header.
+    const hero = container.querySelector("header.observatory-hero");
+    expect(hero).not.toBeNull();
+    expect(hero?.children.length).toBeLessThanOrEqual(5);
+    expect(container.querySelector(".observatory-hero__agent-entry")).toBeNull();
+    expect(container.querySelector(".qimen-handoff-card")).toBeNull();
+
+    const toolsTrigger = screen.getByRole("button", { name: "工具" });
+    expect(toolsTrigger).toHaveAttribute("aria-haspopup", "menu");
+    expect(toolsTrigger).toHaveAttribute("aria-expanded", "false");
+
+    fireEvent.click(toolsTrigger);
+    expect(toolsTrigger).toHaveAttribute("aria-expanded", "true");
+
+    const menu = screen.getByRole("menu", { name: "工具箱" });
+    expect(menu).toHaveClass("is-open");
+    expect(menu.textContent).toContain("复制盘面资料");
+    expect(menu.textContent).toContain("出生档案");
+    expect(menu.textContent).toContain("用户中心与额度");
+    expect(menu.textContent).toContain("资料库");
+    expect(menu.textContent).toContain("使用说明");
+    expect(menu.textContent).toContain("手机 App");
+    expect(menu.textContent).toContain("测评中心");
+    expect(menu.textContent).toContain("胜天半子");
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(toolsTrigger).toHaveAttribute("aria-expanded", "false");
+    expect(menu).not.toHaveClass("is-open");
+  }, 60000);
 });

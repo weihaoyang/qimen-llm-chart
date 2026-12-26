@@ -168,7 +168,7 @@ export function VedicPanel({
                   </div>
                 }
                 renderItem={(item) => (
-                  <div className={`vedic-matrix__row${item.code === definition.code ? " is-active" : ""}`} key={item.code} onClick={() => onVargaChange?.(item.code)} role="button" tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") onVargaChange?.(item.code); }}>
+                  <div className={`vedic-matrix__row${item.code === definition.code ? " is-active" : ""}`} key={item.code} onClick={() => onVargaChange?.(item.code)} role="button" tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); onVargaChange?.(item.code); } }}>
                     <b>{item.code}<small>{item.zh}</small></b>
                     {GRAHAS.map((graha) => {
                       const rasi = positionOf(item.code, graha.id);

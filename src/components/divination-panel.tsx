@@ -14,8 +14,8 @@ import { ProvenanceBlock } from "./provenance-block";
 import { PagedGrid, StudioShell } from "./studio-shell";
 
 type Props =
-  | { kind: "astro"; value: AstroChart; onCopyJson?: () => void; jsonCopied?: boolean; onRequestLocation?: () => void; onCopyInviteLink?: () => void; inviteCopied?: boolean }
-  | { kind: "human-design"; value: HumanDesignChart; onCopyJson?: () => void; jsonCopied?: boolean; onCopyInviteLink?: () => void; inviteCopied?: boolean }
+  | { kind: "astro"; value: AstroChart; onCopyJson?: () => void; jsonCopied?: boolean; onRequestLocation?: () => void; onCopyInviteLink?: () => void; inviteCopied?: boolean; inviteBanner?: string | null; onDismissInviteBanner?: () => void }
+  | { kind: "human-design"; value: HumanDesignChart; onCopyJson?: () => void; jsonCopied?: boolean; onCopyInviteLink?: () => void; inviteCopied?: boolean; inviteBanner?: string | null; onDismissInviteBanner?: () => void; initialTab?: "graph" | "activations" | "overlay" }
   | { kind: "tarot"; value: TarotReading; onRedraw?: () => void; onCopyJson?: () => void; jsonCopied?: boolean; onSpreadChange?: (spreadId: TarotSpreadId) => void };
 
 const astroStats = [["太阳", "sun"], ["月亮", "moon"], ["上升", "ascendant"]] as const;
@@ -25,11 +25,14 @@ const planetLabels: Record<string, string> = { sun: "太阳", earth: "地球", m
 export function DivinationPanel(props: Props) {
   const { kind, value } = props;
   const [astroTab, setAstroTab] = useState<"wheel" | "planets" | "aspects">("wheel");
-  const [hdTab, setHdTab] = useState<"graph" | "activations" | "overlay">("graph");
+  const [hdTab, setHdTab] = useState<"graph" | "activations" | "overlay">(
+    kind === "human-design" ? (props.initialTab ?? "graph") : "graph",
+  );
   const [transit, setTransit] = useState<HumanDesignTransit | null>(null);
   const [partnerDatetime, setPartnerDatetime] = useState("");
   const [partnerChart, setPartnerChart] = useState<HumanDesignChart | null>(null);
   const [composite, setComposite] = useState<HumanDesignComposite | null>(null);
+  const [compositeError, setCompositeError] = useState<string | null>(null);
 
   if (kind === "astro") {
     return (
@@ -66,6 +69,22 @@ export function DivinationPanel(props: Props) {
         </header>
 
         <div className="studio-stage">
+          {props.inviteBanner ? (
+            <div className="bazi-invite-banner" role="status">
+              <strong>✦ 好友星盘邀请已载入</strong>
+              <span>{props.inviteBanner}</span>
+              {props.onDismissInviteBanner ? (
+                <button
+                  type="button"
+                  className="bazi-invite-banner__close"
+                  aria-label="关闭邀请提示"
+                  onClick={props.onDismissInviteBanner}
+                >
+                  ×
+                </button>
+              ) : null}
+            </div>
+          ) : null}
           <div className={astroTab === "wheel" ? "studio-pane is-active" : "studio-pane"} data-pane="wheel">
             {!value.complete ? (
               <InputNotice
@@ -190,6 +209,22 @@ export function DivinationPanel(props: Props) {
         </header>
 
         <div className="studio-stage">
+          {props.inviteBanner ? (
+            <div className="bazi-invite-banner" role="status">
+              <strong>✦ 好友人类图合图邀请已载入</strong>
+              <span>{props.inviteBanner}</span>
+              {props.onDismissInviteBanner ? (
+                <button
+                  type="button"
+                  className="bazi-invite-banner__close"
+                  aria-label="关闭邀请提示"
+                  onClick={props.onDismissInviteBanner}
+                >
+                  ×
+                </button>
+              ) : null}
+            </div>
+          ) : null}
           <div className={hdTab === "graph" ? "studio-pane is-active" : "studio-pane"} data-pane="graph">
             <HumanDesignBodygraph chart={value} partner={partnerChart} />
           </div>
@@ -224,9 +259,10 @@ export function DivinationPanel(props: Props) {
             {hdVariableLine ? <p className="divination-panel__note"><span>四变量</span>{hdVariableLine}</p> : null}
             {transit ? <p className="divination-panel__note"><span>流日 {transit.at}</span>激活门 {transit.gates.join(" / ")} · 新增通道 {transit.overlay.newChannels.map((channel) => `${channel.gates.join("-")} ${channel.name}`).join("、") || "无"} · 新增中心 {transit.overlay.newCenters.join("、") || "无"}</p> : null}
             <div className="divination-panel__composite">
-              <label><span>合图对方出生时间</span><input type="datetime-local" value={partnerDatetime} onChange={(event) => setPartnerDatetime(event.target.value)} aria-label="合图对方出生时间" /></label>
-              <button type="button" className="divination-panel__action" disabled={!partnerDatetime} onClick={() => { try { const partner = buildHumanDesignChartFromDatetime(partnerDatetime, value.input.timeZone); setPartnerChart(partner); setComposite(buildHumanDesignComposite(value, partner)); } catch { setPartnerChart(null); setComposite(null); } }}>生成合图</button>
+              <label><span>合图对方出生时间</span><input type="datetime-local" value={partnerDatetime} onChange={(event) => { setPartnerDatetime(event.target.value); setCompositeError(null); }} aria-label="合图对方出生时间" /></label>
+              <button type="button" className="divination-panel__action" disabled={!partnerDatetime} onClick={() => { try { const partner = buildHumanDesignChartFromDatetime(partnerDatetime, value.input.timeZone); setPartnerChart(partner); setComposite(buildHumanDesignComposite(value, partner)); setCompositeError(null); } catch { setPartnerChart(null); setComposite(null); setCompositeError("日期时间格式无效，请重新选择出生时间后再生成合图。"); } }}>生成合图</button>
             </div>
+            {compositeError ? <p className="divination-panel__note" role="alert">{compositeError}</p> : null}
             {composite ? <p className="divination-panel__note"><span>合图</span>{composite.type} · {composite.authority} · 定义 {composite.definition} · 通道 {composite.channels.length}（新增 {composite.newChannels.map((channel) => channel.gates.join("-")).join("、") || "无"}）</p> : null}
             <p className="divination-panel__note">{value.disclaimer}</p>
             <ProvenanceBlock system={kind} />

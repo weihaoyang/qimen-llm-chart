@@ -41,7 +41,7 @@
     width: 100% !important;
     max-width: 100% !important;
     height: auto !important;
-    min-height: 100svh !important;
+    min-height: calc(100svh / var(--ui-zoom, 1)) !important;
     max-height: none !important;
     margin: 0 !important;
     padding: 0 0 calc(58px + env(safe-area-inset-bottom)) !important;
@@ -275,7 +275,7 @@
   html body .page-shell.product-chart .mobile-sheet__panel {
     position: relative;
     z-index: 1;
-    max-height: 84svh;
+    max-height: calc(84svh / var(--ui-zoom, 1));
     overflow: auto;
     overscroll-behavior: contain;
     padding-bottom: calc(12px + env(safe-area-inset-bottom));
@@ -447,7 +447,7 @@
     display: flex !important;
     flex-direction: column !important;
     height: auto !important;
-    min-height: 100svh !important;
+    min-height: calc(100svh / var(--ui-zoom, 1)) !important;
     overflow: visible !important;
     padding: 0 0 calc(58px + env(safe-area-inset-bottom)) !important;
   }
@@ -564,10 +564,10 @@
 
   html body .page-shell.product-chart[data-mode="qimen"] .palace-grid {
     display: grid !important;
-    width: min(100%, calc(100dvh - 264px)) !important;
+    width: min(100%, calc(100dvh / var(--ui-zoom, 1) - 264px)) !important;
     height: auto !important;
     max-width: 100% !important;
-    max-height: calc(100dvh - 264px) !important;
+    max-height: calc(100dvh / var(--ui-zoom, 1) - 264px) !important;
     aspect-ratio: 1 / 1 !important;
     justify-self: center !important;
     align-self: start !important;
@@ -682,8 +682,8 @@
   }
 
   html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas {
-    width: min(100%, calc(100dvh - 256px)) !important;
-    max-height: calc(100dvh - 256px) !important;
+    width: min(100%, calc(100dvh / var(--ui-zoom, 1) - 256px)) !important;
+    max-height: calc(100dvh / var(--ui-zoom, 1) - 256px) !important;
     margin-inline: auto !important;
   }
 
@@ -719,7 +719,7 @@
     margin-top: 6px !important;
   }
   html body .page-shell.product-chart[data-mode="research"] .kline-chart.is-full .kline-chart__frame {
-    height: clamp(220px, calc(100dvh - 390px), 310px) !important;
+    height: clamp(220px, calc(100dvh / var(--ui-zoom, 1) - 390px), 310px) !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars {

@@ -4,10 +4,22 @@ import { captureCalculation } from "@/lib/calculation-result";
 
 import dynamic from "next/dynamic";
 import { ProductAccountCenter } from "./product-account-center";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
+import { hasActiveDialog, useDialogAccessibility } from "@/lib/a11y/dialog";
 import type { Position } from "3meta";
-import { Clock, GripVertical, Smartphone, Sparkles } from "lucide-react";
+import {
+  BookOpen,
+  ChevronDown,
+  Clock,
+  Compass,
+  ExternalLink,
+  GripVertical,
+  HelpCircle,
+  Smartphone,
+  Sparkles,
+  UserRound,
+} from "lucide-react";
 import { AppDownloadModal } from "./app-download-modal";
 import { DailyPulseDrawer } from "./daily-pulse-drawer";
 import { Button } from "@/components/ui/button";
@@ -472,6 +484,123 @@ const EMPTY_RELATIONSHIP_KLINES = {
  */
 const MOBILE_VIEWPORT_QUERY = "(max-width: 720px)";
 
+type ChartHistoryEntry = {
+  id: string;
+  mode: WorkbenchMode;
+  profile: ProfileInput;
+  createdAt: number;
+};
+
+const EMPTY_BIRTH_PROFILES: BirthProfileEntry[] = [];
+const EMPTY_CHART_HISTORY: ChartHistoryEntry[] = [];
+const BIRTH_LIBRARY_KEY = "qmdj-birth-library";
+const BIRTH_LIBRARY_PIN_KEY = "qmdj-birth-library-pin";
+const CHART_HISTORY_KEY = "qmdj-chart-history";
+const APP_STORAGE_EVENT = "qmdj-app-storage-change";
+
+let birthProfilesCacheRaw: string | null = null;
+let birthProfilesCacheVal: BirthProfileEntry[] = EMPTY_BIRTH_PROFILES;
+let chartHistoryCacheRaw: string | null = null;
+let chartHistoryCacheVal: ChartHistoryEntry[] = EMPTY_CHART_HISTORY;
+
+function safeAppStorageGet(key: string): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function emitAppStorageChange() {
+  if (typeof window === "undefined") return;
+  try {
+    window.dispatchEvent(new Event(APP_STORAGE_EVENT));
+  } catch {
+    /* ignore */
+  }
+}
+
+function subscribeAppStorage(onChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener(APP_STORAGE_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(APP_STORAGE_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+function getBirthProfilesSnapshot(): BirthProfileEntry[] {
+  const raw = safeAppStorageGet(BIRTH_LIBRARY_KEY);
+  if (!raw) {
+    birthProfilesCacheRaw = null;
+    birthProfilesCacheVal = EMPTY_BIRTH_PROFILES;
+    return EMPTY_BIRTH_PROFILES;
+  }
+  if (raw === birthProfilesCacheRaw) return birthProfilesCacheVal;
+  const parsed = parseBirthLibrary(raw).entries.slice(0, 50);
+  birthProfilesCacheRaw = raw;
+  birthProfilesCacheVal = parsed;
+  return parsed;
+}
+
+function getPinnedBirthIdSnapshot(): string | null {
+  const raw = safeAppStorageGet(BIRTH_LIBRARY_PIN_KEY);
+  return typeof raw === "string" && raw.trim() ? raw : null;
+}
+
+function getChartHistorySnapshot(): ChartHistoryEntry[] {
+  const raw = safeAppStorageGet(CHART_HISTORY_KEY);
+  if (!raw) {
+    chartHistoryCacheRaw = null;
+    chartHistoryCacheVal = EMPTY_CHART_HISTORY;
+    return EMPTY_CHART_HISTORY;
+  }
+  if (raw === chartHistoryCacheRaw) return chartHistoryCacheVal;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) {
+      chartHistoryCacheRaw = raw;
+      chartHistoryCacheVal = EMPTY_CHART_HISTORY;
+      return EMPTY_CHART_HISTORY;
+    }
+    const valid: ChartHistoryEntry[] = [];
+    for (const item of parsed) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+      const rec = item as Record<string, unknown>;
+      if (
+        typeof rec.id !== "string" ||
+        !rec.id ||
+        typeof rec.mode !== "string" ||
+        !Object.prototype.hasOwnProperty.call(MODE_META, rec.mode) ||
+        !rec.profile ||
+        typeof rec.profile !== "object" ||
+        Array.isArray(rec.profile) ||
+        typeof (rec.profile as Record<string, unknown>).datetime !== "string" ||
+        typeof rec.createdAt !== "number" ||
+        !Number.isFinite(rec.createdAt)
+      ) {
+        continue;
+      }
+      valid.push({
+        id: rec.id,
+        mode: rec.mode as WorkbenchMode,
+        profile: rec.profile as ProfileInput,
+        createdAt: rec.createdAt,
+      });
+      if (valid.length >= 50) break;
+    }
+    chartHistoryCacheRaw = raw;
+    chartHistoryCacheVal = valid;
+    return valid;
+  } catch {
+    chartHistoryCacheRaw = null;
+    chartHistoryCacheVal = EMPTY_CHART_HISTORY;
+    return EMPTY_CHART_HISTORY;
+  }
+}
+
 function useIsMobileViewport(query = MOBILE_VIEWPORT_QUERY) {
   const [isMobile, setIsMobile] = useState(false);
   useEffect(() => {
@@ -499,26 +628,39 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
   const [mode, setMode] = useState<WorkbenchMode>("qimen");
   const [classicWorkspace, setClassicWorkspace] = useState<"daliuren" | null>(null);
   const [formState, setFormState] = useState<ProfileInput>(initialState.defaultInput);
-  const [birthProfiles, setBirthProfiles] = useState<BirthProfileEntry[]>(() => {
-    if (typeof window === "undefined") return [];
-    try { const value = JSON.parse(localStorage.getItem("qmdj-birth-library") || "[]"); return Array.isArray(value) ? value : []; } catch { return []; }
-  });
+  const birthProfiles = useSyncExternalStore(
+    subscribeAppStorage,
+    getBirthProfilesSnapshot,
+    () => EMPTY_BIRTH_PROFILES,
+  );
   const [birthLibraryOpen, setBirthLibraryOpen] = useState(false);
+  const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
+  const toolsMenuRef = useRef<HTMLDivElement | null>(null);
+  const toolsTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const chartAnalysisDialogRef = useRef<HTMLElement | null>(null);
+  const sourceLibraryDialogRef = useRef<HTMLElement | null>(null);
+  const mobileAccountDialogRef = useRef<HTMLElement | null>(null);
+  const mobileBirthDialogRef = useRef<HTMLElement | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+  const agentCopyTimerRef = useRef<number | null>(null);
+  const pairInviteTimerRef = useRef<number | null>(null);
   const [birthName, setBirthName] = useState("");
   const [importStatus, setImportStatus] = useState<string | null>(null);
   const [birthQuery, setBirthQuery] = useState("");
   const [confirmingOverwriteId, setConfirmingOverwriteId] = useState<string | null>(null);
   const [confirmingDeleteId, setConfirmingDeleteId] = useState<string | null>(null);
-  const [pinnedBirthId, setPinnedBirthId] = useState<string | null>(() => {
-    if (typeof window === "undefined") return null;
-    try { return localStorage.getItem("qmdj-birth-library-pin"); } catch { return null; }
-  });
+  const pinnedBirthId = useSyncExternalStore(
+    subscribeAppStorage,
+    getPinnedBirthIdSnapshot,
+    () => null,
+  );
   const [renamingBirthId, setRenamingBirthId] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
-  const [chartHistory, setChartHistory] = useState<Array<{ id: string; mode: WorkbenchMode; profile: ProfileInput; createdAt: number }>>(() => {
-    if (typeof window === "undefined") return [];
-    try { const value = JSON.parse(localStorage.getItem("qmdj-chart-history") || "[]"); return Array.isArray(value) ? value : []; } catch { return []; }
-  });
+  const chartHistory = useSyncExternalStore(
+    subscribeAppStorage,
+    getChartHistorySnapshot,
+    () => EMPTY_CHART_HISTORY,
+  );
   const [partnerFormState, setPartnerFormState] = useState<ProfileInput>(() => ({
     ...initialState.defaultInput,
     datetime: initialState.defaultInput.datetime,
@@ -553,8 +695,11 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
   const [conversationModes, setConversationModes] = useState<Record<WorkbenchMode, AgentConversationMode>>({ qimen: "free", bazi: "free", ziwei: "free", combined: "free", research: "free", astro: "free", "human-design": "free", tarot: "free", "fourth-way": "free", harmonic: "free", huangji: "free", qizheng: "free", "sacred-geometry": "free", runes: "free", uranian: "free", maya: "free", vedic: "free", qabalah: "free", "taiyi-shenshu": "free", akasha: "free", "ziwei-flying": "free", "bazi-tcm": "free" });
   const [agentToolEvents, setAgentToolEvents] = useState<Record<WorkbenchMode, AgentToolEvent[]>>({ qimen: [], bazi: [], ziwei: [], combined: [], research: [], astro: [], "human-design": [], tarot: [], "fourth-way": [], harmonic: [], huangji: [], qizheng: [], "sacred-geometry": [], runes: [], uranian: [], maya: [], vedic: [], qabalah: [], "taiyi-shenshu": [], akasha: [], "ziwei-flying": [], "bazi-tcm": [] });
   const persistBirthProfiles = (next: BirthProfileEntry[]) => {
-    setBirthProfiles(next);
-    try { localStorage.setItem("qmdj-birth-library", JSON.stringify(next)); } catch { /* optional */ }
+    const serialized = JSON.stringify(next);
+    birthProfilesCacheRaw = serialized;
+    birthProfilesCacheVal = next;
+    try { localStorage.setItem(BIRTH_LIBRARY_KEY, serialized); } catch { /* optional */ }
+    emitAppStorageChange();
   };
   const startRenameBirthProfile = (id: string, name: string) => {
     setRenamingBirthId(id);
@@ -596,7 +741,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
     anchor.href = url;
     anchor.download = `知几出生档案-${new Date().toISOString().slice(0, 10)}.json`;
     anchor.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     setImportStatus(`已导出 ${birthProfiles.length} 条`);
   };
   const importBirthProfiles = (file: File) => {
@@ -607,7 +752,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
         setImportStatus(skipped ? `跳过 ${skipped} 条无效记录，没有可导入档案` : "文件中没有可用档案");
         return;
       }
-      persistBirthProfiles(mergeBirthProfiles(birthProfiles, entries));
+      persistBirthProfiles(mergeBirthProfiles(getBirthProfilesSnapshot(), entries));
       setImportStatus(`已导入 ${entries.length} 条${skipped ? `，跳过 ${skipped} 条` : ""}`);
     }).catch(() => setImportStatus("导入失败：无法读取文件"));
   };
@@ -619,11 +764,11 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
   };
   const toggleBirthPin = (id: string) => {
     const next = pinnedBirthId === id ? null : id;
-    setPinnedBirthId(next);
     try {
-      if (next) localStorage.setItem("qmdj-birth-library-pin", next);
-      else localStorage.removeItem("qmdj-birth-library-pin");
+      if (next) localStorage.setItem(BIRTH_LIBRARY_PIN_KEY, next);
+      else localStorage.removeItem(BIRTH_LIBRARY_PIN_KEY);
     } catch { /* optional */ }
+    emitAppStorageChange();
     const target = birthProfiles.find((item) => item.id === id);
     if (target) setImportStatus(next ? `已置顶「${target.name}」` : `已取消置顶「${target.name}」`);
   };
@@ -631,12 +776,12 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
   const [quickChartMode, setQuickChartMode] = useState<"single" | "series">("single");
   const [parametersOpen, setParametersOpen] = useState(false);
   const parameterSnapshot = useRef<{ profile: ProfileInput; settings: QimenSettings; sequence: ChartSequenceInput; quick: "single" | "series" } | null>(null);
-  const cancelParameters = () => {
+  const cancelParameters = useCallback(() => {
     const saved = parameterSnapshot.current;
     if (saved) { setFormState(saved.profile); setQimenSettings(saved.settings); setSequenceFormState(saved.sequence); setQuickChartMode(saved.quick); }
     setError(null);
     setParametersOpen(false);
-  };
+  }, []);
   const parametersPopoverRef = useRef<HTMLElement | null>(null);
   const [researchTool, setResearchTool] = useState<ResearchTool>("trend");
   const [qimenVerificationRows, setQimenVerificationRows] = useState<VerificationRow[]>([]);
@@ -654,8 +799,10 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
   const [compatibilityLoading, setCompatibilityLoading] = useState(false);
   const [baziPairOpen, setBaziPairOpen] = useState(false);
   const [baziInitialTab, setBaziInitialTab] = useState<"board" | "pair" | undefined>(undefined);
+  const [hdInitialTab, setHdInitialTab] = useState<"graph" | "overlay" | undefined>(undefined);
   const [pairInviteCopied, setPairInviteCopied] = useState(false);
   const [pairInviteBanner, setPairInviteBanner] = useState<string | null>(null);
+  const inviteAppliedRef = useRef(false);
   const [chartAnalysisOpen, setChartAnalysisOpen] = useState(false);
   const [sourceLibraryOpen, setSourceLibraryOpen] = useState(false);
   // 布局自解释：首屏不主动弹出说明横幅或阻断式遮罩，仅在用户点「使用说明」时按需展开。
@@ -687,7 +834,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
   // zone exactly once. When `initialNowIso` was supplied by the server, only
   // reconcile if the visitor's browser time zone differs from `HYDRATION_SAFE_TIME_ZONE`.
   useEffect(() => {
-    if (!clock.resolved || clockReconciledRef.current) return;
+    if (!clock.resolved || clockReconciledRef.current || inviteAppliedRef.current) return;
     if (initialClockSeeded.current && clock.timeZone === HYDRATION_SAFE_TIME_ZONE) {
       clockReconciledRef.current = true;
       return;
@@ -1368,9 +1515,12 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
 
     try {
       applyWorkbenchCharts(nextInput, qimenSettings);
-      const nextHistory = [{ id: crypto.randomUUID(), mode, profile: nextInput, createdAt: Date.now() }, ...chartHistory].slice(0, 50);
-      setChartHistory(nextHistory);
-      try { localStorage.setItem("qmdj-chart-history", JSON.stringify(nextHistory)); } catch { /* optional */ }
+      const nextHistory: ChartHistoryEntry[] = [{ id: crypto.randomUUID(), mode, profile: nextInput, createdAt: Date.now() }, ...chartHistory].slice(0, 50);
+      const serialized = JSON.stringify(nextHistory);
+      chartHistoryCacheRaw = serialized;
+      chartHistoryCacheVal = nextHistory;
+      try { localStorage.setItem(CHART_HISTORY_KEY, serialized); } catch { /* optional */ }
+      emitAppStorageChange();
       setParametersOpen(false);
     } catch (nextError) {
       setError(nextError instanceof Error ? nextError.message : "生成排盘失败。");
@@ -1419,6 +1569,9 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
     setCopyState("idle");
     setClassicWorkspace(null);
     setParametersOpen(false);
+    setToolsMenuOpen(false);
+    if (nextMode !== "bazi") setBaziInitialTab(undefined);
+    if (nextMode !== "human-design") setHdInitialTab(undefined);
     syncUrlModeParam(nextMode);
   };
 
@@ -1430,6 +1583,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
     setResearchTool(kind);
     setClassicWorkspace(kind);
     setParametersOpen(false);
+    setToolsMenuOpen(false);
     syncUrlModeParam(kind);
   };
 
@@ -1438,8 +1592,17 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       return;
     }
 
-    await navigator.clipboard.writeText(structuredText);
-    setCopyState("text");
+    try {
+      await navigator.clipboard.writeText(structuredText);
+      setCopyState("text");
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
+        copyTimerRef.current = null;
+        setCopyState((cur) => (cur === "text" ? "idle" : cur));
+      }, 2200);
+    } catch {
+      setError("复制失败，请检查浏览器剪贴板权限或通过「工具 → 复制盘面资料」手动复制。");
+    }
   };
 
   const handleCopyJson = async () => {
@@ -1447,8 +1610,17 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       return;
     }
 
-    await navigator.clipboard.writeText(jsonPayload);
-    setCopyState("json");
+    try {
+      await navigator.clipboard.writeText(jsonPayload);
+      setCopyState("json");
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = window.setTimeout(() => {
+        copyTimerRef.current = null;
+        setCopyState((cur) => (cur === "json" ? "idle" : cur));
+      }, 2200);
+    } catch {
+      setError("复制 JSON 失败，请检查浏览器剪贴板权限或通过「工具 → 复制盘面资料」手动复制。");
+    }
   };
 
   const handleAgentQuestionChange = (value: string) => {
@@ -1470,9 +1642,20 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       return;
     }
 
-    await navigator.clipboard.writeText(content);
-    setAgentResultCopied(true);
-    window.setTimeout(() => setAgentResultCopied(false), 1800);
+    try {
+      await navigator.clipboard.writeText(content);
+      setAgentResultCopied(true);
+      if (agentCopyTimerRef.current !== null) window.clearTimeout(agentCopyTimerRef.current);
+      agentCopyTimerRef.current = window.setTimeout(() => {
+        agentCopyTimerRef.current = null;
+        setAgentResultCopied(false);
+      }, 1800);
+    } catch {
+      setAgentState((current) => ({
+        ...current,
+        [mode]: { ...current[mode], error: "复制失败，请手动选中回答文本复制。" },
+      }));
+    }
   };
 
   // Identity enables the request; only the platform reservation authorizes spending.
@@ -1571,9 +1754,11 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
         setAgentState((current) => ({ ...current, bazi: { ...existing, content: result.content ?? "", model: result.model ?? null, question: "", error: null, loading: false, conversation: nextConversation, sessionStructuredText: pairText, sessionJsonPayload: pairJson, usageAvailable: nextAvailable, usageConsumed: nextConsumed } }));
         saveActiveAgentSession({ mode: "bazi", focus: "双人合盘", structuredText: pairText, jsonPayload: pairJson, messages: nextConversation, usageAvailable: nextAvailable, usageConsumed: nextConsumed, totalTurns: existing.totalTurns, updatedAt: Date.now() });
         setCompatibilityLoading(false);
+        if (isMobile) setChartAnalysisOpen(true);
         return;
       }
-      openPlatformAccount();
+      setCompatibilityLoading(false);
+      await handlePlatformLogin();
     } catch (nextError) {
       setError(nextError instanceof Error ? nextError.message : "双人合盘分析失败。");
       setCompatibilityLoading(false);
@@ -1679,18 +1864,22 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
     const inbound = typeof window !== "undefined" ? parseTrinityInboundHandoff(window.location.search) : null;
     if (inbound) {
       const requestedModeParam = new URLSearchParams(window.location.search).get("mode")?.trim();
-      const targetMode: WorkbenchMode =
-        requestedModeParam === "bazi"
-          ? "bazi"
-          : requestedModeParam === "ziwei"
-            ? "ziwei"
-            : requestedModeParam === "tarot"
-              ? "tarot"
-              : inbound.from === "assessment"
-                ? "bazi"
-                : "qimen";
+      const isDaliurenRequest = requestedModeParam === "daliuren";
+      const targetMode: WorkbenchMode = isDaliurenRequest
+        ? "research"
+        : requestedModeParam && Object.prototype.hasOwnProperty.call(MODE_META, requestedModeParam)
+          ? (requestedModeParam as WorkbenchMode)
+          : inbound.from === "assessment"
+            ? "bazi"
+            : "qimen";
       setShengtianBanner({ open: true, from: inbound.from, topic: inbound.topic, profile: inbound.profile });
       setMode(targetMode);
+      if (isDaliurenRequest) {
+        setResearchTool("daliuren");
+        setClassicWorkspace("daliuren");
+      } else {
+        setClassicWorkspace(null);
+      }
       if (inbound.conversation) {
         setConversationModes((current) => ({ ...current, [targetMode]: inbound.conversation! }));
       }
@@ -1711,11 +1900,18 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
         window.location.hash,
       );
       window.history.replaceState(window.history.state, document.title, cleanedPath);
+      if (isDaliurenRequest) {
+        syncUrlModeParam("daliuren");
+      } else if (targetMode !== "qimen") {
+        syncUrlModeParam(targetMode);
+      }
       return;
     }
     if (typeof window !== "undefined") {
+      const rawParams = new URLSearchParams(window.location.search);
       const invite = parsePairInvite(window.location.search);
       if (invite) {
+        inviteAppliedRef.current = true;
         const inviterInput: ProfileInput = {
           ...initialState.defaultInput,
           calendarMode: "solar",
@@ -1733,24 +1929,33 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
           setBaziChart(generated.baziChart);
           setZiweiChart(generated.ziweiChart);
         } catch {
-          /* keep default chart if invite payload fails validation */
+          setError("邀请链接中的出生资料无法解析，已保留默认盘面。");
         }
         setClassicWorkspace(null);
+        const inviterTimeLabel = `${invite.datetime.replace("T", " ")}（${invite.gender === "female" ? "女" : "男"}）`;
         if (invite.mode === "human-design") {
           setMode("human-design");
+          setHdInitialTab("overlay");
+          setPairInviteBanner(`第一人：${inviterTimeLabel} · 在下方「流日与合图」填写你的出生时间即可生成人类图合图`);
         } else if (invite.mode === "astro") {
           setMode("astro");
+          setPairInviteBanner(`好友星盘：${inviterTimeLabel} · 可直接查看星盘与相位，或点右上「改时间」切换为自己的盘面`);
         } else {
           setMode("bazi");
           setBaziPairOpen(true);
           setBaziInitialTab("pair");
+          setPairInviteBanner(
+            `第一人：${inviterTimeLabel} · 在下方填写你的出生时间即可 3 秒生成双人合盘`,
+          );
         }
-        setPairInviteBanner(
-          `第一人：${invite.datetime.replace("T", " ")}（${invite.gender === "female" ? "女" : "男"}）· 在下方填写你的出生时间即可 3 秒生成双人合盘`,
-        );
         const cleaned = stripPairInviteParams(window.location.pathname, window.location.search, window.location.hash);
         window.history.replaceState(window.history.state, document.title, cleaned);
         return;
+      }
+      if (rawParams.get("invite") === "1") {
+        setError("好友邀请链接中的出生时间格式无效，已加载默认盘面。");
+        const cleaned = stripPairInviteParams(window.location.pathname, window.location.search, window.location.hash);
+        window.history.replaceState(window.history.state, document.title, cleaned);
       }
       const requestedMode = new URLSearchParams(window.location.search).get("mode")?.trim();
       if (requestedMode === "daliuren") {
@@ -1795,7 +2000,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       totalTurns: nextState.totalTurns,
       updatedAt: Date.now(),
     });
-  }, []);
+  }, [initialState.defaultInput, initialState.defaultQimenSettings]);
 
   // `agentStreamConfig` is rebuilt on every render, but the `onFinish` callback it
   // hands out is captured by the stream when the request starts and may run
@@ -1894,24 +2099,32 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
     try {
       await navigator.clipboard.writeText(url);
       setPairInviteCopied(true);
-      window.setTimeout(() => setPairInviteCopied(false), 2400);
+      if (pairInviteTimerRef.current !== null) window.clearTimeout(pairInviteTimerRef.current);
+      pairInviteTimerRef.current = window.setTimeout(() => {
+        pairInviteTimerRef.current = null;
+        setPairInviteCopied(false);
+      }, 2400);
     } catch {
-      window.prompt("复制以下 1 对 1 合盘邀请链接发给好友：", url);
+      try {
+        window.prompt("复制以下 1 对 1 合盘邀请链接发给好友：", url);
+      } catch {
+        setPairInviteBanner(`邀请链接已生成，请手动复制：${url}`);
+      }
     }
   };
 
-  const handleDownloadShareCard = () => {
-    void downloadChartShareCardPng({
+  const handleDownloadShareCard = () =>
+    downloadChartShareCardPng({
       modeTitle: classicWorkspace === "daliuren" ? "大六壬" : activeModeMeta.title,
       datetimeLabel: normalizedProfile.normalized.datetime.replace("T", " ").slice(0, 16),
       structuredText,
     });
-  };
 
   const agentInspector = (
     <InspectorPanel
       agentTitle={classicWorkspace === "daliuren" ? "大六壬 Agent 分析" : "AI 分析"}
       onShareCard={handleDownloadShareCard}
+      onOpenAccount={openPlatformAccount}
       agentAngles={classicWorkspace === "daliuren" ? DALIUREN_AGENT_ANGLES : AGENT_ANALYSIS_ANGLES[mode]}
       agentError={agentState[mode].error}
       agentConversation={agentState[mode].conversation}
@@ -1962,40 +2175,111 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
   };
 
   useEffect(() => {
-    if (!sourceLibraryOpen && !chartAnalysisOpen && !birthLibraryOpen && !mobileAccountOpen) return;
+    return () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+      if (agentCopyTimerRef.current !== null) window.clearTimeout(agentCopyTimerRef.current);
+      if (pairInviteTimerRef.current !== null) window.clearTimeout(pairInviteTimerRef.current);
+    };
+  }, []);
+
+  const closeChartAnalysis = useCallback(() => setChartAnalysisOpen(false), []);
+  const closeSourceLibrary = useCallback(() => setSourceLibraryOpen(false), []);
+  const closeMobileAccount = useCallback(() => setMobileAccountOpen(false), []);
+  const closeMobileBirth = useCallback(() => setBirthLibraryOpen(false), []);
+
+  useDialogAccessibility({
+    open: mode !== "research" && parametersOpen,
+    containerRef: parametersPopoverRef,
+    onClose: cancelParameters,
+  });
+
+  useDialogAccessibility({
+    open: chartAnalysisOpen,
+    containerRef: chartAnalysisDialogRef,
+    onClose: closeChartAnalysis,
+  });
+
+  useDialogAccessibility({
+    open: sourceLibraryOpen,
+    containerRef: sourceLibraryDialogRef,
+    onClose: closeSourceLibrary,
+  });
+
+  useDialogAccessibility({
+    open: isMobile && mobileAccountOpen,
+    containerRef: mobileAccountDialogRef,
+    onClose: closeMobileAccount,
+  });
+
+  useDialogAccessibility({
+    open: isMobile && birthLibraryOpen && mode !== "research" && !classicWorkspace,
+    containerRef: mobileBirthDialogRef,
+    onClose: closeMobileBirth,
+  });
+
+  useEffect(() => {
+    if (!toolsMenuOpen && !(birthLibraryOpen && !isMobile)) return;
 
     const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      if (sourceLibraryOpen) {
-        setSourceLibraryOpen(false);
-      } else if (chartAnalysisOpen) {
-        setChartAnalysisOpen(false);
-      } else if (birthLibraryOpen) {
+      if (event.key !== "Escape" || hasActiveDialog()) return;
+      if (toolsMenuOpen) {
+        setToolsMenuOpen(false);
+        toolsTriggerRef.current?.focus();
+      } else if (birthLibraryOpen && !isMobile) {
         if (renamingBirthId) return;
         setBirthLibraryOpen(false);
-      } else if (mobileAccountOpen) {
-        setMobileAccountOpen(false);
+        toolsTriggerRef.current?.focus();
       }
     };
 
     document.addEventListener("keydown", closeOnEscape);
     return () => document.removeEventListener("keydown", closeOnEscape);
-  }, [sourceLibraryOpen, chartAnalysisOpen, birthLibraryOpen, mobileAccountOpen, renamingBirthId]);
+  }, [toolsMenuOpen, birthLibraryOpen, isMobile, renamingBirthId]);
 
   useEffect(() => {
-    if (!parametersOpen) {
+    if (!toolsMenuOpen && !(birthLibraryOpen && !isMobile)) return;
+    const handleOutsidePointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (target && toolsMenuRef.current?.contains(target)) return;
+      if (toolsMenuOpen) setToolsMenuOpen(false);
+      if (birthLibraryOpen && !isMobile) setBirthLibraryOpen(false);
+    };
+    document.addEventListener("pointerdown", handleOutsidePointerDown);
+    return () => document.removeEventListener("pointerdown", handleOutsidePointerDown);
+  }, [toolsMenuOpen, birthLibraryOpen, isMobile]);
+
+  const handleToolsMenuKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (!toolsMenuOpen) return;
+    if (event.key === "Tab") {
+      setToolsMenuOpen(false);
       return;
     }
-
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = previous; };
-  }, [parametersOpen]);
+    const items = Array.from(
+      event.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled), a[href]"),
+    );
+    if (!items.length) return;
+    const idx = items.indexOf(document.activeElement as HTMLElement);
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      items[(idx + 1 + items.length) % items.length]?.focus();
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      items[(idx - 1 + items.length) % items.length]?.focus();
+    } else if (event.key === "Home") {
+      event.preventDefault();
+      items[0]?.focus();
+    } else if (event.key === "End") {
+      event.preventDefault();
+      items[items.length - 1]?.focus();
+    }
+  };
 
   // 排在画布之前定义：画布里的盘面（星盘 / 吠陀）要在「缺出生地」提示条上直接调它。
   const openParameters = () => {
     parameterSnapshot.current = { profile: formState, settings: qimenSettings, sequence: sequenceFormState, quick: quickChartMode };
     setError(null);
+    setToolsMenuOpen(false);
+    setBirthLibraryOpen(false);
     setParametersOpen(true);
   };
 
@@ -2067,21 +2351,23 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
                     if (isMobile) setChartAnalysisOpen(true);
                   }}
                 />
-                <div className="qimen-handoff-card">
-                  <span>想把当前盘面带入现实推演？</span>
-                  <a
-                    className="qimen-handoff-card__link"
-                    href={buildShengtianHandoffUrl({
-                      mode: "qimen",
-                      topic: agentState.qimen.question || DEFAULT_AGENT_QUESTIONS.qimen,
-                      chart: `${activeQimenChart.raw.ju.type}${activeQimenChart.raw.ju.number}局 · ${activeQimenChart.raw.yuan} · 值符${activeQimenChart.raw.zhiFu.star}(${activeQimenChart.raw.zhiFu.position}宫) · 值使${activeQimenChart.raw.zhiShi.gate}(${activeQimenChart.raw.zhiShi.position}宫)`,
-                      aiSummary: agentState.qimen.content,
-                      seed: qimenStructuredText.slice(0, 600),
-                    })}
-                  >
-                    带入胜天半子 · 推演现实方案 →
-                  </a>
-                </div>
+                {isMobile ? (
+                  <div className="qimen-handoff-card">
+                    <span>想把当前盘面带入现实推演？</span>
+                    <a
+                      className="qimen-handoff-card__link"
+                      href={buildShengtianHandoffUrl({
+                        mode: "qimen",
+                        topic: agentState.qimen.question || DEFAULT_AGENT_QUESTIONS.qimen,
+                        chart: `${activeQimenChart.raw.ju.type}${activeQimenChart.raw.ju.number}局 · ${activeQimenChart.raw.yuan} · 值符${activeQimenChart.raw.zhiFu.star}(${activeQimenChart.raw.zhiFu.position}宫) · 值使${activeQimenChart.raw.zhiShi.gate}(${activeQimenChart.raw.zhiShi.position}宫)`,
+                        aiSummary: agentState.qimen.content,
+                        seed: qimenStructuredText.slice(0, 600),
+                      })}
+                    >
+                      带入胜天半子 · 推演现实方案 →
+                    </a>
+                  </div>
+                ) : null}
                 <QimenPatternPanel chart={activeQimenChart} />
               </aside>
             ) : null}
@@ -2122,6 +2408,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
                 onCopyInviteLink={() => void handleCopyPairInvite()}
                 inviteCopied={pairInviteCopied}
                 inviteBanner={pairInviteBanner}
+                onDismissInviteBanner={() => setPairInviteBanner(null)}
               />
             }
           />
@@ -2129,8 +2416,8 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
 
         {mode === "ziwei" ? <ZiweiPanel value={formState} chart={ziweiChart} /> : null}
 
-        {mode === "astro" ? <DivinationPanel kind="astro" value={astroChart} onCopyJson={handleCopyJson} jsonCopied={copyState === "json"} onRequestLocation={openParameters} onCopyInviteLink={() => void handleCopyPairInvite("astro")} inviteCopied={pairInviteCopied} /> : null}
-        {mode === "human-design" ? <DivinationPanel kind="human-design" value={humanDesignChart} onCopyJson={handleCopyJson} jsonCopied={copyState === "json"} onCopyInviteLink={() => void handleCopyPairInvite("human-design")} inviteCopied={pairInviteCopied} /> : null}
+        {mode === "astro" ? <DivinationPanel kind="astro" value={astroChart} onCopyJson={handleCopyJson} jsonCopied={copyState === "json"} onRequestLocation={openParameters} onCopyInviteLink={() => void handleCopyPairInvite("astro")} inviteCopied={pairInviteCopied} inviteBanner={pairInviteBanner} onDismissInviteBanner={() => setPairInviteBanner(null)} /> : null}
+        {mode === "human-design" ? <DivinationPanel key={hdInitialTab ?? "default"} kind="human-design" value={humanDesignChart} onCopyJson={handleCopyJson} jsonCopied={copyState === "json"} onCopyInviteLink={() => void handleCopyPairInvite("human-design")} inviteCopied={pairInviteCopied} inviteBanner={pairInviteBanner} onDismissInviteBanner={() => setPairInviteBanner(null)} initialTab={hdInitialTab} /> : null}
         {mode === "tarot" ? <DivinationPanel kind="tarot" value={tarotReading} onSpreadChange={(next) => { setTarotSpreadId(next); setTarotSeed(crypto.randomUUID()); setCopyState("idle"); }} onRedraw={() => { setTarotSeed(crypto.randomUUID()); setCopyState("idle"); }} onCopyJson={handleCopyJson} jsonCopied={copyState === "json"} /> : null}
         {mode === "fourth-way" ? <FourthWayPanel content={FOURTH_WAY_CONTENT} onCopyJson={handleCopyJson} jsonCopied={copyState === "json"} /> : null}
         {mode === "harmonic" ? <HarmonicPanel value={harmonicChart} onHarmonicChange={(next) => { setHarmonic(next); setCopyState("idle"); }} onCopyJson={handleCopyJson} jsonCopied={copyState === "json"} /> : null}
@@ -2310,7 +2597,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
             aria-label="关闭盘面分析"
             onClick={() => setChartAnalysisOpen(false)}
           />
-          <section className="chart-analysis-drawer__panel" id="chart-analysis-drawer" role="dialog" aria-label="盘面分析台" aria-modal="true">
+          <section ref={chartAnalysisDialogRef} className="chart-analysis-drawer__panel" id="chart-analysis-drawer" role="dialog" aria-label="盘面分析台" aria-modal="true">
             <header className="chart-analysis-drawer__header">
               <strong>AI 盘面分析</strong>
               <button type="button" onClick={() => setChartAnalysisOpen(false)} aria-label="关闭盘面分析">×</button>
@@ -2340,7 +2627,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
             aria-label="关闭资料库遮罩"
             onClick={() => setSourceLibraryOpen(false)}
           />
-          <section className="chart-analysis-drawer__panel" id="source-library-drawer" role="dialog" aria-label="出处与原文资料库" aria-modal="true">
+          <section ref={sourceLibraryDialogRef} className="chart-analysis-drawer__panel" id="source-library-drawer" role="dialog" aria-label="出处与原文资料库" aria-modal="true">
             <header className="chart-analysis-drawer__header">
               <strong>出处与原文 · 资料库</strong>
               <button type="button" onClick={() => setSourceLibraryOpen(false)} aria-label="关闭资料库">×</button>
@@ -2410,6 +2697,39 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
           >
             用户中心
           </button>
+          <button
+            type="button"
+            className="platform-account__button is-primary"
+            disabled={platformLoginBusy}
+            aria-label="登录平台账户"
+            onClick={() => void handlePlatformLogin()}
+          >
+            {platformLoginBusy ? "打开中…" : "登录"}
+          </button>
+          {platformLoginError || platformWorkspace.error ? <span className="platform-account__error" role="alert">{platformLoginError || platformWorkspace.error}</span> : null}
+        </>
+      )}
+    </div>
+  );
+
+  // Compact single-control account trigger for desktop masthead (strict <= 5 visual anchors;
+  // secondary account utilities live inside the 工具 ▾ popover menu).
+  const desktopPlatformAccount = (
+    <div className="platform-account" aria-label="平台账户与 AI 权益">
+      {platformWorkspace.status === "checking" ? (
+        <span className="platform-account__status">读取中…</span>
+      ) : platformWorkspace.status === "authenticated" ? (
+        <button
+          type="button"
+          className="platform-account__button"
+          onClick={() => { setProductCenterOpen(true); void refreshPlatformAccount().catch(() => undefined); }}
+          title="用户中心与 AI 额度"
+        >
+          {platformWorkspace.profile?.display_name || platformWorkspace.profile?.phone_number || "已登录"}
+          {platformWorkspace.usage ? (Number.isFinite(platformWorkspace.usage.available) ? ` · 余${platformWorkspace.usage.available}次` : " · 不限次") : ""}
+        </button>
+      ) : (
+        <>
           <button
             type="button"
             className="platform-account__button is-primary"
@@ -2497,18 +2817,10 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
     </div>
   );
 
-  const parametersOverlay = mode !== "research" && parametersOpen ? createPortal(
+  const parametersOverlay = mode !== "research" && parametersOpen && typeof document !== "undefined" ? createPortal(
     <div className={parameterStyles.overlay}>
       <button type="button" tabIndex={-1} aria-label="关闭调整盘面" className={parameterStyles.backdrop} onClick={cancelParameters} />
-      <section ref={parametersPopoverRef} id="chart-parameters-popover" className={parameterStyles.panel} role="dialog" aria-modal="true" aria-label="调整盘面" onKeyDown={event => {
-        if(event.key === "Escape") {event.stopPropagation();cancelParameters();}
-        if(event.key === "Tab" && event.currentTarget.contains(event.target as Node)) {
-          const items = Array.from(event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex="0"]')).filter(node => node.getClientRects().length);
-          const first = items[0], last = items.at(-1);
-          if(event.shiftKey && document.activeElement === first) {event.preventDefault();last?.focus();}
-          else if(!event.shiftKey && document.activeElement === last) {event.preventDefault();first?.focus();}
-        }
-      }}>
+      <section ref={parametersPopoverRef} id="chart-parameters-popover" className={parameterStyles.panel} role="dialog" aria-modal="true" aria-label="调整盘面">
         <header className={parameterStyles.head}><div><h2>调整盘面</h2></div><button type="button" autoFocus aria-label="关闭调整盘面" onClick={cancelParameters}>关闭 ×</button></header>
         <div className={parameterStyles.body}><h3>{activeModeMeta.title} · 排盘资料</h3>{mode === "combined" ? <p>默认三盘共用时间；勾选下方分盘开关可单独设定奇门问事与八字紫微出生时间。</p> : null}{chartModeControls}{chartParametersForm}{error ? <p role="alert" className={parameterStyles.error}>{error}</p> : null}</div>
         <footer className={parameterStyles.foot}><button type="button" onClick={cancelParameters}>取消</button><button type="button" onClick={() => {if(mode === "qimen" && quickChartMode === "series") handleGenerateSequence(sequenceFormState); else handleGenerate(formState);}}>应用并重新排盘 ↗</button></footer>
@@ -2563,7 +2875,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       {mobileAccountOpen ? (
         <div className="mobile-sheet" role="presentation">
           <button type="button" className="mobile-sheet__backdrop" aria-label="关闭账户" onClick={() => setMobileAccountOpen(false)} />
-          <section className="mobile-sheet__panel" role="dialog" aria-modal="true" aria-label="账户与权益">
+          <section ref={mobileAccountDialogRef} className="mobile-sheet__panel" role="dialog" aria-modal="true" aria-label="账户与权益">
             <header className="mobile-sheet__head"><strong>账户与权益</strong><button type="button" aria-label="关闭账户" onClick={() => setMobileAccountOpen(false)}>×</button></header>
             <div className="mobile-sheet__body">{platformAccount}</div>
           </section>
@@ -2572,7 +2884,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       {birthLibraryOpen && mode !== "research" && !classicWorkspace ? (
         <div className="mobile-sheet" role="presentation">
           <button type="button" className="mobile-sheet__backdrop" aria-label="关闭出生档案" onClick={() => setBirthLibraryOpen(false)} />
-          <section className="mobile-sheet__panel" role="dialog" aria-modal="true" aria-label="姓名与出生档案">
+          <section ref={mobileBirthDialogRef} className="mobile-sheet__panel" role="dialog" aria-modal="true" aria-label="姓名与出生档案">
             <header className="mobile-sheet__head"><strong>出生档案</strong><button type="button" aria-label="关闭出生档案" onClick={() => setBirthLibraryOpen(false)}>×</button></header>
             <div className="mobile-sheet__body">{birthLibraryPanel}</div>
           </section>
@@ -2590,26 +2902,116 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
               <h1>知几</h1>
               <span className="chart-toolbar__mode">{modeTitle}</span>
             </div>
-            {/* 两个入口成组靠右：早先它们各自作为 space-between 的一项，中间被撑出近百像素空档。 */}
             <div className="mobile-hero__actions">
+              <button type="button" className="mobile-account-trigger mobile-account-trigger--pulse" aria-haspopup="dialog" onClick={() => setDailyPulseOpen(true)}>
+                <span>今日心境</span>
+              </button>
               <button type="button" className="mobile-account-trigger" onClick={() => setMobileAccountOpen(true)} aria-haspopup="dialog" aria-expanded={mobileAccountOpen}>
                 <span>
                   {platformWorkspace.status === "checking"
                     ? "账户…"
                     : platformWorkspace.status === "authenticated"
                       ? (platformWorkspace.profile?.display_name || platformWorkspace.profile?.phone_number || "已登录")
-                      : "登录 / 账户"}
+                      : "登录"}
                 </span>
               </button>
-              <button type="button" className="mobile-account-trigger" aria-haspopup="dialog" onClick={() => setDailyPulseOpen(true)}>
-                <span>今日心境</span>
-              </button>
-              <button type="button" className="mobile-account-trigger" aria-haspopup="dialog" onClick={() => setAppDownloadOpen(true)}>
-                <span>手机 App</span>
-              </button>
-              <button type="button" className="mobile-account-trigger" aria-haspopup="dialog" onClick={() => setSourceLibraryOpen(true)}>
-                <span>资料库</span>
-              </button>
+              <div className="hero-tools hero-tools--mobile" ref={toolsMenuRef}>
+                <button
+                  ref={toolsTriggerRef}
+                  type="button"
+                  className={`mobile-account-trigger hero-tools__trigger${toolsMenuOpen ? " is-open" : ""}`}
+                  aria-haspopup="menu"
+                  aria-expanded={toolsMenuOpen}
+                  aria-controls="hero-tools-menu"
+                  onClick={() => setToolsMenuOpen((open) => !open)}
+                >
+                  <span>工具</span>
+                  <ChevronDown size={12} className="hero-tools__chevron" aria-hidden="true" />
+                </button>
+                <div
+                  id="hero-tools-menu"
+                  role="menu"
+                  aria-label="工具箱"
+                  className={`hero-tools__menu${toolsMenuOpen ? " is-open" : ""}`}
+                  onKeyDown={handleToolsMenuKeyDown}
+                >
+                  <div className="hero-tools__group">
+                    <span className="hero-tools__group-label">参考与客户端</span>
+                    <button
+                      type="button"
+                      className="hero-tools__item"
+                      aria-label="资料库"
+                      aria-haspopup="dialog"
+                      tabIndex={toolsMenuOpen ? 0 : -1}
+                      onClick={() => {
+                        setToolsMenuOpen(false);
+                        setSourceLibraryOpen(true);
+                      }}
+                    >
+                      <BookOpen size={14} aria-hidden="true" />
+                      <span>资料库</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="hero-tools__item"
+                      aria-label="使用说明"
+                      tabIndex={toolsMenuOpen ? 0 : -1}
+                      onClick={() => {
+                        setToolsMenuOpen(false);
+                        setGuideReopened(true);
+                      }}
+                    >
+                      <HelpCircle size={14} aria-hidden="true" />
+                      <span>使用说明</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="hero-tools__item hero-tools__item--accent"
+                      aria-label="手机 App"
+                      aria-haspopup="dialog"
+                      tabIndex={toolsMenuOpen ? 0 : -1}
+                      onClick={() => {
+                        setToolsMenuOpen(false);
+                        setAppDownloadOpen(true);
+                      }}
+                    >
+                      <Smartphone size={14} aria-hidden="true" />
+                      <span>手机 App</span>
+                    </button>
+                  </div>
+                  <div className="hero-tools__group">
+                    <span className="hero-tools__group-label">奇点生态</span>
+                    <a
+                      className="hero-tools__item hero-tools__link"
+                      href={buildAssessmentHandoffUrl({ mode })}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      tabIndex={toolsMenuOpen ? 0 : -1}
+                      onClick={() => setToolsMenuOpen(false)}
+                    >
+                      <Compass size={14} aria-hidden="true" />
+                      <span>测评中心</span>
+                      <ExternalLink size={12} className="hero-tools__ext" aria-hidden="true" />
+                    </a>
+                    <a
+                      className="hero-tools__item hero-tools__link"
+                      href={buildShengtianHandoffUrl({
+                        mode,
+                        topic: agentState[mode].question || DEFAULT_AGENT_QUESTIONS[mode],
+                        seed: structuredText.slice(0, 480),
+                      })}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      tabIndex={toolsMenuOpen ? 0 : -1}
+                      onClick={() => setToolsMenuOpen(false)}
+                    >
+                      <Sparkles size={14} aria-hidden="true" />
+                      <span>胜天半子</span>
+                      <ExternalLink size={12} className="hero-tools__ext" aria-hidden="true" />
+                    </a>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
           <ModeTabs mode={mode} onChange={handleModeChange} classicActive={classicWorkspace} onClassicSelect={handleClassicWorkspaceOpen} />
@@ -2617,64 +3019,242 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
         </header>
       ) : (
         <header className="observatory-hero">
+          {/* Anchor 1: Brand */}
           <div className="observatory-hero__copy">
             <h1>知几</h1>
             <span className="chart-toolbar__mode">{modeTitle}</span>
           </div>
 
+          {/* Anchor 2: Mode Navigation */}
           <ModeTabs mode={mode} onChange={handleModeChange} classicActive={classicWorkspace} onClassicSelect={handleClassicWorkspaceOpen} />
 
-          <div className="observatory-hero__materials" data-tour="materials">
-            <ChartMaterials
-          text={structuredText}
-          json={jsonPayload}
-          literature={agentLiteratureContext}
-          modeTitle={classicWorkspace === "daliuren" ? "大六壬" : activeModeMeta.title}
-          datetimeLabel={normalizedProfile.normalized.datetime.replace("T", " ").slice(0, 16)}
-        />
-          </div>
-
-          {platformAccount}
-
-          {/* 资料库与手机客户端入口，任何模式都可一键打开。 */}
-          <div className="birth-library-control">
-            <button type="button" className="hero-action" aria-haspopup="dialog" onClick={() => setDailyPulseOpen(true)} title="今日节律、7 日心境打卡与今日一签">
-              <Sparkles size={13} aria-hidden="true" />
-              <span>今日心境</span>
-            </button>
-            <button type="button" className="hero-action hero-action--app" aria-haspopup="dialog" onClick={() => setAppDownloadOpen(true)} title="下载知几 Android 客户端（含扫码下载）">
-              <Smartphone size={13} aria-hidden="true" />
-              <span>手机 App</span>
-            </button>
-            <button type="button" className="hero-action" aria-haspopup="dialog" onClick={() => setSourceLibraryOpen(true)}>
-              资料库
-            </button>
-            <button
-              type="button"
-              className="hero-action"
-              onClick={() => setGuideReopened(true)}
-              title="重新显示「第一次用？四步上手」"
-            >
-              使用说明
-            </button>
-          </div>
+          {/* Anchor 3: Time Capsule (Current Time + Edit CTA) */}
           {canEditChartTime ? (
             <div className="chart-toolbar__time-group">
               {chartTimeReadout("desktop-chart-time")}
               {chartTimeAction(false)}
             </div>
           ) : null}
-          {mode !== "research" && !classicWorkspace ? <div className="birth-library-control">
-            <button type="button" className="hero-action" onClick={() => setBirthLibraryOpen((value) => !value)} title="保存常用出生资料：一键切换、导入 / 导出 JSON">出生档案</button>
-            {birthLibraryOpen ? birthLibraryPanel : null}
-          </div> : null}
 
-          <div className="observatory-hero__agent-entry">
-            {mode === "combined" || mode === "research" ? (
-              <span className="observatory-hero__agent-status">{mode === "combined" ? "三盘数据已注入 Agent" : "研究材料已注入 Agent"}</span>
-            ) : (
-              <span className="observatory-hero__agent-status">右侧是 AI 对话区 · 直接在下方输入问题</span>
-            )}
+          {/* Anchor 4: Daily Pulse */}
+          <button
+            type="button"
+            className="hero-action hero-action--pulse"
+            aria-haspopup="dialog"
+            onClick={() => {
+              setToolsMenuOpen(false);
+              setBirthLibraryOpen(false);
+              setDailyPulseOpen(true);
+            }}
+            title="今日节律、7 日心境打卡与今日一签"
+          >
+            <Sparkles size={13} aria-hidden="true" />
+            <span>今日心境</span>
+          </button>
+
+          {/* Anchor 5: Account + Consolidated Tools Popover */}
+          <div className="observatory-hero__end">
+            {desktopPlatformAccount}
+            <div className="hero-tools" ref={toolsMenuRef}>
+              <button
+                ref={toolsTriggerRef}
+                type="button"
+                className={`hero-action hero-tools__trigger${toolsMenuOpen ? " is-open" : ""}`}
+                aria-haspopup="menu"
+                aria-expanded={toolsMenuOpen}
+                aria-controls="hero-tools-menu"
+                data-tour="materials"
+                onClick={() => {
+                  setBirthLibraryOpen(false);
+                  setToolsMenuOpen((open) => !open);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "ArrowDown") {
+                    event.preventDefault();
+                    setBirthLibraryOpen(false);
+                    setToolsMenuOpen(true);
+                    window.requestAnimationFrame(() => {
+                      const firstItem = toolsMenuRef.current?.querySelector<HTMLElement>(
+                        "#hero-tools-menu button:not(:disabled), #hero-tools-menu a[href]",
+                      );
+                      firstItem?.focus();
+                    });
+                  }
+                }}
+                title="盘面资料、出生档案、资料库、使用说明、手机 App 与奇点生态"
+              >
+                <span>工具</span>
+                <ChevronDown size={13} className="hero-tools__chevron" aria-hidden="true" />
+              </button>
+
+              <div
+                id="hero-tools-menu"
+                role="menu"
+                aria-label="工具箱"
+                className={`hero-tools__menu${toolsMenuOpen ? " is-open" : ""}`}
+                onKeyDown={handleToolsMenuKeyDown}
+              >
+                <div className="hero-tools__group">
+                  <span className="hero-tools__group-label">盘面工具</span>
+                  <div className="hero-tools__materials">
+                    <ChartMaterials
+                      text={structuredText}
+                      json={jsonPayload}
+                      literature={agentLiteratureContext}
+                      modeTitle={classicWorkspace === "daliuren" ? "大六壬" : activeModeMeta.title}
+                      datetimeLabel={normalizedProfile.normalized.datetime.replace("T", " ").slice(0, 16)}
+                      triggerClassName="hero-tools__item hero-tools__item--materials"
+                      triggerTabIndex={toolsMenuOpen ? 0 : -1}
+                      onTriggerClick={() => setToolsMenuOpen(false)}
+                    />
+                  </div>
+                  {mode !== "research" && !classicWorkspace ? (
+                    <button
+                      type="button"
+                      className="hero-tools__item"
+                      aria-label="出生档案"
+                      tabIndex={toolsMenuOpen ? 0 : -1}
+                      onClick={() => {
+                        setToolsMenuOpen(false);
+                        setBirthLibraryOpen((value) => !value);
+                      }}
+                      title="保存常用出生资料：一键切换、导入 / 导出 JSON"
+                    >
+                      <UserRound size={14} aria-hidden="true" />
+                      <span>出生档案</span>
+                      {birthProfiles.length > 0 ? <em className="hero-tools__badge">{birthProfiles.length}</em> : null}
+                    </button>
+                  ) : null}
+                </div>
+
+                <div className="hero-tools__group">
+                  <span className="hero-tools__group-label">账户与参考</span>
+                  <button
+                    type="button"
+                    className="hero-tools__item"
+                    aria-label="用户中心"
+                    aria-haspopup="dialog"
+                    tabIndex={toolsMenuOpen ? 0 : -1}
+                    onClick={() => {
+                      setToolsMenuOpen(false);
+                      setProductCenterOpen(true);
+                      if (platformWorkspace.status === "authenticated") {
+                        void refreshPlatformAccount().catch(() => undefined);
+                      }
+                    }}
+                  >
+                    <UserRound size={14} aria-hidden="true" />
+                    <span>用户中心与额度</span>
+                  </button>
+                  {platformWorkspace.status === "authenticated" ? (
+                    <>
+                      <button
+                        type="button"
+                        className="hero-tools__item"
+                        aria-label="账户额度"
+                        tabIndex={toolsMenuOpen ? 0 : -1}
+                        onClick={() => {
+                          setToolsMenuOpen(false);
+                          openPlatformAccount();
+                        }}
+                      >
+                        <ExternalLink size={14} aria-hidden="true" />
+                        <span>账单与额度</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="hero-tools__item"
+                        aria-label="退出登录"
+                        tabIndex={toolsMenuOpen ? 0 : -1}
+                        onClick={() => {
+                          setToolsMenuOpen(false);
+                          void handlePlatformLogout();
+                        }}
+                      >
+                        <span>退出登录</span>
+                      </button>
+                    </>
+                  ) : null}
+                  <button
+                    type="button"
+                    className="hero-tools__item"
+                    aria-label="资料库"
+                    aria-haspopup="dialog"
+                    tabIndex={toolsMenuOpen ? 0 : -1}
+                    onClick={() => {
+                      setToolsMenuOpen(false);
+                      setSourceLibraryOpen(true);
+                    }}
+                  >
+                    <BookOpen size={14} aria-hidden="true" />
+                    <span>资料库</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="hero-tools__item"
+                    aria-label="使用说明"
+                    tabIndex={toolsMenuOpen ? 0 : -1}
+                    onClick={() => {
+                      setToolsMenuOpen(false);
+                      setGuideReopened(true);
+                    }}
+                    title="重新显示「第一次用？四步上手」"
+                  >
+                    <HelpCircle size={14} aria-hidden="true" />
+                    <span>使用说明</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="hero-tools__item hero-tools__item--accent"
+                    aria-label="手机 App"
+                    aria-haspopup="dialog"
+                    tabIndex={toolsMenuOpen ? 0 : -1}
+                    onClick={() => {
+                      setToolsMenuOpen(false);
+                      setAppDownloadOpen(true);
+                    }}
+                    title="下载知几 Android 客户端（含扫码下载）"
+                  >
+                    <Smartphone size={14} aria-hidden="true" />
+                    <span>手机 App</span>
+                  </button>
+                </div>
+
+                <div className="hero-tools__group">
+                  <span className="hero-tools__group-label">奇点生态</span>
+                  <a
+                    className="hero-tools__item hero-tools__link"
+                    href={buildAssessmentHandoffUrl({ mode })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    tabIndex={toolsMenuOpen ? 0 : -1}
+                    onClick={() => setToolsMenuOpen(false)}
+                  >
+                    <Compass size={14} aria-hidden="true" />
+                    <span>测评中心</span>
+                    <ExternalLink size={12} className="hero-tools__ext" aria-hidden="true" />
+                  </a>
+                  <a
+                    className="hero-tools__item hero-tools__link"
+                    href={buildShengtianHandoffUrl({
+                      mode,
+                      topic: agentState[mode].question || DEFAULT_AGENT_QUESTIONS[mode],
+                      seed: structuredText.slice(0, 480),
+                    })}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    tabIndex={toolsMenuOpen ? 0 : -1}
+                    onClick={() => setToolsMenuOpen(false)}
+                  >
+                    <Sparkles size={14} aria-hidden="true" />
+                    <span>胜天半子</span>
+                    <ExternalLink size={12} className="hero-tools__ext" aria-hidden="true" />
+                  </a>
+                </div>
+              </div>
+
+              {birthLibraryOpen && mode !== "research" && !classicWorkspace ? birthLibraryPanel : null}
+            </div>
           </div>
         </header>
       )}
@@ -2695,7 +3275,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
         />
       ) : null}
 
-      {shengtianBanner?.open ? (
+      {!guideVisible && shengtianBanner?.open ? (
         <div className="shengtian-handoff-banner" role="region" aria-label={shengtianBanner.from === "assessment" ? "来自测评中心的量表线索" : "来自胜天半子的推演议题"}>
           <div className="shengtian-handoff-banner__text">
             <strong>
@@ -2710,7 +3290,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
               type="button"
               className="shengtian-handoff-banner__cta"
               onClick={() => {
-                if (typeof window !== "undefined" && window.innerWidth > 1180 && mode !== "combined") {
+                if (!isMobile && mode !== "combined") {
                   const desktopInput = document.querySelector<HTMLTextAreaElement>("#qimen-agent textarea, .classic-agent-rail textarea");
                   if (desktopInput) {
                     desktopInput.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -2797,7 +3377,17 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
         <div className="qmdj-footer__compact">
           <span>奇点序列 · 知几</span><span>© 2026 知几排盘</span>
           <a href={buildAssessmentHandoffUrl({ mode })} target="_blank" rel="noopener noreferrer">测评中心 · 科学量表</a>
-          <a href="https://shengtian.singseq.com" target="_blank" rel="noopener noreferrer">胜天半子 · 决策推演</a>
+          <a
+            href={buildShengtianHandoffUrl({
+              mode,
+              topic: agentState[mode].question || DEFAULT_AGENT_QUESTIONS[mode],
+              seed: structuredText.slice(0, 480),
+            })}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            胜天半子 · 决策推演
+          </a>
           <button type="button" className="qmdj-footer__app-btn" onClick={() => setAppDownloadOpen(true)}>Android 客户端下载</button>
           <a href="mailto:contact@singseq.com">contact@singseq.com</a>
           <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">鄂ICP备2026026686号-1</a>

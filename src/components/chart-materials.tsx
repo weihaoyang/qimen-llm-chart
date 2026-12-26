@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { BookOpen, Check, ClipboardCopy, Code2, Copy, Download, FileText, ImageDown, Layers, X } from "lucide-react";
+import { useDialogAccessibility } from "@/lib/a11y/dialog";
 import { downloadChartShareCardPng } from "@/lib/share/share-card";
 import styles from "./chart-materials.module.css";
 
@@ -330,34 +331,35 @@ export function ChartMaterials({
   literature,
   modeTitle = "排盘",
   datetimeLabel = "",
+  triggerClassName,
+  triggerTabIndex,
+  onTriggerClick,
 }: {
   text: string;
   json: string;
   literature: string;
   modeTitle?: string;
   datetimeLabel?: string;
+  triggerClassName?: string;
+  triggerTabIndex?: number;
+  onTriggerClick?: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState<MaterialTab>("text");
   const [textView, setTextView] = useState<TextViewMode>("formatted");
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState("");
+  const [exportBusy, setExportBusy] = useState(false);
   const [activeSectionId, setActiveSectionId] = useState<string>("");
   const scrollBodyRef = useRef<HTMLDivElement | null>(null);
+  const drawerRef = useRef<HTMLElement | null>(null);
+  const closeDrawer = useCallback(() => setOpen(false), []);
 
-  useEffect(() => {
-    if (!open) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-    };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.addEventListener("keydown", closeOnEscape);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", closeOnEscape);
-    };
-  }, [open]);
+  useDialogAccessibility({
+    open,
+    containerRef: drawerRef,
+    onClose: closeDrawer,
+  });
 
   useEffect(() => {
     if (!copied) return;
@@ -403,21 +405,23 @@ export function ChartMaterials({
     <>
       <button
         type="button"
-        className={styles.trigger}
+        className={triggerClassName ? `${styles.trigger} ${triggerClassName}` : styles.trigger}
+        tabIndex={triggerTabIndex}
         title="复制或下载当前盘面的结构化文本 / JSON / 文献，可直接贴给 AI"
         onClick={() => {
+          onTriggerClick?.();
           setNotice("");
           setCopied(false);
           setOpen(true);
         }}
       >
-        <ClipboardCopy size={14} />
-        复制盘面资料
+        <ClipboardCopy size={14} aria-hidden="true" />
+        <span>复制盘面资料</span>
       </button>
-      {open && createPortal(
+      {open && typeof document !== "undefined" && createPortal(
         <div className={styles.overlay} role="presentation">
           <div className={styles.backdrop} aria-hidden="true" onClick={() => setOpen(false)} />
-          <section className={styles.drawer} role="dialog" aria-modal="true" aria-label="盘面资料">
+          <section ref={drawerRef} className={styles.drawer} role="dialog" aria-modal="true" aria-label="盘面资料">
             <header className={styles.header}>
               <div className={styles.headerTitle}>
                 <span className={styles.sealMark} aria-hidden="true">档</span>
@@ -498,6 +502,7 @@ export function ChartMaterials({
                   aria-label="下载为文件"
                   disabled={!content}
                   onClick={() => {
+                    const ext = tab === "json" ? "json" : "txt";
                     const url = URL.createObjectURL(
                       new Blob([content], {
                         type: tab === "json" ? "application/json" : "text/plain;charset=utf-8",
@@ -505,9 +510,10 @@ export function ChartMaterials({
                     );
                     const a = document.createElement("a");
                     a.href = url;
-                    a.download = `知几-${tab}.${tab === "json" ? "json" : "txt"}`;
+                    a.download = `知几-${tab}.${ext}`;
                     a.click();
                     setTimeout(() => URL.revokeObjectURL(url), 1000);
+                    setNotice(`已下载 知几-${tab}.${ext}`);
                   }}
                 >
                   <Download size={13} aria-hidden="true" />
@@ -517,19 +523,29 @@ export function ChartMaterials({
                   type="button"
                   className={styles.secondaryAction}
                   aria-label="导出盘面分享图"
-                  disabled={!text}
+                  disabled={!text || exportBusy}
                   onClick={() => {
+                    if (exportBusy) return;
+                    setExportBusy(true);
+                    setNotice("正在生成分享图…");
                     void downloadChartShareCardPng({
                       modeTitle,
                       datetimeLabel: datetimeLabel || new Date().toISOString().slice(0, 16).replace("T", " "),
                       structuredText: text,
-                    }).then((ok) => {
-                      if (ok) setNotice("已保存分享图 PNG");
-                    });
+                    })
+                      .then((ok) => {
+                        setNotice(ok ? "已保存分享图 PNG" : "当前环境不支持导出图片");
+                      })
+                      .catch(() => {
+                        setNotice("导出失败，请稍后重试");
+                      })
+                      .finally(() => {
+                        setExportBusy(false);
+                      });
                   }}
                 >
                   <ImageDown size={13} aria-hidden="true" />
-                  分享图
+                  {exportBusy ? "生成中…" : "分享图"}
                 </button>
                 {notice && !copied ? <span className={styles.statusNote} role="status">{notice}</span> : null}
                 {copied ? <span className={styles.srOnly} role="status">{notice}</span> : null}

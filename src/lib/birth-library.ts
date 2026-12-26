@@ -56,11 +56,13 @@ export const serializeBirthLibrary = (profiles: BirthProfileEntry[]): string =>
   );
 
 const coerceEntry = (value: unknown): BirthProfileEntry | null => {
-  if (!value || typeof value !== "object") return null;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const record = value as Record<string, unknown>;
   const name = typeof record.name === "string" ? record.name.trim() : "";
   const profile = record.profile;
-  if (!name || !profile || typeof profile !== "object") return null;
+  if (!name || !profile || typeof profile !== "object" || Array.isArray(profile)) return null;
+  const profileRecord = profile as Record<string, unknown>;
+  if (typeof profileRecord.datetime !== "string" || !profileRecord.datetime.trim()) return null;
   const id = typeof record.id === "string" && record.id ? record.id : crypto.randomUUID();
   return { id, name, profile: profile as ProfileInput };
 };

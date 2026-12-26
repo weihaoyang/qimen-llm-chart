@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { Sparkles, Volume2, VolumeX, X } from "lucide-react";
+import { useDialogAccessibility } from "@/lib/a11y/dialog";
 import {
   CRISIS_HOTLINES,
   MOOD_OPTIONS,
@@ -12,17 +13,21 @@ import {
   formatLocalDateKey,
   getLast7DaysMood,
   getMoodStreak,
+  getServerMoodHistory,
+  getServerThoughtRecords,
   loadMoodHistory,
   loadThoughtRecords,
   saveMoodEntry,
-  type MoodEntry,
+  subscribeWellbeingStorage,
   type MoodLevel,
-  type ThoughtRecord,
 } from "@/lib/wellbeing/daily-pulse";
 import {
   SOUNDSCAPE_PRESETS,
+  getActiveSoundscapePreset,
+  registerActiveSoundscape,
   startSoundscape,
-  type SoundscapeHandle,
+  stopActiveSoundscape,
+  subscribeActiveSoundscape,
   type SoundscapePresetId,
 } from "@/lib/wellbeing/soundscape";
 import { buildAssessmentHandoffUrl, buildShengtianHandoffUrl } from "@/lib/handoff/cross-product";
@@ -42,32 +47,47 @@ export function DailyPulseDrawer({
   dayPillar,
   onStartCounseling,
 }: DailyPulseDrawerProps) {
+  const panelRef = useRef<HTMLElement | null>(null);
   const todayKey = formatLocalDateKey(new Date());
   const [drawOffset, setDrawOffset] = useState(0);
-  const [moodHistory, setMoodHistory] = useState<MoodEntry[]>(() => loadMoodHistory());
-  const [thoughtRecords, setThoughtRecords] = useState<ThoughtRecord[]>(() => loadThoughtRecords());
-  const [activeSound, setActiveSound] = useState<SoundscapePresetId | null>(null);
-  const soundRef = useRef<SoundscapeHandle | null>(null);
+  const moodHistory = useSyncExternalStore(
+    subscribeWellbeingStorage,
+    loadMoodHistory,
+    getServerMoodHistory,
+  );
+  const thoughtRecords = useSyncExternalStore(
+    subscribeWellbeingStorage,
+    loadThoughtRecords,
+    getServerThoughtRecords,
+  );
+  const activeSound = useSyncExternalStore(
+    subscribeActiveSoundscape,
+    getActiveSoundscapePreset,
+    () => null,
+  );
+  const [soundNotice, setSoundNotice] = useState("");
   const [exportStatus, setExportStatus] = useState("");
+  const [exportBusy, setExportBusy] = useState(false);
 
-  useEffect(() => {
-    return () => {
-      soundRef.current?.stop();
-      soundRef.current = null;
-    };
-  }, []);
+  useDialogAccessibility({
+    open,
+    containerRef: panelRef,
+    onClose,
+  });
 
   const toggleSoundscape = (preset: SoundscapePresetId) => {
+    setSoundNotice("");
     if (activeSound === preset) {
-      soundRef.current?.stop();
-      soundRef.current = null;
-      setActiveSound(null);
+      stopActiveSoundscape();
       return;
     }
-    soundRef.current?.stop();
+    stopActiveSoundscape();
     const handle = startSoundscape(preset);
-    soundRef.current = handle;
-    setActiveSound(handle ? preset : null);
+    if (!handle) {
+      setSoundNotice("当前浏览器环境暂不支持本地声景合成。");
+      return;
+    }
+    registerActiveSoundscape(preset, handle);
   };
 
   const pulse = useMemo(
@@ -84,17 +104,20 @@ export function DailyPulseDrawer({
   if (!open || typeof document === "undefined") return null;
 
   const handleCheckIn = (mood: MoodLevel) => {
-    const next = saveMoodEntry({ dateKey: todayKey, mood }, moodHistory);
-    setMoodHistory(next);
+    saveMoodEntry({ dateKey: todayKey, mood }, moodHistory);
   };
 
   const handleDownloadOracle = async () => {
+    if (exportBusy) return;
+    setExportBusy(true);
     setExportStatus("正在生成 3:4 高清签文卡…");
     try {
       const ok = await downloadOracleShareCardPng(pulse);
       setExportStatus(ok ? "已保存 3:4 签文分享图 (PNG)" : "当前环境不支持导出图片");
     } catch {
       setExportStatus("导出失败，请稍后重试");
+    } finally {
+      setExportBusy(false);
     }
   };
 
@@ -123,6 +146,7 @@ export function DailyPulseDrawer({
         onClick={onClose}
       />
       <section
+        ref={panelRef}
         className={styles.panel}
         role="dialog"
         aria-modal="true"
@@ -144,7 +168,7 @@ export function DailyPulseDrawer({
         <div className={styles.body}>
           {/* 1. Daily Rhythm */}
           <article className={styles.card}>
-            <div className={styles.cardKicker}>DAILY RHYTHM · 今日节律</div>
+            <div className={styles.cardKicker}>今日节律</div>
             <h3>{pulse.rhythmTitle}</h3>
             <p className={styles.focusLine}>高能窗口：{pulse.focusWindow}</p>
             <div className={styles.yiJiGrid}>
@@ -164,7 +188,7 @@ export function DailyPulseDrawer({
           <article className={styles.card}>
             <div className={styles.cardHeadRow}>
               <div>
-                <div className={styles.cardKicker}>MOOD PULSE · 每日心境打卡</div>
+                <div className={styles.cardKicker}>每日心境打卡</div>
                 <h3>今天的内在温度</h3>
               </div>
               <span className={styles.streakBadge}>
@@ -181,7 +205,7 @@ export function DailyPulseDrawer({
                   onClick={() => handleCheckIn(option.id)}
                 >
                   <strong>{option.shortLabel}</strong>
-                  <small>{option.label.slice(2)}</small>
+                  <small>{option.label.replace(option.shortLabel, "") || option.label}</small>
                 </button>
               ))}
             </div>
@@ -211,7 +235,9 @@ export function DailyPulseDrawer({
                   </a>
                 </div>
               </div>
-            ) : null}
+            ) : (
+              <p className={styles.emptyPrompt}>轻点上方心境完成今日打卡，解锁专属 CBT 建议与科学量表推荐。</p>
+            )}
 
             <div className={styles.sparkline} aria-label="近 7 日心境轨迹">
               {last7Days.map((day) => {
@@ -252,6 +278,14 @@ export function DailyPulseDrawer({
             <div className={styles.oracleActions}>
               <button
                 type="button"
+                className={styles.primaryBtn}
+                disabled={exportBusy}
+                onClick={() => void handleDownloadOracle()}
+              >
+                {exportBusy ? "生成中…" : "存 3:4 签文卡 (PNG)"}
+              </button>
+              <button
+                type="button"
                 className={styles.ghostBtn}
                 onClick={() => {
                   setDrawOffset((n) => n + 1);
@@ -259,13 +293,6 @@ export function DailyPulseDrawer({
                 }}
               >
                 换一签 ↻
-              </button>
-              <button
-                type="button"
-                className={styles.primaryBtn}
-                onClick={() => void handleDownloadOracle()}
-              >
-                存 3:4 签文卡 (PNG)
               </button>
               <button
                 type="button"
@@ -277,13 +304,15 @@ export function DailyPulseDrawer({
               >
                 心理倾诉聊聊
               </button>
+            </div>
+            <div className={styles.oracleHandoffRow}>
               <a
-                className={styles.ghostLink}
+                className={styles.oracleHandoffLink}
                 href={shengtianUrl}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                带入胜天半子推演 ↗
+                带入胜天半子推演 →
               </a>
             </div>
             {exportStatus ? <p className={styles.exportStatus} role="status">{exportStatus}</p> : null}
@@ -293,8 +322,8 @@ export function DailyPulseDrawer({
           <article className={styles.card}>
             <div className={styles.cardHeadRow}>
               <div>
-                <div className={styles.cardKicker}>SOUNDSCAPE · 减压助眠声景</div>
-                <h3>静心白噪音与钵音</h3>
+                <div className={styles.cardKicker}>减压助眠声景</div>
+                <h3>雨声与钵音</h3>
               </div>
               {activeSound ? (
                 <button
@@ -311,7 +340,7 @@ export function DailyPulseDrawer({
                 </span>
               )}
             </div>
-            <div className={styles.soundGrid} role="group" aria-label="减压声景选择">
+                <div className={styles.soundGrid} role="group" aria-label="减压声景选择">
               {SOUNDSCAPE_PRESETS.map((preset) => (
                 <button
                   key={preset.id}
@@ -325,12 +354,13 @@ export function DailyPulseDrawer({
                 </button>
               ))}
             </div>
+            {soundNotice ? <p className={styles.exportStatus} role="status">{soundNotice}</p> : null}
           </article>
 
           {/* 5. CBT Thought Journal History */}
           {thoughtRecords.length > 0 ? (
             <article className={styles.card}>
-              <div className={styles.cardKicker}>CBT JOURNAL · 我的思维记录本 ({thoughtRecords.length})</div>
+              <div className={styles.cardKicker}>我的思维记录本 ({thoughtRecords.length})</div>
               <div className={styles.journalList}>
                 {thoughtRecords.slice(0, 4).map((rec) => (
                   <div key={rec.id} className={styles.journalItem}>
@@ -345,12 +375,12 @@ export function DailyPulseDrawer({
                           onClose();
                         }}
                       >
-                        继续 AI 拆解 →
+                        带入拆解 →
                       </button>
                       <button
                         type="button"
                         aria-label="删除这条思维记录"
-                        onClick={() => setThoughtRecords(deleteThoughtRecord(rec.id))}
+                        onClick={() => deleteThoughtRecord(rec.id)}
                       >
                         删除
                       </button>
@@ -364,7 +394,8 @@ export function DailyPulseDrawer({
 
         <footer className={styles.foot}>
           <span>
-            奇点序列三位一体 · 自我觉察工具非医疗诊断 · 24h 心理援助 {CRISIS_HOTLINES[0].number} / {CRISIS_HOTLINES[1].number}
+            奇点序列三位一体 · 自我觉察工具非医疗诊断 · 24h 心理援助{" "}
+            <strong>{CRISIS_HOTLINES[0].number}</strong> / <strong>{CRISIS_HOTLINES[1].number}</strong>
           </span>
         </footer>
       </section>

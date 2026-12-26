@@ -67,9 +67,9 @@ html:has(.product-chart), body:has(.product-chart) {
 }
 
 body .page-shell.product-chart {
-  width: min(1520px, calc(100vw - 28px)) !important;
-  height: 100svh !important;
-  min-height: 100svh !important;
+  width: min(1520px, calc(100vw / var(--ui-zoom, 1) - 28px)) !important;
+  height: calc(100svh / var(--ui-zoom, 1)) !important;
+  min-height: calc(100svh / var(--ui-zoom, 1)) !important;
   padding: 4px 0 6px !important;
   gap: 5px !important;
   background: var(--paipan-ground) !important;

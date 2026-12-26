@@ -64,18 +64,27 @@ export const preparePlatformOAuthLogin = async (
 
 export const savePlatformOAuthRequest = (request: { verifier: string; state: string }) => {
   if (typeof window !== "undefined") {
-    window.sessionStorage.setItem(PLATFORM_OAUTH_STORAGE_KEY, JSON.stringify(request));
+    try {
+      window.sessionStorage.setItem(PLATFORM_OAUTH_STORAGE_KEY, JSON.stringify(request));
+    } catch {
+      /* ignore restricted storage */
+    }
   }
 };
 
 export const consumePlatformOAuthRequest = (state: string) => {
   if (typeof window === "undefined") return null;
-  const raw = window.sessionStorage.getItem(PLATFORM_OAUTH_STORAGE_KEY);
-  window.sessionStorage.removeItem(PLATFORM_OAUTH_STORAGE_KEY);
+  let raw: string | null = null;
+  try {
+    raw = window.sessionStorage.getItem(PLATFORM_OAUTH_STORAGE_KEY);
+    window.sessionStorage.removeItem(PLATFORM_OAUTH_STORAGE_KEY);
+  } catch {
+    return null;
+  }
   if (!raw) return null;
   try {
     const parsed = JSON.parse(raw) as { verifier?: unknown; state?: unknown };
-    if (parsed.state !== state || typeof parsed.verifier !== "string") return null;
+    if (!parsed || typeof parsed !== "object" || parsed.state !== state || typeof parsed.verifier !== "string") return null;
     return { verifier: parsed.verifier, state };
   } catch {
     return null;

@@ -570,7 +570,7 @@
 .guided-tour__dim { position: absolute; inset: 0; background: rgba(18, 18, 20, .45); }
 .guided-tour__spotlight { position: absolute; pointer-events: none; border: 2px solid var(--paipan-accent); background: transparent; box-shadow: 0 0 0 9999px rgba(18, 18, 20, .45), 0 0 0 4px rgba(255, 253, 247, .4); }
 .guided-tour__callout { position: absolute; display: grid; gap: 8px; padding: 14px; border: 2px solid var(--panel-ink); background: #fffdf7; color: var(--panel-ink); box-shadow: 4px 4px 0 var(--panel-ink); }
-.guided-tour__callout.is-centered { top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(340px, calc(100vw - 24px)); }
+.guided-tour__callout.is-centered { top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(340px, calc(100vw / var(--ui-zoom, 1) - 24px)); }
 .guided-tour__head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .guided-tour__head b { font-size: 15px; }
 .guided-tour__head span { color: var(--panel-muted); font: 800 10px var(--paipan-font-mono); }

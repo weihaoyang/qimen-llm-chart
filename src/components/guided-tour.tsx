@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useSyncExternalStore, type CSSProperties } from "react";
+import { useCallback, useRef, useSyncExternalStore, type CSSProperties } from "react";
+import { useDialogAccessibility } from "@/lib/a11y/dialog";
 
 export type GuidedTourStep = {
   id: string;
@@ -30,8 +31,8 @@ export const GUIDED_TOUR_STEPS: readonly GuidedTourStep[] = [
   {
     id: "materials",
     selector: '[data-tour="materials"]',
-    title: "复制盘面",
-    body: "一键复制或导出结构化文本、JSON 与出处文献。",
+    title: "工具与盘面资料",
+    body: "展开「工具」菜单，一键复制/导出结构化文本与 JSON、管理出生档案或直达奇点生态。",
   },
   {
     id: "ai",
@@ -145,19 +146,23 @@ export function GuidedTour({
   const step = steps[Math.min(Math.max(index, 0), steps.length - 1)];
   const rect = useTargetRect(step?.selector ?? null);
   const isLast = index >= steps.length - 1;
+  const dialogRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
-  }, [onClose]);
+  useDialogAccessibility({
+    open: Boolean(step),
+    containerRef: dialogRef,
+    onClose,
+    lockScroll: false,
+  });
 
   if (!step) return null;
 
-  const viewportHeight = typeof window === "undefined" ? 800 : window.innerHeight;
-  const viewportWidth = typeof window === "undefined" ? 1200 : window.innerWidth;
+  const zoomFactor =
+    typeof window !== "undefined" && typeof document !== "undefined"
+      ? Number.parseFloat(window.getComputedStyle(document.documentElement).zoom || "1") || 1
+      : 1;
+  const viewportHeight = typeof window === "undefined" ? 800 : window.innerHeight / zoomFactor;
+  const viewportWidth = typeof window === "undefined" ? 1200 : window.innerWidth / zoomFactor;
   const calloutStyle: CSSProperties = rect
     ? {
         top: Math.max(12, Math.min(rect.top + rect.height + GAP, viewportHeight - 200)),
@@ -167,7 +172,7 @@ export function GuidedTour({
     : {};
 
   return (
-    <div className="guided-tour" role="dialog" aria-modal="true" aria-label="分步指引">
+    <div ref={dialogRef} className="guided-tour" role="dialog" aria-modal="true" aria-label="分步指引">
       {rect ? (
         <div
           className="guided-tour__spotlight"

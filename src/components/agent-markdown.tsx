@@ -8,7 +8,18 @@ function renderInline(value: string): ReactNode[] {
     if (part.startsWith("*") && part.endsWith("*")) return <em key={index}>{part.slice(1, -1)}</em>;
     if (part.startsWith("`") && part.endsWith("`")) return <code key={index}>{part.slice(1, -1)}</code>;
     const link = part.match(/^\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)$/);
-    if (link) return <a key={index} href={link[2]} target="_blank" rel="noreferrer">{link[1]}</a>;
+    if (link) {
+      const rawHref = link[2];
+      try {
+        const parsed = new URL(rawHref);
+        if ((parsed.protocol === "http:" || parsed.protocol === "https:") && !/[\u0000-\u001F\u007F]/.test(rawHref)) {
+          return <a key={index} href={rawHref} target="_blank" rel="noopener noreferrer">{link[1]}</a>;
+        }
+      } catch {
+        /* render unsafe URL as plain text */
+      }
+      return <span key={index}>{link[1]}</span>;
+    }
     return <span key={index}>{part}</span>;
   });
 }

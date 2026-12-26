@@ -369,7 +369,7 @@
    use the available square instead of being reduced to metadata size. */
 @media (min-width: 721px) {
   html body .product-chart[data-mode="qimen"] .paipan-workspace .palace-grid {
-    width: min(100%, 84dvh, 1120px) !important;
+    width: min(100%, calc(84dvh / var(--ui-zoom, 1)), 1120px) !important;
   }
   html body .product-chart[data-mode="qimen"] .palace-card__header h3 {
     font-size: clamp(19px, 1.2vw, 28px) !important;
@@ -409,7 +409,7 @@
 }
 
 @media (min-width: 721px) {
-  .product-chart[data-mode="qimen"] { display: flex; flex-direction: column; block-size: 100dvh; min-block-size: 0; overflow: hidden; }
+  .product-chart[data-mode="qimen"] { display: flex; flex-direction: column; block-size: calc(100dvh / var(--ui-zoom, 1)); min-block-size: 0; overflow: hidden; }
   .product-chart[data-mode="qimen"] > .paipan-workspace { display: grid; flex: 1 1 0; grid-template: minmax(0, 1fr) / minmax(0, 2fr) 6px minmax(320px, 1fr); min-height: 0; overflow: hidden; }
   .product-chart[data-mode="qimen"] .paipan-workspace > #qimen-chart { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; overflow: hidden; border: 2px solid var(--paipan-ink); background: var(--paipan-paper); }
   .product-chart[data-mode="qimen"] .paipan-workspace > #qimen-chart > .canvas-panel { min-height: 0; overflow: hidden; }
@@ -418,7 +418,7 @@
   .product-chart[data-mode="qimen"] .paipan-workspace > #qimen-agent > .sidebar-panel { flex: 1 1 auto; min-height: 0; overflow: auto; }
   .product-chart[data-mode="qimen"] .paipan-workspace .qimen-board-layout,
   .product-chart[data-mode="qimen"] .paipan-workspace .palace-grid-shell { height: 100%; }
-  .product-chart[data-mode="qimen"] .paipan-workspace .palace-grid { width: min(100%, 70vh); height: auto; max-width: 100%; max-height: 100%; justify-self: center; align-self: center; }
+  .product-chart[data-mode="qimen"] .paipan-workspace .palace-grid { width: min(100%, calc(70vh / var(--ui-zoom, 1))); height: auto; max-width: 100%; max-height: 100%; justify-self: center; align-self: center; }
 }
 
 /* 721–1280px：桌面工作区按 2fr/1fr 分栏且智能体栏固定 320px，会把画布挤到 ~380px，
@@ -431,7 +431,7 @@
 }
 
 @media (max-width: 720px) {
-  html body .page-shell.product-chart[data-mode="qimen"] { display: grid !important; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) !important; height: 100dvh !important; min-width: 0 !important; min-height: 0 !important; padding: 6px !important; overflow: hidden !important; }
+  html body .page-shell.product-chart[data-mode="qimen"] { display: grid !important; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) !important; height: calc(100dvh / var(--ui-zoom, 1)) !important; min-width: 0 !important; min-height: 0 !important; padding: 6px !important; overflow: hidden !important; }
   html body .page-shell.product-chart[data-mode="qimen"] > .observatory-hero { display: grid !important; grid-template: 32px 36px 32px / minmax(0, 1fr) auto !important; width: 100% !important; min-width: 0 !important; gap: 6px !important; padding: 8px !important; }
   .product-chart[data-mode="qimen"] .observatory-hero__copy { grid-area: 1 / 1; min-width: 0 !important; }
   .product-chart[data-mode="qimen"] .observatory-hero .workbench-tabs { grid-area: 2 / 1 / 3 / -1; min-width: 0; }
@@ -472,7 +472,7 @@
    above, which otherwise shrink the actual chart glyphs back to tiny labels. */
 @media (min-width: 721px) {
   html body .product-chart[data-mode="qimen"] .paipan-workspace .palace-grid {
-    width: min(100%, 84dvh, 1120px) !important;
+    width: min(100%, calc(84dvh / var(--ui-zoom, 1)), 1120px) !important;
   }
   html body .product-chart[data-mode="qimen"] .palace-card__header h3 { font-size: clamp(19px, 1.2vw, 28px) !important; }
   html body .product-chart[data-mode="qimen"] .palace-card__primary-item strong { font-size: clamp(24px, 1.6vw, 38px) !important; line-height: 1.15 !important; }

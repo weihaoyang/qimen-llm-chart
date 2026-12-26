@@ -1,28 +1,160 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AssistantRuntimeProvider, useLocalRuntime, ThreadPrimitive, MessagePrimitive, ComposerPrimitive, ActionBarPrimitive, ErrorPrimitive, type AssistantRuntime, type ChatModelAdapter, type TextMessagePartProps } from "@assistant-ui/react";
 import { AgentMarkdown } from "./agent-markdown";
+import { BreathingRing } from "./breathing-ring";
 import type { InspectorPanelProps } from "./inspector-panel";
+import { hasActiveDialog } from "@/lib/a11y/dialog";
 import type { AgentConversationMessage, AgentConversationMode, AgentStreamEvent, AgentToolEvent } from "@/lib/agent/chat";
 import { buildAssessmentHandoffUrl, buildShengtianHandoffUrl } from "@/lib/handoff/cross-product";
 import {
-  BREATHING_PHASES,
   CRISIS_HOTLINES,
   GROUNDING_54321_STEPS,
   MOOD_OPTIONS,
   buildThoughtRecordPrompt,
+  detectCrisisSignal,
   formatLocalDateKey,
+  getServerMoodHistory,
+  getServerThoughtRecords,
   loadMoodHistory,
+  loadThoughtRecords,
   saveMoodEntry,
   saveThoughtRecord,
+  subscribeWellbeingStorage,
   type MoodLevel,
 } from "@/lib/wellbeing/daily-pulse";
+import {
+  SOUNDSCAPE_PRESETS,
+  getActiveSoundscapePreset,
+  registerActiveSoundscape,
+  startSoundscape,
+  stopActiveSoundscape,
+  subscribeActiveSoundscape,
+  type SoundscapePresetId,
+} from "@/lib/wellbeing/soundscape";
 import styles from "./agent-conversation.module.css";
 
+type CalmToolTab = "breathing" | "grounding" | "thought" | "soundscape";
+
+const CALM_TOOL_TABS: ReadonlyArray<{ id: CalmToolTab; label: string }> = [
+  { id: "breathing", label: "4-7-8 呼吸" },
+  { id: "grounding", label: "5-4-3-2-1 着陆" },
+  { id: "thought", label: "CBT 思维记录" },
+  { id: "soundscape", label: "减压声景" },
+];
+
+const CONVERSATION_MODE_TABS: ReadonlyArray<readonly [AgentConversationMode, string]> = [
+  ["free", "自由对话"],
+  ["counseling", "心理倾诉"],
+  ["interview", "人生访谈"],
+  ["calibration", "出生校时"],
+  ["recalculate", "重新排盘"],
+];
+
+type SavedAgentSession = {
+  id: string;
+  title: string;
+  messages: AgentConversationMessage[];
+  updatedAt: number;
+  status?: "active" | "decided" | "archived";
+};
+
+const EMPTY_SAVED_SESSIONS: SavedAgentSession[] = [];
+const AGENT_SESSIONS_EVENT = "qmdj-agent-sessions-change";
+const sessionSnapshotCache = new Map<string, { raw: string | null; value: SavedAgentSession[] }>();
+
+function safeStorageGet(key: string): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    return window.localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeStorageSet(key: string, value: string): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(key, value);
+  } catch {
+    /* ignore quota or restricted storage */
+  }
+}
+
+function parseSavedSessions(raw: string | null): SavedAgentSession[] {
+  if (!raw) return EMPTY_SAVED_SESSIONS;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return EMPTY_SAVED_SESSIONS;
+    const valid: SavedAgentSession[] = [];
+    for (const item of parsed) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+      const rec = item as Record<string, unknown>;
+      if (typeof rec.id !== "string" || !rec.id || typeof rec.title !== "string" || !Array.isArray(rec.messages)) {
+        continue;
+      }
+      const messages = rec.messages.filter(
+        (m): m is AgentConversationMessage =>
+          Boolean(m) &&
+          typeof m === "object" &&
+          (m.role === "user" || m.role === "assistant") &&
+          typeof m.content === "string",
+      );
+      if (!messages.length) continue;
+      const status =
+        rec.status === "active" || rec.status === "decided" || rec.status === "archived"
+          ? rec.status
+          : undefined;
+      valid.push({
+        id: rec.id,
+        title: rec.title,
+        messages,
+        updatedAt: typeof rec.updatedAt === "number" && Number.isFinite(rec.updatedAt) ? rec.updatedAt : 0,
+        ...(status ? { status } : {}),
+      });
+      if (valid.length >= 20) break;
+    }
+    return valid;
+  } catch {
+    return EMPTY_SAVED_SESSIONS;
+  }
+}
+
+function getSavedSessionsSnapshot(storageKey: string): SavedAgentSession[] {
+  const raw = safeStorageGet(storageKey);
+  const cached = sessionSnapshotCache.get(storageKey);
+  if (cached && cached.raw === raw) return cached.value;
+  const parsed = parseSavedSessions(raw);
+  sessionSnapshotCache.set(storageKey, { raw, value: parsed });
+  return parsed;
+}
+
+function writeSavedSessions(storageKey: string, next: SavedAgentSession[]): void {
+  const serialized = JSON.stringify(next);
+  safeStorageSet(storageKey, serialized);
+  sessionSnapshotCache.set(storageKey, { raw: serialized, value: next });
+  if (typeof window !== "undefined") {
+    try {
+      window.dispatchEvent(new Event(AGENT_SESSIONS_EVENT));
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+function subscribeSavedSessions(onChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener(AGENT_SESSIONS_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(AGENT_SESSIONS_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
 
 function TextPart({ text }: TextMessagePartProps) { return <AgentMarkdown content={text} />; }
-function UserMessage() { return <MessagePrimitive.Root className={styles.user}><small>你 / QUESTION</small><MessagePrimitive.Parts components={{Text:TextPart}} /></MessagePrimitive.Root>; }
-function AssistantMessage() { return <MessagePrimitive.Root className={styles.answer}><small>知几 / ASSISTANT</small><MessagePrimitive.Parts components={{Text:TextPart}} /><MessagePrimitive.Error><ErrorPrimitive.Root className={styles.error}><ErrorPrimitive.Message /></ErrorPrimitive.Root></MessagePrimitive.Error><ActionBarPrimitive.Root className={styles.messageActions}><ActionBarPrimitive.Copy>复制</ActionBarPrimitive.Copy><ActionBarPrimitive.Reload>重新生成 ↻</ActionBarPrimitive.Reload></ActionBarPrimitive.Root></MessagePrimitive.Root>; }
+function UserMessage() { return <MessagePrimitive.Root className={styles.user}><small>你</small><MessagePrimitive.Parts components={{Text:TextPart}} /></MessagePrimitive.Root>; }
+function AssistantMessage() { return <MessagePrimitive.Root className={styles.answer}><small>知几</small><MessagePrimitive.Parts components={{Text:TextPart}} /><MessagePrimitive.Error><ErrorPrimitive.Root className={styles.error}><ErrorPrimitive.Message /></ErrorPrimitive.Root></MessagePrimitive.Error><ActionBarPrimitive.Root className={styles.messageActions}><ActionBarPrimitive.Copy>复制</ActionBarPrimitive.Copy><ActionBarPrimitive.Reload>重新生成 ↻</ActionBarPrimitive.Reload></ActionBarPrimitive.Root></MessagePrimitive.Root>; }
 
 export function runWhenThreadReady(runtime: AssistantRuntime, callback: () => void) {
   let active = true;
@@ -51,15 +183,17 @@ export function runWhenThreadReady(runtime: AssistantRuntime, callback: () => vo
 
 export function AgentConversation(props: InspectorPanelProps) {
   const latest = useRef(props);
-  useEffect(() => { latest.current=props; },[props]);
+  useEffect(() => { latest.current = props; }, [props]);
   const storageKey = `qmdj-agent-history:${props.mode}`;
-  const activeSessionId = useRef<string | null>(null);
-  const [activeSessionIdState, setActiveSessionIdState] = useState<string | null>(null);
+  const activeSessionRef = useRef<{ mode: string; id: string } | null>(null);
+  const [activeSessionState, setActiveSessionState] = useState<{ mode: string; id: string } | null>(null);
+  const activeSessionIdState = activeSessionState?.mode === props.mode ? activeSessionState.id : null;
   const [historyOpen, setHistoryOpen] = useState(false);
-  const [savedSessions, setSavedSessions] = useState<Array<{ id: string; title: string; messages: AgentConversationMessage[]; updatedAt: number; status?: "active" | "decided" | "archived" }>>(() => {
-    if (typeof window === "undefined") return [];
-    try { const value = JSON.parse(localStorage.getItem(storageKey) || "[]"); return Array.isArray(value) ? value.slice(0, 20) : []; } catch { return []; }
-  });
+  const savedSessions = useSyncExternalStore(
+    subscribeSavedSessions,
+    () => getSavedSessionsSnapshot(storageKey),
+    () => EMPTY_SAVED_SESSIONS,
+  );
   const [localConversationMode, setLocalConversationMode] = useState<AgentConversationMode>(props.conversationMode ?? "free");
   const conversationMode: AgentConversationMode =
     props.onConversationModeChange && props.conversationMode
@@ -67,100 +201,195 @@ export function AgentConversation(props: InspectorPanelProps) {
       : localConversationMode;
   const conversationModeRef = useRef(conversationMode);
   useEffect(() => { conversationModeRef.current = conversationMode; }, [conversationMode]);
-  const [selectedMood, setSelectedMood] = useState<MoodLevel | null>(() => {
-    if (typeof window === "undefined") return null;
-    const today = formatLocalDateKey(new Date());
-    const found = loadMoodHistory().find((entry) => entry.dateKey === today);
-    return found?.mood ?? null;
-  });
-  const [breathingActive, setBreathingActive] = useState(false);
-  const [breathingTick, setBreathingTick] = useState(0);
-  const [groundingStep, setGroundingStep] = useState<number | null>(null);
-  const [thoughtOpen, setThoughtOpen] = useState(false);
+  const moodHistory = useSyncExternalStore(
+    subscribeWellbeingStorage,
+    loadMoodHistory,
+    getServerMoodHistory,
+  );
+  const thoughtRecords = useSyncExternalStore(
+    subscribeWellbeingStorage,
+    loadThoughtRecords,
+    getServerThoughtRecords,
+  );
+  const todayDateKey = formatLocalDateKey(new Date());
+  const selectedMood: MoodLevel | null =
+    moodHistory.find((entry) => entry.dateKey === todayDateKey)?.mood ?? null;
+  const thoughtRecordCount = thoughtRecords.length;
+  const [calmToolsOpen, setCalmToolsOpen] = useState(false);
+  const [calmTab, setCalmTab] = useState<CalmToolTab>("breathing");
+  const [crisisGuideOpen, setCrisisGuideOpen] = useState(false);
+  const [groundingStep, setGroundingStep] = useState(0);
+  const [groundingDone, setGroundingDone] = useState(false);
   const [thoughtFact, setThoughtFact] = useState("");
   const [thoughtAuto, setThoughtAuto] = useState("");
   const [thoughtReframe, setThoughtReframe] = useState("");
+  const [sanctuaryNotice, setSanctuaryNotice] = useState("");
+  const [composerDraftState, setComposerDraftState] = useState<{ mode: string; text: string }>({
+    mode: props.mode,
+    text: "",
+  });
+  const composerDraft = composerDraftState.mode === props.mode ? composerDraftState.text : "";
+  const setComposerDraft = (text: string) =>
+    setComposerDraftState({ mode: latest.current.mode, text });
+  const [shareState, setShareState] = useState<"idle" | "busy" | "done" | "error">("idle");
+  const shareTimerRef = useRef<number | null>(null);
+  const [renamingSessionId, setRenamingSessionId] = useState<string | null>(null);
+  const [renameSessionDraft, setRenameSessionDraft] = useState("");
+  const activeSound = useSyncExternalStore(
+    subscribeActiveSoundscape,
+    getActiveSoundscapePreset,
+    () => null,
+  );
+
   useEffect(() => {
-    if (!breathingActive) return;
-    const timer = window.setInterval(() => {
-      setBreathingTick((tick) => tick + 1);
-    }, 1000);
-    return () => window.clearInterval(timer);
-  }, [breathingActive]);
-  const breathingTotalSeconds = BREATHING_PHASES.reduce((sum, phase) => sum + phase.seconds, 0);
-  const breathingCyclePos = breathingTick % breathingTotalSeconds;
-  const breathingState = (() => {
-    let acc = 0;
-    for (const phase of BREATHING_PHASES) {
-      if (breathingCyclePos < acc + phase.seconds) {
-        return {
-          phase,
-          remaining: acc + phase.seconds - breathingCyclePos,
-          round: Math.floor(breathingTick / breathingTotalSeconds) + 1,
-        };
+    return () => {
+      if (shareTimerRef.current !== null) {
+        window.clearTimeout(shareTimerRef.current);
+        shareTimerRef.current = null;
       }
-      acc += phase.seconds;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!historyOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !renamingSessionId && !hasActiveDialog()) {
+        event.stopPropagation();
+        setHistoryOpen(false);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [historyOpen, renamingSessionId]);
+
+  useEffect(() => {
+    if (!sanctuaryNotice) return;
+    const timer = window.setTimeout(() => setSanctuaryNotice(""), 3200);
+    return () => window.clearTimeout(timer);
+  }, [sanctuaryNotice]);
+
+  const toggleSoundscape = (preset: SoundscapePresetId) => {
+    if (activeSound === preset) {
+      stopActiveSoundscape();
+      return;
     }
-    return { phase: BREATHING_PHASES[0], remaining: BREATHING_PHASES[0].seconds, round: 1 };
-  })();
+    stopActiveSoundscape();
+    const handle = startSoundscape(preset);
+    if (!handle) {
+      setSanctuaryNotice("当前浏览器环境暂不支持本地声景合成");
+      return;
+    }
+    registerActiveSoundscape(preset, handle);
+  };
+
+  const stopSoundscape = () => {
+    stopActiveSoundscape();
+  };
+
   const currentMoodOption = selectedMood ? MOOD_OPTIONS.find((item) => item.id === selectedMood) ?? null : null;
   const handleSelectMood = (mood: MoodLevel) => {
-    setSelectedMood(mood);
     saveMoodEntry({ dateKey: formatLocalDateKey(new Date()), mood });
+    const picked = MOOD_OPTIONS.find((item) => item.id === mood);
+    if (picked) setSanctuaryNotice(`已记录今日心境「${picked.label}」`);
+  };
+
+  const handleShareCardClick = async () => {
+    if (!props.onShareCard || shareState === "busy") return;
+    if (shareTimerRef.current !== null) {
+      window.clearTimeout(shareTimerRef.current);
+      shareTimerRef.current = null;
+    }
+    setShareState("busy");
+    try {
+      const result = await props.onShareCard();
+      setShareState(result === false ? "error" : "done");
+    } catch {
+      setShareState("error");
+    }
+    shareTimerRef.current = window.setTimeout(() => {
+      shareTimerRef.current = null;
+      setShareState("idle");
+    }, 2200);
   };
   const [toolStatus, setToolStatus] = useState("");
   const [toolEvents, setToolEvents] = useState<AgentToolEvent[]>(() => [...(props.toolEvents ?? [])]);
-  const cloudLoaded = useRef(false);
+  const loadedCloudKeys = useRef(new Set<string>());
   useEffect(() => {
-    if (props.platformStatus !== "authenticated" || !props.agentStreamConfig || cloudLoaded.current) return;
-    cloudLoaded.current = true;
+    if (props.platformStatus !== "authenticated" || !props.agentStreamConfig || loadedCloudKeys.current.has(storageKey)) return;
+    let cancelled = false;
+    loadedCloudKeys.current.add(storageKey);
     void (async () => {
       try {
         const headers = await props.agentStreamConfig?.requestHeaders();
         const response = await fetch("/api/agent/cases", { headers });
-        if (!response.ok) return;
+        if (!response.ok || cancelled) return;
         const result = await response.json() as { cases?: Array<{ id: string; title: string; updatedAt: string; status?: "active" | "decided" | "archived" }> };
         const cases = result.cases ?? [];
         const cloud = await Promise.all(cases.slice(0, 20).map(async (item) => {
-          const turnsResponse = await fetch(`/api/agent/cases/${item.id}/turns`, { headers });
-          if (!turnsResponse.ok) return null;
-          const turnsResult = await turnsResponse.json() as { turns?: Array<{ role: "user" | "assistant"; content: string }> };
-          const messages = (turnsResult.turns ?? []).map(({ role, content }) => ({ role, content }));
-          return messages.length ? { id: item.id, title: item.title, messages, updatedAt: new Date(item.updatedAt).getTime(), status: item.status } : null;
+          try {
+            const turnsResponse = await fetch(`/api/agent/cases/${item.id}/turns`, { headers });
+            if (!turnsResponse.ok) return null;
+            const turnsResult = await turnsResponse.json() as { turns?: Array<{ role: "user" | "assistant"; content: string }> };
+            const messages = (turnsResult.turns ?? []).map(({ role, content }) => ({ role, content }));
+            const parsedTime = new Date(item.updatedAt).getTime();
+            const updatedAt = Number.isFinite(parsedTime) ? parsedTime : Date.now();
+            return messages.length ? { id: item.id, title: item.title, messages, updatedAt, status: item.status } : null;
+          } catch {
+            return null;
+          }
         }));
-        setSavedSessions((current) => {
-          const merged = [...cloud.filter(Boolean) as Array<{ id: string; title: string; messages: AgentConversationMessage[]; updatedAt: number; status?: "active" | "decided" | "archived" }>, ...current].filter((item, index, all) => all.findIndex((candidate) => candidate.id === item.id) === index).slice(0, 20);
-          localStorage.setItem(storageKey, JSON.stringify(merged));
-          return merged;
-        });
-      } catch { /* local sessions remain available when cloud recovery fails */ }
+        if (cancelled) return;
+        const current = getSavedSessionsSnapshot(storageKey);
+        const merged = [...(cloud.filter(Boolean) as SavedAgentSession[]), ...current]
+          .filter((item, index, all) => all.findIndex((candidate) => candidate.id === item.id) === index)
+          .slice(0, 20);
+        writeSavedSessions(storageKey, merged);
+      } catch {
+        loadedCloudKeys.current.delete(storageKey);
+        /* local sessions remain available when cloud recovery fails */
+      }
     })();
+    return () => {
+      cancelled = true;
+    };
   }, [props.platformStatus, props.agentStreamConfig, storageKey]);
   const updateCloudCase = async (id: string, input: { title?: string; status?: "active" | "decided" | "archived" }) => {
     const config = latest.current.agentStreamConfig;
     if (latest.current.platformStatus !== "authenticated" || !config) return;
     const caseKey = `${storageKey}:case:${id}`;
-    const caseId = localStorage.getItem(caseKey) ?? id;
+    const caseId = safeStorageGet(caseKey) ?? id;
     try {
       const response = await fetch(`/api/agent/cases/${caseId}`, { method: "PATCH", headers: { ...(await config.requestHeaders()), "Content-Type": "application/json" }, body: JSON.stringify(input) });
       if (!response.ok) throw new Error("case update failed");
     } catch { /* local state remains usable when the session expires */ }
   };
-  const renameSession = (session: { id: string; title: string }) => {
-    const title = window.prompt("会话名称", session.title)?.trim();
+  const startRenameSession = (session: { id: string; title: string }) => {
+    setRenamingSessionId(session.id);
+    setRenameSessionDraft(session.title);
+  };
+  const cancelRenameSession = () => {
+    setRenamingSessionId(null);
+    setRenameSessionDraft("");
+  };
+  const commitRenameSession = (session: { id: string; title: string }) => {
+    const title = renameSessionDraft.trim();
+    cancelRenameSession();
     if (!title || title === session.title) return;
-    setSavedSessions((items) => { const next = items.map((item) => item.id === session.id ? { ...item, title } : item); localStorage.setItem(storageKey, JSON.stringify(next)); return next; });
+    const next = getSavedSessionsSnapshot(storageKey).map((item) => item.id === session.id ? { ...item, title } : item);
+    writeSavedSessions(storageKey, next);
     void updateCloudCase(session.id, { title });
   };
   const archiveSession = (session: { id: string }) => {
-    setSavedSessions((items) => { const next = items.map((item) => item.id === session.id ? { ...item, status: "archived" as const } : item); localStorage.setItem(storageKey, JSON.stringify(next)); return next; });
+    const next = getSavedSessionsSnapshot(storageKey).map((item) => item.id === session.id ? { ...item, status: "archived" as const } : item);
+    writeSavedSessions(storageKey, next);
     void updateCloudCase(session.id, { status: "archived" });
   };
   const deleteSession = async (session: { id: string }) => {
-    setSavedSessions((items) => { const next = items.filter((item) => item.id !== session.id); localStorage.setItem(storageKey, JSON.stringify(next)); return next; });
+    const next = getSavedSessionsSnapshot(storageKey).filter((item) => item.id !== session.id);
+    writeSavedSessions(storageKey, next);
     try {
       const config = latest.current.agentStreamConfig;
-      const caseId = localStorage.getItem(`${storageKey}:case:${session.id}`) ?? session.id;
+      const caseId = safeStorageGet(`${storageKey}:case:${session.id}`) ?? session.id;
       if (latest.current.platformStatus === "authenticated" && config) await fetch(`/api/agent/cases/${caseId}`, { method: "DELETE", headers: await config.requestHeaders() });
     } catch { /* local deletion still applies */ }
   };
@@ -168,92 +397,100 @@ export function AgentConversation(props: InspectorPanelProps) {
     if (!messages.length) return;
     const title = messages.find((m) => m.role === "user")?.content.slice(0, 32) || "新会话";
     const key = messages.find((m) => m.role === "user")?.content ?? "";
-    const sessionId = activeSessionId.current ?? crypto.randomUUID();
-    activeSessionId.current = sessionId;
-    setActiveSessionIdState(sessionId);
-    const next = [{ id: sessionId, title, messages, updatedAt: Date.now(), status: "active" as const }, ...savedSessions.filter((session) => session.id !== sessionId)].slice(0, 20);
-    setSavedSessions(next);
-    try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* optional */ }
+    const currentMode = latest.current.mode;
+    const modeStorageKey = `qmdj-agent-history:${currentMode}`;
+    const sessionId =
+      activeSessionRef.current?.mode === currentMode
+        ? activeSessionRef.current.id
+        : crypto.randomUUID();
+    activeSessionRef.current = { mode: currentMode, id: sessionId };
+    setActiveSessionState({ mode: currentMode, id: sessionId });
+    const current = getSavedSessionsSnapshot(modeStorageKey);
+    const next: SavedAgentSession[] = [{ id: sessionId, title, messages, updatedAt: Date.now(), status: "active" as const }, ...current.filter((session) => session.id !== sessionId)].slice(0, 20);
+    writeSavedSessions(modeStorageKey, next);
     const config = latest.current.agentStreamConfig;
     if (latest.current.platformStatus !== "authenticated" || !config) return;
     try {
       const headers = { ...(await config.requestHeaders()), "Content-Type": "application/json" };
-      const caseKey = `${storageKey}:case:${next[0].id}`;
-      let caseId = localStorage.getItem(caseKey);
+      const caseKey = `${modeStorageKey}:case:${next[0].id}`;
+      let caseId = safeStorageGet(caseKey);
       if (!caseId) {
         const response = await fetch("/api/agent/cases", { method: "POST", headers, body: JSON.stringify({ title: title || "盘面会话", question: key || "盘面分析会话" }) });
         if (!response.ok) return;
         const result = await response.json();
         caseId = result.case?.id;
         if (!caseId) return;
-        localStorage.setItem(caseKey, caseId);
+        safeStorageSet(caseKey, caseId);
       }
       const cursorKey = `${caseKey}:turns`;
-      const cursor = Number(localStorage.getItem(cursorKey) || "0");
+      const rawCursor = Number(safeStorageGet(cursorKey) || "0");
+      const cursor = Number.isFinite(rawCursor) && rawCursor >= 0 ? Math.floor(rawCursor) : 0;
       for (const message of messages.slice(cursor)) {
         const response = await fetch(`/api/agent/cases/${caseId}/turns`, { method: "POST", headers, body: JSON.stringify({ role: message.role, content: message.content, phase: "issue" }) });
         if (!response.ok) break;
-        localStorage.setItem(cursorKey, String(Number(localStorage.getItem(cursorKey) || "0") + 1));
+        const currentCursor = Number(safeStorageGet(cursorKey) || "0");
+        safeStorageSet(cursorKey, String((Number.isFinite(currentCursor) && currentCursor >= 0 ? Math.floor(currentCursor) : 0) + 1));
       }
       const evidenceResponse = await fetch(`/api/agent/cases/${caseId}/evidence`, { method: "POST", headers, body: JSON.stringify({ mode: latest.current.mode, sourceText: latest.current.structuredText, structuredJson: JSON.parse(latest.current.jsonPayload || "{}") }) });
       if (!evidenceResponse.ok) throw new Error("evidence sync failed");
     } catch { /* local history remains available if the platform session expires */ }
   };
   const [adapter] = useState<ChatModelAdapter>(() => ({
-    async *run({messages,abortSignal}) {
-      const current=latest.current;
-      const config=current.agentStreamConfig;
-      const history=messages.filter(m=>m.role==="user"||m.role==="assistant").map(m=>({role:m.role as "user"|"assistant",content:m.content.filter(p=>p.type==="text").map(p=>p.text).join("")})).filter(m=>m.content);
-      const question=history.at(-1)?.content ?? "";
-      if(!config) { current.onAgentQuestionChange(question); current.onAgentAnalyze(question); return; }
+    async *run({ messages, abortSignal }) {
+      const current = latest.current;
+      const config = current.agentStreamConfig;
+      const history = messages.filter(m => m.role === "user" || m.role === "assistant").map(m => ({ role: m.role as "user" | "assistant", content: m.content.filter(p => p.type === "text").map(p => p.text).join("") })).filter(m => m.content);
+      const question = history.at(-1)?.content ?? "";
+      setComposerDraftState({ mode: current.mode, text: "" });
+      if (!config) { current.onAgentQuestionChange(question); current.onAgentAnalyze(question); return; }
       config.onStart();
-      let text="";
+      let text = "";
       try {
-        const response=await fetch("/api/agent",{method:"POST",signal:abortSignal,headers:{...(await config.requestHeaders()),"Content-Type":"application/json","X-Agent-Stream":"1"},body:JSON.stringify({...config.requestBody,conversationMode:conversationModeRef.current,question,history:history.slice(0,-1).slice(-16).map(m=>({...m,content:m.content.slice(-4000)}))})});
-        if(!response.ok) {const body=await response.json().catch(()=>({}));throw new Error(body.error || "对话请求失败，请重试。");}
-        if(!response.body) throw new Error("未收到回答流。");
-        const reader=response.body.getReader(); const decoder=new TextDecoder(); let pending="";
+        const response = await fetch("/api/agent", { method: "POST", signal: abortSignal, headers: { ...(await config.requestHeaders()), "Content-Type": "application/json", "X-Agent-Stream": "1" }, body: JSON.stringify({ ...config.requestBody, conversationMode: conversationModeRef.current, question, history: history.slice(0, -1).slice(-16).map(m => ({ ...m, content: m.content.slice(-4000) })) }) });
+        if (!response.ok) { const body = await response.json().catch(() => ({})); throw new Error(body.error || "对话请求失败，请重试。"); }
+        if (!response.body) throw new Error("未收到回答流。");
+        const reader = response.body.getReader(); const decoder = new TextDecoder(); let pending = "";
         try {
-          while(true) {
-            const chunk=await reader.read();
-            if(chunk.done) break;
-            pending += decoder.decode(chunk.value,{stream:true});
-            const lines=pending.split("\n"); pending=lines.pop() ?? "";
-            for(const line of lines) {
-              if(!line.trim()) continue;
-              const event=JSON.parse(line) as AgentStreamEvent;
+          while (true) {
+            const chunk = await reader.read();
+            if (chunk.done) break;
+            pending += decoder.decode(chunk.value, { stream: true });
+            const lines = pending.split("\n"); pending = lines.pop() ?? "";
+            for (const line of lines) {
+              if (!line.trim()) continue;
+              const event = JSON.parse(line) as AgentStreamEvent;
               if (event.type === "tool_start" || event.type === "tool_result" || event.type === "chart_update") {
                 setToolEvents((current) => [...current, event].slice(-8));
                 config.onToolEvent?.(event);
                 current.onToolEvent?.(event);
               }
-              if(event.type === "text_delta") { text += event.text; yield {content:[{type:"text",text}]}; }
-              if(event.type === "tool_start") setToolStatus(`正在调用 ${event.toolName}…`);
-              if(event.type === "tool_result") setToolStatus(event.status === "error" ? `工具失败：${event.summary}` : event.summary);
-              if(event.type === "chart_update") { setToolStatus(event.summary); config.onChartContextUpdate?.(event); }
-              if(event.type === "message_done") setToolStatus("");
-              if(event.type === "error") throw new Error(event.message);
+              if (event.type === "text_delta") { text += event.text; yield { content: [{ type: "text", text }] }; }
+              if (event.type === "tool_start") setToolStatus(`正在调用 ${event.toolName}…`);
+              if (event.type === "tool_result") setToolStatus(event.status === "error" ? `工具失败：${event.summary}` : event.summary);
+              if (event.type === "chart_update") { setToolStatus(event.summary); config.onChartContextUpdate?.(event); }
+              if (event.type === "message_done") setToolStatus("");
+              if (event.type === "error") throw new Error(event.message);
             }
           }
           pending += decoder.decode();
-          if(pending.trim()) {
-            const event=JSON.parse(pending) as AgentStreamEvent;
-            if(event.type === "text_delta") { text += event.text; yield {content:[{type:"text",text}]}; }
+          if (pending.trim()) {
+            const event = JSON.parse(pending) as AgentStreamEvent;
+            if (event.type === "text_delta") { text += event.text; yield { content: [{ type: "text", text }] }; }
           }
         } finally { reader.releaseLock(); }
-        if(abortSignal.aborted) return;
-        if(!text.trim()) throw new Error("未收到有效回答，请重试。");
-        yield {content:[{type:"text",text}]};
-        const completed = [...history,{role:"assistant",content:text}] as AgentConversationMessage[];
+        if (abortSignal.aborted) return;
+        if (!text.trim()) throw new Error("未收到有效回答，请重试。");
+        yield { content: [{ type: "text", text }] };
+        const completed = [...history, { role: "assistant", content: text }] as AgentConversationMessage[];
         config.onFinish(completed);
         void saveSession(completed);
-      } catch(error) {
+      } catch (error) {
         config.onError(abortSignal.aborted ? "已停止生成，可以继续追问或重新生成。" : error instanceof Error ? error.message : "对话中断");
-        if(!abortSignal.aborted) throw error;
-      } finally { if(abortSignal.aborted) { config.onFinish(text ? [...history,{role:"assistant",content:text}] : history,false); config.onError("已停止生成，可以继续追问或重新生成。"); } }
+        if (!abortSignal.aborted) throw error;
+      } finally { if (abortSignal.aborted) { config.onFinish(text ? [...history, { role: "assistant", content: text }] : history, false); config.onError("已停止生成，可以继续追问或重新生成。"); } }
     }
   }));
-  const runtime=useLocalRuntime(adapter,{initialMessages:props.agentConversation.map(m=>({role:m.role,content:m.content}))});
+  const runtime = useLocalRuntime(adapter, { initialMessages: props.agentConversation.map(m => ({ role: m.role, content: m.content })) });
   const starterPrompts = [
     ...props.agentAngles.map((angle) => ({ label: angle.label, question: angle.question })),
     ...(props.mode === "bazi" ? [{
@@ -264,12 +501,12 @@ export function AgentConversation(props: InspectorPanelProps) {
   const modeDisplay = {
     free: {
       heading: "从当前盘面发问",
-      placeholder: "输入想问的事，或点上方切入点直接带入…",
+      placeholder: "输入你的问题，或点上方切入点…",
       prompts: starterPrompts,
     },
     interview: {
-      heading: "人生访谈 · 分轮结构追问",
-      placeholder: "描述你正在面对的阶段问题，我将结合盘面逐轮追问…",
+      heading: "人生访谈",
+      placeholder: "说说当前面对的阶段问题，逐轮拆解…",
       prompts: [
         { label: "开始 3 轮结构访谈", question: "请以人生访谈方式，结合当前盘面分 3 轮向我提问，每次只问 1 个最关键的现实核验问题，帮我梳理当前阶段的主线与边界。" },
         { label: "复盘近三年转折", question: "请结合当前盘面，先提出 1 个用于复盘我近三年关键转折的核验问题，再根据我的回答逐步展开。" },
@@ -278,8 +515,8 @@ export function AgentConversation(props: InspectorPanelProps) {
       ],
     },
     calibration: {
-      heading: "出生校时 · 反推精确时辰",
-      placeholder: "输入候选时辰与 2–3 个真实人生节点，开始逐项校时…",
+      heading: "出生校时",
+      placeholder: "输入候选时辰与 2–3 个真实节点…",
       prompts: [
         { label: "相邻两时辰对比校时", question: "我不确定自己的出生时辰，请帮我对比相邻两个候选时辰的盘面差异，并先问我 1 个最能区分两者的现实前事问题。" },
         { label: "用关键年份反推时辰", question: "我想通过近几年发生的重要节点（升学、换工作、情感或迁移年份）来校对出生时辰，请先告诉我需要补充哪几类信息。" },
@@ -288,8 +525,8 @@ export function AgentConversation(props: InspectorPanelProps) {
       ],
     },
     recalculate: {
-      heading: "对话排盘 · 自然语言改盘",
-      placeholder: "例如：改成 1995年8月15日 14:30 女 上海 重新排盘…",
+      heading: "对话排盘",
+      placeholder: "例：改成 1995-08-15 14:30 女 上海",
       prompts: [
         { label: "换时间重新起盘", question: "请帮我用新的公历时间重新排盘：____年____月____日 ____:____，性别：____，出生地：____。" },
         { label: "补录出生地算上升", question: "请帮我补录出生地（城市：____）并重新计算上升点与宫位。" },
@@ -298,10 +535,10 @@ export function AgentConversation(props: InspectorPanelProps) {
       ],
     },
     counseling: {
-      heading: "AI 心理倾诉 · CBT 情绪疏导室",
+      heading: "心理倾诉 · 情绪整理",
       placeholder: currentMoodOption
-        ? `此刻偏「${currentMoodOption.label}」——说说让你心里发沉或放不下的事…`
-        : "说说让你心里发沉、焦虑或纠结的事，这里只倾听不评判…",
+        ? `此刻偏「${currentMoodOption.label}」——写下最放不下的事…`
+        : "写下此刻的困扰或情绪，这里只倾听不评判…",
       prompts: [
         {
           label: "情绪命名与接纳",
@@ -359,36 +596,77 @@ export function AgentConversation(props: InspectorPanelProps) {
     summary: props.structuredText.split("\n").map((line) => line.trim()).filter(Boolean).slice(0, 2).join(" · "),
   });
 
+  const latestUserText =
+    [...props.agentConversation].reverse().find((message) => message.role === "user")?.content || "";
+  const acuteCrisisDetected =
+    detectCrisisSignal(composerDraft) ||
+    detectCrisisSignal(thoughtFact) ||
+    detectCrisisSignal(thoughtAuto) ||
+    detectCrisisSignal(thoughtReframe) ||
+    detectCrisisSignal(props.agentQuestion) ||
+    detectCrisisSignal(latestUserText);
+
+  const currentGrounding = GROUNDING_54321_STEPS[groundingStep] ?? GROUNDING_54321_STEPS[0];
+
   return <AssistantRuntimeProvider runtime={runtime}><ThreadPrimitive.Root className={styles.root} data-agent-conversation="root">
     <header className={styles.head}>
       <div><h3>{props.agentTitle ?? "盘面解读"}</h3></div>
       <div className={styles.headActions}>
         {props.onShareCard ? (
-          <button type="button" onClick={props.onShareCard} title="生成 3:4 漆墨宣纸风高清盘面分享卡片（PNG）">分享图</button>
+          <button
+            type="button"
+            disabled={shareState === "busy"}
+            onClick={() => void handleShareCardClick()}
+            title="生成 3:4 漆墨宣纸风高清盘面分享卡片（PNG）"
+          >
+            {shareState === "busy" ? "生成中…" : shareState === "done" ? "已保存 ✓" : shareState === "error" ? "导出失败" : "分享图"}
+          </button>
         ) : null}
         <button type="button" onClick={() => setHistoryOpen((value) => !value)} aria-expanded={historyOpen}>历史</button>
         {props.platformStatus === "checking" ? (
           <span className={styles.quotaBadge}>读取中…</span>
         ) : !isUnauthenticated ? (
-          <span className={styles.quotaBadge}>
-            {props.agentUsageAvailable > 0 ? `余 ${props.agentUsageAvailable} 轮` : "购买额度"}
-          </span>
+          props.agentUsageAvailable > 0 ? (
+            <span className={styles.quotaBadge}>余 {props.agentUsageAvailable} 轮</span>
+          ) : props.onOpenAccount ? (
+            <button type="button" className={styles.quotaActionBtn} onClick={props.onOpenAccount}>
+              购买额度 ↗
+            </button>
+          ) : (
+            <span className={styles.quotaBadge}>购买额度</span>
+          )
         ) : null}
       </div>
     </header>
-    {historyOpen ? <aside className={styles.history}><div className={styles.historyHead}><strong>历史会话</strong><button type="button" onClick={() => { activeSessionId.current = null; setActiveSessionIdState(null); runtime.thread.reset([]); setHistoryOpen(false); }}>新建</button></div>{savedSessions.length ? savedSessions.map((session) => <div className={`${styles.historyRow} ${activeSessionIdState === session.id ? styles.historyCurrent : ""}`} key={session.id}><button type="button" className={styles.historyItem} onClick={() => { activeSessionId.current = session.id; setActiveSessionIdState(session.id); runtime.thread.reset(session.messages.map((m) => ({ role: m.role, content: m.content }))); setHistoryOpen(false); }}><strong>{session.title}</strong><small>{activeSessionIdState === session.id ? "当前会话 · " : ""}{session.status === "archived" ? "已归档 · " : ""}{new Date(session.updatedAt).toLocaleString("zh-CN")}</small></button><div className={styles.historyActions}><button type="button" aria-label="重命名会话" onClick={() => renameSession(session)}>改名</button><button type="button" aria-label="归档会话" onClick={() => archiveSession(session)}>归档</button><button type="button" aria-label="删除会话" onClick={() => void deleteSession(session)}>删除</button></div></div>) : <small className={styles.historyEmpty}>暂无历史会话</small>}</aside> : null}
-    <div className={styles.modeRail} role="tablist" aria-label="对话方式">
-      {([
-        ["free", "自由对话"],
-        ["counseling", "心理倾诉"],
-        ["interview", "人生访谈"],
-        ["calibration", "出生校时"],
-        ["recalculate", "重新排盘"],
-      ] as const).map(([value, label]) => (
+    {historyOpen ? <aside className={styles.history}><div className={styles.historyHead}><strong>历史会话</strong><button type="button" onClick={() => { activeSessionRef.current = null; setActiveSessionState(null); setComposerDraft(""); cancelRenameSession(); runtime.thread.reset([]); setHistoryOpen(false); }}>新建</button></div>{savedSessions.length ? savedSessions.map((session) => <div className={`${styles.historyRow} ${activeSessionIdState === session.id ? styles.historyCurrent : ""}`} key={session.id}>{renamingSessionId === session.id ? <div className={styles.historyRenameRow}><input className={styles.historyRenameInput} value={renameSessionDraft} autoFocus aria-label="重命名会话名称" onChange={(event) => setRenameSessionDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); commitRenameSession(session); } if (event.key === "Escape") { event.preventDefault(); cancelRenameSession(); } }} /><button type="button" disabled={!renameSessionDraft.trim()} onClick={() => commitRenameSession(session)}>保存</button><button type="button" onClick={cancelRenameSession}>取消</button></div> : <><button type="button" className={styles.historyItem} onClick={() => { activeSessionRef.current = { mode: props.mode, id: session.id }; setActiveSessionState({ mode: props.mode, id: session.id }); runtime.thread.reset(session.messages.map((m) => ({ role: m.role, content: m.content }))); setHistoryOpen(false); }}><strong>{session.title}</strong><small>{activeSessionIdState === session.id ? "当前会话 · " : ""}{session.status === "archived" ? "已归档 · " : ""}{new Date(session.updatedAt).toLocaleString("zh-CN")}</small></button><div className={styles.historyActions}><button type="button" aria-label="重命名会话" onClick={() => startRenameSession(session)}>改名</button><button type="button" aria-label="归档会话" onClick={() => archiveSession(session)}>归档</button><button type="button" aria-label="删除会话" onClick={() => void deleteSession(session)}>删除</button></div></>}</div>) : <small className={styles.historyEmpty}>暂无历史会话</small>}</aside> : null}
+    <div
+      className={styles.modeRail}
+      role="tablist"
+      aria-label="对话方式"
+      onKeyDown={(event) => {
+        const currentIdx = CONVERSATION_MODE_TABS.findIndex(([v]) => v === conversationMode);
+        if (currentIdx < 0) return;
+        let nextIdx = -1;
+        if (event.key === "ArrowRight") nextIdx = (currentIdx + 1) % CONVERSATION_MODE_TABS.length;
+        else if (event.key === "ArrowLeft") nextIdx = (currentIdx - 1 + CONVERSATION_MODE_TABS.length) % CONVERSATION_MODE_TABS.length;
+        else if (event.key === "Home") nextIdx = 0;
+        else if (event.key === "End") nextIdx = CONVERSATION_MODE_TABS.length - 1;
+        if (nextIdx >= 0) {
+          event.preventDefault();
+          const nextMode = CONVERSATION_MODE_TABS[nextIdx][0];
+          setLocalConversationMode(nextMode);
+          props.onConversationModeChange?.(nextMode);
+          const tabs = event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+          tabs[nextIdx]?.focus();
+        }
+      }}
+    >
+      {CONVERSATION_MODE_TABS.map(([value, label]) => (
         <button
           key={value}
           type="button"
           role="tab"
+          tabIndex={conversationMode === value ? 0 : -1}
           aria-selected={conversationMode === value}
           className={conversationMode === value ? styles.modeTabActive : styles.modeTab}
           onClick={() => {
@@ -401,9 +679,8 @@ export function AgentConversation(props: InspectorPanelProps) {
       ))}
     </div>
     {conversationMode === "counseling" ? (
-      <section className={styles.counselingDeck} aria-label="情绪温度计与呼吸着陆练习">
-        <div className={styles.moodRow}>
-          <span className={styles.moodLabel}>此刻心境</span>
+      <section className={styles.counselingDeck} aria-label="静谧疗愈与情绪支持">
+        <div className={styles.sanctuaryRow}>
           <div className={styles.moodPills} role="group" aria-label="选择今日心境">
             {MOOD_OPTIONS.map((option) => (
               <button
@@ -417,128 +694,285 @@ export function AgentConversation(props: InspectorPanelProps) {
               </button>
             ))}
           </div>
-        </div>
-        <div className={styles.cbtToolRow} role="group" aria-label="CBT 情绪急救工具">
           <button
             type="button"
-            className={breathingActive ? styles.breathBtnActive : styles.breathBtn}
-            onClick={() => {
-              setBreathingTick(0);
-              setGroundingStep(null);
-              setThoughtOpen(false);
-              setBreathingActive((active) => !active);
-            }}
+            className={calmToolsOpen ? styles.calmToggleActive : styles.calmToggle}
+            aria-expanded={calmToolsOpen}
+            aria-controls="calm-tools-panel"
+            onClick={() => setCalmToolsOpen((open) => !open)}
           >
-            {breathingActive ? "停止呼吸" : "4-7-8 呼吸"}
-          </button>
-          <button
-            type="button"
-            className={groundingStep !== null ? styles.breathBtnActive : styles.breathBtn}
-            onClick={() => {
-              setBreathingActive(false);
-              setThoughtOpen(false);
-              setGroundingStep((step) => (step === null ? 0 : null));
-            }}
-          >
-            {groundingStep !== null ? "收起着陆" : "5-4-3-2-1 着陆"}
-          </button>
-          <button
-            type="button"
-            className={thoughtOpen ? styles.breathBtnActive : styles.breathBtn}
-            onClick={() => {
-              setBreathingActive(false);
-              setGroundingStep(null);
-              setThoughtOpen((open) => !open);
-            }}
-          >
-            {thoughtOpen ? "收起记录" : "CBT 思维记录"}
+            {activeSound ? <span className={styles.soundLiveDot} aria-hidden="true" /> : null}
+            <span>静心工具 ✦</span>
           </button>
         </div>
-        {breathingActive ? (
-          <div className={styles.breathBar} role="status" aria-live="polite">
-            <strong>{breathingState.phase.label} · {breathingState.remaining}s</strong>
-            <span>{breathingState.phase.cue}（第 {breathingState.round} 轮）</span>
-          </div>
-        ) : groundingStep !== null ? (
-          <div className={styles.groundingBar} role="status" aria-live="polite">
-            <div>
-              <strong>{GROUNDING_54321_STEPS[groundingStep].sense}</strong>
-              <span>{GROUNDING_54321_STEPS[groundingStep].prompt}</span>
-            </div>
-            <button
-              type="button"
-              className={styles.groundingNextBtn}
-              onClick={() =>
-                setGroundingStep((step) =>
-                  step === null || step >= GROUNDING_54321_STEPS.length - 1 ? null : step + 1,
-                )
+
+        {calmToolsOpen ? (
+          <div
+            id="calm-tools-panel"
+            className={styles.calmPanel}
+            role="region"
+            aria-label="静心疗愈工具面板"
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.stopPropagation();
+                setCalmToolsOpen(false);
               }
-            >
-              {groundingStep >= GROUNDING_54321_STEPS.length - 1 ? "完成 ✓" : `下一步 (${groundingStep + 1}/5)`}
-            </button>
-          </div>
-        ) : thoughtOpen ? (
-          <div className={styles.thoughtCard} role="region" aria-label="CBT 三栏思维记录">
-            <input
-              type="text"
-              value={thoughtFact}
-              onChange={(e) => setThoughtFact(e.target.value)}
-              placeholder="1. 客观发生了什么？（只写事实）"
-              aria-label="客观事实"
-            />
-            <input
-              type="text"
-              value={thoughtAuto}
-              onChange={(e) => setThoughtAuto(e.target.value)}
-              placeholder="2. 脑海立刻蹦出的担忧/自动想法"
-              aria-label="自动想法"
-            />
-            <input
-              type="text"
-              value={thoughtReframe}
-              onChange={(e) => setThoughtReframe(e.target.value)}
-              placeholder="3. 如果安慰好朋友，你会怎么看？（选填）"
-              aria-label="替代视角"
-            />
-            <button
-              type="button"
-              className={styles.thoughtApplyBtn}
-              disabled={!thoughtFact.trim() && !thoughtAuto.trim()}
-              onClick={() => {
-                saveThoughtRecord({ fact: thoughtFact, autoThought: thoughtAuto, reframe: thoughtReframe });
-                runtime.thread.composer.setText(
-                  buildThoughtRecordPrompt({ fact: thoughtFact, autoThought: thoughtAuto, reframe: thoughtReframe }),
-                );
-                setThoughtFact("");
-                setThoughtAuto("");
-                setThoughtReframe("");
-                setThoughtOpen(false);
+            }}
+          >
+            <div
+              className={styles.calmTabs}
+              role="tablist"
+              aria-label="静心工具切换"
+              onKeyDown={(event) => {
+                const currentIdx = CALM_TOOL_TABS.findIndex((t) => t.id === calmTab);
+                if (currentIdx < 0) return;
+                let nextIdx = -1;
+                if (event.key === "ArrowRight") nextIdx = (currentIdx + 1) % CALM_TOOL_TABS.length;
+                else if (event.key === "ArrowLeft") nextIdx = (currentIdx - 1 + CALM_TOOL_TABS.length) % CALM_TOOL_TABS.length;
+                else if (event.key === "Home") nextIdx = 0;
+                else if (event.key === "End") nextIdx = CALM_TOOL_TABS.length - 1;
+                if (nextIdx >= 0) {
+                  event.preventDefault();
+                  setCalmTab(CALM_TOOL_TABS[nextIdx].id);
+                  const tabs = event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
+                  tabs[nextIdx]?.focus();
+                }
               }}
             >
-              保存并带入 AI 深度拆解 ↑
-            </button>
+              {CALM_TOOL_TABS.map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  tabIndex={calmTab === tab.id ? 0 : -1}
+                  aria-selected={calmTab === tab.id}
+                  className={calmTab === tab.id ? styles.calmTabActive : styles.calmTab}
+                  onClick={() => setCalmTab(tab.id)}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            {calmTab === "breathing" ? (
+              <BreathingRing />
+            ) : calmTab === "grounding" ? (
+              <div className={styles.groundingCard} role="status" aria-live="polite">
+                {groundingDone ? (
+                  <>
+                    <strong className={styles.groundingTitle}>✦ 已完成 5-4-3-2-1 感官着陆</strong>
+                    <p className={styles.groundingPrompt}>
+                      你刚刚通过视觉、触觉、听觉、嗅觉与呼吸把自己带回了当下。可以带着这份平稳继续倾诉，或随时再来一轮。
+                    </p>
+                    <div className={styles.groundingFooter}>
+                      <button
+                        type="button"
+                        className={styles.groundingResetBtn}
+                        onClick={() => {
+                          setGroundingDone(false);
+                          setGroundingStep(0);
+                        }}
+                      >
+                        再来一轮 ↻
+                      </button>
+                      <button
+                        type="button"
+                        className={styles.groundingNextBtn}
+                        onClick={() => {
+                          const text = "我刚完成了一轮 5-4-3-2-1 感官着陆练习，情绪比刚才稳了一些。现在想把困扰我的事情慢慢说给你听：";
+                          runtime.thread.composer.setText(text);
+                          setComposerDraft(text);
+                          setGroundingDone(false);
+                          setGroundingStep(0);
+                          setCalmToolsOpen(false);
+                          setSanctuaryNotice("已将着陆开场填入下方输入框");
+                        }}
+                      >
+                        带入心理倾诉 →
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className={styles.groundingSteps} aria-hidden="true">
+                      {GROUNDING_54321_STEPS.map((step, index) => (
+                        <span
+                          key={step.count}
+                          className={
+                            index === groundingStep
+                              ? styles.groundingDotActive
+                              : index < groundingStep
+                                ? styles.groundingDotDone
+                                : styles.groundingDot
+                          }
+                        >
+                          {step.count}
+                        </span>
+                      ))}
+                    </div>
+                    <strong className={styles.groundingTitle}>{currentGrounding.sense}</strong>
+                    <p className={styles.groundingPrompt}>{currentGrounding.prompt}</p>
+                    <div className={styles.groundingFooter}>
+                      <span className={styles.groundingProgress}>
+                        第 {groundingStep + 1} / {GROUNDING_54321_STEPS.length} 步
+                      </span>
+                      <button
+                        type="button"
+                        className={styles.groundingNextBtn}
+                        onClick={() => {
+                          if (groundingStep >= GROUNDING_54321_STEPS.length - 1) {
+                            setGroundingDone(true);
+                          } else {
+                            setGroundingStep((step) => step + 1);
+                          }
+                        }}
+                      >
+                        {groundingStep >= GROUNDING_54321_STEPS.length - 1 ? "完成本轮 ✓" : `下一步 (${groundingStep + 1}/5)`}
+                      </button>
+                    </div>
+                  </>
+                )}
+              </div>
+            ) : calmTab === "thought" ? (
+              <div className={styles.thoughtCard} role="region" aria-label="CBT 三栏思维记录">
+                <input
+                  type="text"
+                  value={thoughtFact}
+                  onChange={(e) => setThoughtFact(e.target.value)}
+                  placeholder="1. 客观发生了什么？（只写事实）"
+                  aria-label="客观事实"
+                />
+                <input
+                  type="text"
+                  value={thoughtAuto}
+                  onChange={(e) => setThoughtAuto(e.target.value)}
+                  placeholder="2. 脑海立刻蹦出的担忧/自动想法"
+                  aria-label="自动想法"
+                />
+                <input
+                  type="text"
+                  value={thoughtReframe}
+                  onChange={(e) => setThoughtReframe(e.target.value)}
+                  placeholder="3. 如果安慰好朋友，你会怎么看？（选填）"
+                  aria-label="替代视角"
+                />
+                <button
+                  type="button"
+                  className={styles.thoughtApplyBtn}
+                  disabled={!thoughtFact.trim() && !thoughtAuto.trim()}
+                  onClick={() => {
+                    saveThoughtRecord({ fact: thoughtFact, autoThought: thoughtAuto, reframe: thoughtReframe });
+                    const promptText = buildThoughtRecordPrompt({
+                      fact: thoughtFact,
+                      autoThought: thoughtAuto,
+                      reframe: thoughtReframe,
+                    });
+                    runtime.thread.composer.setText(promptText);
+                    setComposerDraft(promptText);
+                    setThoughtFact("");
+                    setThoughtAuto("");
+                    setThoughtReframe("");
+                    setCalmToolsOpen(false);
+                    setSanctuaryNotice("已保存至思维记录本并填入下方输入框");
+                  }}
+                >
+                  保存并带入拆解 ↑
+                </button>
+                <span className={styles.thoughtMeta}>
+                  {thoughtRecordCount > 0
+                    ? `已保存 ${thoughtRecordCount} 条记录（可在顶栏「今日心境」随时回看）`
+                    : "仅保存在本机浏览器，不上传云端"}
+                </span>
+              </div>
+            ) : (
+              <div className={styles.soundscapeCard} role="group" aria-label="减压声景选择">
+                <div className={styles.soundscapeGrid}>
+                  {SOUNDSCAPE_PRESETS.map((preset) => {
+                    const isPlaying = activeSound === preset.id;
+                    return (
+                      <button
+                        key={preset.id}
+                        type="button"
+                        className={isPlaying ? styles.soundBtnActive : styles.soundBtn}
+                        aria-pressed={isPlaying}
+                        onClick={() => toggleSoundscape(preset.id)}
+                      >
+                        <strong>{preset.label}</strong>
+                        <small>{preset.subtitle}</small>
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className={styles.soundscapeFoot}>
+                  <span>{activeSound ? "正在伴奏 · 收起后持续播放" : "本地合成，离线可用"}</span>
+                  {activeSound ? (
+                    <button type="button" className={styles.soundStopBtn} onClick={stopSoundscape}>
+                      静音停止
+                    </button>
+                  ) : null}
+                </div>
+              </div>
+            )}
           </div>
-        ) : currentMoodOption ? (
-          <p className={styles.moodHint}>{currentMoodOption.cbtHint}</p>
         ) : null}
+
+        {sanctuaryNotice ? (
+          <p className={styles.sanctuaryNotice} role="status">{sanctuaryNotice}</p>
+        ) : null}
+
         <div className={styles.crisisBar} role="note" aria-label="非医疗边界与心理援助热线">
-          <span>
-            AI 情绪疏导非医疗诊断 · 急需帮助请致电{" "}
-            <strong>{CRISIS_HOTLINES[0].number}</strong> / <strong>{CRISIS_HOTLINES[1].number}</strong>
-          </span>
-          <a href={assessmentHandoffUrl} target="_blank" rel="noopener noreferrer">
-            {currentMoodOption ? `${currentMoodOption.recommendedAssessmentLabel} ↗` : "科学情绪自评 ↗"}
-          </a>
+          <button
+            type="button"
+            className={styles.crisisToggle}
+            aria-expanded={crisisGuideOpen}
+            onClick={() => setCrisisGuideOpen((open) => !open)}
+          >
+            <span>
+              AI 情绪陪伴非医疗诊断 · 24h 援助{" "}
+              <strong>{CRISIS_HOTLINES[0].number}</strong> / <strong>{CRISIS_HOTLINES[1].number}</strong>
+            </span>
+            <span className={styles.crisisMore}>{crisisGuideOpen ? "收起" : "求助指引"}</span>
+          </button>
+          {crisisGuideOpen ? (
+            <div className={styles.crisisDrawer}>
+              {CRISIS_HOTLINES.map((hotline) => (
+                <div key={hotline.number} className={styles.crisisItem}>
+                  <strong>{hotline.name} {hotline.number}</strong>
+                  <span>{hotline.note}</span>
+                </div>
+              ))}
+              <a
+                className={styles.crisisAssessLink}
+                href={assessmentHandoffUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {currentMoodOption ? `科学量表：${currentMoodOption.recommendedAssessmentLabel} ↗` : "科学情绪自评（PHQ-9 / GAD-7）↗"}
+              </a>
+            </div>
+          ) : null}
         </div>
       </section>
     ) : null}
     {toolEvents.some((event) => event.type === "tool_start" || event.type === "tool_result" || event.type === "chart_update") ? <div className={styles.toolCards} aria-label="工具调用记录">{toolEvents.filter((event) => event.type === "tool_start" || event.type === "tool_result" || event.type === "chart_update").slice(-4).map((event, index) => <div className={styles.toolCard} key={`${event.type}-${index}`}><strong>{event.type === "tool_start" ? `调用 ${event.toolName}` : event.type === "tool_result" ? `${event.toolName} · ${event.status === "success" ? "完成" : "失败"}` : "盘面已更新"}</strong><span>{event.type === "tool_start" ? `关键参数：${event.inputSummary ?? "参数已校验"}` : event.summary}</span>{event.type === "chart_update" && event.calibration ? <><small>候选时辰：{event.calibration.candidates.map((candidate: { time: string }) => candidate.time).join("、")}。{event.calibration.evidence ? `已确认：${event.calibration.evidence}。` : ""}{event.calibration.instruction}</small><div className={styles.toolCardActions}>{event.calibration.candidates.map((candidate) => <button type="button" key={candidate.time} onClick={() => props.onChartContextUpdate?.({ ...event, profile: candidate.profile, structuredText: candidate.structuredText, jsonPayload: candidate.jsonPayload })}>应用 {candidate.time}</button>)}</div></> : null}{event.type === "chart_update" ? <div className={styles.toolCardActions}><button type="button" onClick={() => props.onChartContextUpdate?.(event)}>应用到当前盘面</button><button type="button" onClick={() => props.agentStreamConfig?.onRestoreChartContext?.()}>恢复上一盘面</button></div> : null}</div>)}</div> : null}
     <ThreadPrimitive.Viewport className={styles.viewport} data-agent-conversation="viewport">
-      <ThreadPrimitive.If empty><div className={styles.welcome}><span>{modeDisplay.heading}</span><div>{modeDisplay.prompts.map((prompt) => <button type="button" key={prompt.label} onClick={()=>runtime.thread.composer.setText(prompt.question)}>{prompt.label} <b aria-hidden="true">↗</b></button>)}</div></div></ThreadPrimitive.If>
-      <ThreadPrimitive.Messages components={{UserMessage,AssistantMessage}} />
+      <ThreadPrimitive.If empty><div className={styles.welcome}><span>{modeDisplay.heading}</span><div>{modeDisplay.prompts.map((prompt) => <button type="button" key={prompt.label} onClick={() => runtime.thread.composer.setText(prompt.question)}>{prompt.label} <b aria-hidden="true">↗</b></button>)}</div></div></ThreadPrimitive.If>
+      <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage }} />
       <ThreadPrimitive.If running><p className={styles.generating} role="status">● 正在生成回答…</p></ThreadPrimitive.If>
       {toolStatus ? <p className={styles.toolStatus} role="status">◇ {toolStatus}</p> : null}
     </ThreadPrimitive.Viewport>
+    {acuteCrisisDetected ? (
+      <div className={styles.crisisAlert} role="alert" aria-label="即时心理危机援助提示">
+        <strong>如果你此刻非常难受，你不必独自扛过这一刻</strong>
+        <p>
+          AI 仅能提供日常陪伴，无法替代专业紧急救助。请立刻联系免费 24 小时心理援助：
+          <a href={`tel:${CRISIS_HOTLINES[0].number}`}>全国心理援助热线 {CRISIS_HOTLINES[0].number}</a>
+          {" · "}
+          <a href={`tel:${CRISIS_HOTLINES[1].number}`}>希望24热线 {CRISIS_HOTLINES[1].number}</a>
+          ，或联系身边信任的人及 120 / 110。
+        </p>
+      </div>
+    ) : null}
     {isUnauthenticated ? (
       <div className={styles.loginPrompt} role="region" aria-label="AI 登录提示">
         <span>登录后开启 AI 解读</span>
@@ -560,13 +994,20 @@ export function AgentConversation(props: InspectorPanelProps) {
       </div>
     ) : null}
     <ComposerPrimitive.Root className={styles.composer}>
-      <ComposerPrimitive.Input className={styles.input} aria-label="发送给 Agent 的问题" placeholder={modeDisplay.placeholder} maxLength={2000} />
+      <ComposerPrimitive.Input
+        className={styles.input}
+        aria-label="发送给 Agent 的问题"
+        placeholder={modeDisplay.placeholder}
+        maxLength={2000}
+        onChange={(event) => setComposerDraft(event.currentTarget.value)}
+      />
       <div className={styles.composerFoot}><small title="Shift + Enter 换行">Enter 发送</small><ThreadPrimitive.If running={false}><ComposerPrimitive.Send disabled={!props.structuredText} className={styles.send}>提交分析 ↑</ComposerPrimitive.Send></ThreadPrimitive.If><ThreadPrimitive.If running><ComposerPrimitive.Cancel className={styles.send}>停止 ■</ComposerPrimitive.Cancel></ThreadPrimitive.If></div>
     </ComposerPrimitive.Root>
     <div className={styles.handoffBar} aria-label="奇点序列三位一体联动">
       <a className={styles.handoffLinkSecondary} href={assessmentHandoffUrl} target="_blank" rel="noopener noreferrer">
         测评中心对照 ↗
       </a>
+      <span className={styles.handoffDivider} aria-hidden="true">·</span>
       <a className={styles.handoffLink} href={shengtianHandoffUrl} target="_blank" rel="noopener noreferrer">
         带入胜天半子 →
       </a>

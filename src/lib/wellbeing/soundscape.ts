@@ -13,7 +13,7 @@ export const SOUNDSCAPE_PRESETS: readonly SoundscapePreset[] = [
 ] as const;
 
 export type SoundscapeHandle = {
-  stop: () => void;
+  stop: (immediate?: boolean) => void;
 };
 
 /**
@@ -28,14 +28,20 @@ export function startSoundscape(preset: SoundscapePresetId): SoundscapeHandle | 
     (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!AudioCtx) return null;
 
+  let ctx: AudioContext | null = null;
+  const stopNodes: Array<{ stop?: () => void; disconnect?: () => void }> = [];
+  const disconnectNodes: Array<{ disconnect?: () => void }> = [];
+
   try {
-    const ctx = new AudioCtx();
+    ctx = new AudioCtx();
+    if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+      void Promise.resolve(ctx.resume()).catch(() => undefined);
+    }
     const master = ctx.createGain();
     master.gain.setValueAtTime(0.001, ctx.currentTime);
     master.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + 1.2);
     master.connect(ctx.destination);
-
-    const stopNodes: Array<{ stop?: () => void; disconnect?: () => void }> = [];
+    disconnectNodes.push(master);
 
     if (preset === "rain" || preset === "ocean") {
       // Pink-ish noise buffer (2 seconds looped)
@@ -60,6 +66,7 @@ export function startSoundscape(preset: SoundscapePresetId): SoundscapeHandle | 
       const filter = ctx.createBiquadFilter();
       filter.type = "lowpass";
       filter.frequency.value = preset === "rain" ? 1100 : 520;
+      disconnectNodes.push(filter);
 
       if (preset === "ocean") {
         const lfo = ctx.createOscillator();
@@ -70,49 +77,163 @@ export function startSoundscape(preset: SoundscapePresetId): SoundscapeHandle | 
         lfoGain.connect(filter.frequency);
         lfo.start();
         stopNodes.push(lfo);
+        disconnectNodes.push(lfo, lfoGain);
       }
 
       source.connect(filter);
       filter.connect(master);
       source.start();
       stopNodes.push(source);
+      disconnectNodes.push(source);
     } else {
       // Warm 432Hz harmonic singing bowl drone
       const freqs = [216, 432, 648];
       const gains = [0.22, 0.45, 0.12];
       freqs.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
+        const osc = ctx!.createOscillator();
         osc.type = "sine";
         osc.frequency.value = freq;
-        const g = ctx.createGain();
+        const g = ctx!.createGain();
         g.gain.value = gains[idx];
         osc.connect(g);
         g.connect(master);
         osc.start();
         stopNodes.push(osc);
+        disconnectNodes.push(osc, g);
       });
     }
 
-    return {
-      stop: () => {
+    const activeCtx = ctx;
+    let stopped = false;
+    let teardownTimer: number | null = null;
+
+    const finalize = () => {
+      if (teardownTimer !== null) {
+        if (typeof window !== "undefined") {
+          window.clearTimeout(teardownTimer);
+        }
+        teardownTimer = null;
+      }
+      for (const node of stopNodes) {
         try {
-          master.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.15);
+          node.stop?.();
+        } catch {
+          /* ignore already stopped */
+        }
+      }
+      for (const node of disconnectNodes) {
+        try {
+          node.disconnect?.();
+        } catch {
+          /* ignore already disconnected */
+        }
+      }
+      if (activeCtx.state !== "closed" && typeof activeCtx.close === "function") {
+        void Promise.resolve(activeCtx.close()).catch(() => undefined);
+      }
+    };
+
+    return {
+      stop: (immediate = false) => {
+        if (stopped) {
+          if (immediate && teardownTimer !== null) {
+            finalize();
+          }
+          return;
+        }
+        stopped = true;
+        if (immediate || typeof window === "undefined") {
+          finalize();
+          return;
+        }
+        try {
+          master.gain.setTargetAtTime(0.0001, activeCtx.currentTime, 0.15);
         } catch {
           /* ignore */
         }
-        window.setTimeout(() => {
-          for (const node of stopNodes) {
-            try {
-              node.stop?.();
-            } catch {
-              /* ignore */
-            }
-          }
-          void ctx.close().catch(() => undefined);
-        }, 220);
+        teardownTimer = window.setTimeout(finalize, 220);
       },
     };
   } catch {
+    for (const node of stopNodes) {
+      try {
+        node.stop?.();
+      } catch {
+        /* ignore */
+      }
+    }
+    for (const node of disconnectNodes) {
+      try {
+        node.disconnect?.();
+      } catch {
+        /* ignore */
+      }
+    }
+    if (ctx && ctx.state !== "closed" && typeof ctx.close === "function") {
+      void Promise.resolve(ctx.close()).catch(() => undefined);
+    }
     return null;
+  }
+}
+
+type SoundscapeListener = (preset: SoundscapePresetId | null) => void;
+
+let activePreset: SoundscapePresetId | null = null;
+let activeHandle: SoundscapeHandle | null = null;
+const soundscapeListeners = new Set<SoundscapeListener>();
+let pageHideBound = false;
+
+function bindPageHideCleanup() {
+  if (pageHideBound || typeof window === "undefined") return;
+  pageHideBound = true;
+  window.addEventListener("pagehide", () => stopActiveSoundscape(true));
+}
+
+function notifySoundscapeListeners() {
+  for (const listener of soundscapeListeners) {
+    listener(activePreset);
+  }
+}
+
+export function getActiveSoundscapePreset(): SoundscapePresetId | null {
+  return activePreset;
+}
+
+export function subscribeActiveSoundscape(listener: SoundscapeListener): () => void {
+  soundscapeListeners.add(listener);
+  return () => {
+    soundscapeListeners.delete(listener);
+  };
+}
+
+/**
+ * Registers a newly started soundscape handle globally so DailyPulseDrawer and
+ * AgentConversation never play two overlapping Web Audio soundscapes at once.
+ */
+export function registerActiveSoundscape(
+  preset: SoundscapePresetId,
+  handle: SoundscapeHandle,
+): void {
+  bindPageHideCleanup();
+  if (activeHandle && activeHandle !== handle) {
+    activeHandle.stop();
+  }
+  activePreset = preset;
+  activeHandle = handle;
+  notifySoundscapeListeners();
+}
+
+export function stopActiveSoundscape(immediate = false): void {
+  if (activeHandle) {
+    const previous = activeHandle;
+    activeHandle = null;
+    activePreset = null;
+    previous.stop(immediate);
+    notifySoundscapeListeners();
+    return;
+  }
+  if (activePreset !== null) {
+    activePreset = null;
+    notifySoundscapeListeners();
   }
 }

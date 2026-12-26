@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Search } from "lucide-react";
 import type { BaziSettings } from "@/lib/bazi/settings";
 import {
@@ -45,6 +45,16 @@ export function BaziReversePanel({
   const [result, setResult] = useState<BaziReverseResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const searchTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (searchTimerRef.current !== null) {
+        window.clearTimeout(searchTimerRef.current);
+        searchTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const hasCurrentChart = Boolean(chart && chart.raw.baZi.length === 4);
 
@@ -57,10 +67,14 @@ export function BaziReversePanel({
   };
 
   const runSearch = () => {
+    if (searchTimerRef.current !== null) {
+      window.clearTimeout(searchTimerRef.current);
+    }
     setError(null);
     setBusy(true);
     // 排盘扫描是同步的，先让「正在搜索」渲染一帧再开始，避免点击后界面假死。
-    setTimeout(() => {
+    searchTimerRef.current = window.setTimeout(() => {
+      searchTimerRef.current = null;
       try {
         setResult(
           deriveBirthDatesFromBazi({

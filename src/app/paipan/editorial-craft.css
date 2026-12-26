@@ -307,7 +307,7 @@ html body .product-chart[data-mode="qimen"] .palace-card__primary-item--gate str
   color: var(--paipan-jade) !important;
 }
 html body .product-chart[data-mode="qimen"] .palace-card__primary-item--deity strong {
-  color: #966219 !important;
+  color: #7c4e0e !important;
 }
 
 /* Replace harsh solid-black 天/地/暗/支/势 squares with delicate stone micro-tags */
@@ -1217,7 +1217,7 @@ html body .page-shell.product-chart .chart-time-stepper .datetime-stepper button
     width: 100% !important;
     height: 100% !important;
     max-width: 100% !important;
-    max-height: 100dvh !important;
+    max-height: calc(100dvh / var(--ui-zoom, 1)) !important;
     margin: 0 !important;
     border: 0 !important;
     border-radius: 0 !important;
@@ -1818,6 +1818,7 @@ html body .page-shell.product-chart {
 /* ---- 11.1 Commanding Deep Lacquer-Ink Masthead (Desktop) --------------- */
 html body .page-shell.product-chart .observatory-hero {
   background: linear-gradient(180deg, #1c2534 0%, #151c27 100%) !important;
+  background-color: #151c27 !important;
   border: 1px solid rgba(212, 168, 75, 0.28) !important;
   border-radius: 10px !important;
   box-shadow: 0 8px 24px -12px rgba(15, 20, 29, 0.45), inset 0 1px 0 rgba(255, 250, 238, 0.08) !important;
@@ -1986,6 +1987,7 @@ html body .page-shell.product-chart .mobile-hero .workbench-tabs__indicator {
 @media (max-width: 720px) {
   html body .page-shell.product-chart .mobile-hero {
     background: linear-gradient(180deg, #1b2433 0%, #151c27 100%) !important;
+    background-color: #151c27 !important;
     border-bottom: 1px solid rgba(212, 168, 75, 0.26) !important;
     box-shadow: 0 6px 18px -8px rgba(15, 20, 29, 0.42) !important;
     color: #f7f3ea !important;
@@ -2099,10 +2101,10 @@ html body .product-chart[data-mode="qimen"] .paipan-workspace .palace-card.is-se
   }
 
   html body .product-chart[data-mode="qimen"] .palace-card__index {
-    font-size: 10px !important;
+    font-size: 10.5px !important;
     font-weight: 600 !important;
     font-variant-numeric: tabular-nums !important;
-    color: #777063 !important;
+    color: #544e43 !important;
   }
 
   html body .product-chart[data-mode="qimen"] .palace-card__header h3 {
@@ -2112,8 +2114,8 @@ html body .product-chart[data-mode="qimen"] .paipan-workspace .palace-card.is-se
   }
 
   html body .product-chart[data-mode="qimen"] .palace-card__identity > span {
-    font-size: 10px !important;
-    color: #847d70 !important;
+    font-size: 10.5px !important;
+    color: #544e43 !important;
   }
 
   html body .product-chart[data-mode="qimen"] .palace-card__primary {
@@ -2145,8 +2147,8 @@ html body .product-chart[data-mode="qimen"] .paipan-workspace .palace-card.is-se
   }
 
   html body .product-chart[data-mode="qimen"] .palace-card__primary-item span {
-    font-size: 9px !important;
-    color: #7a7365 !important;
+    font-size: 10px !important;
+    color: #544e43 !important;
     line-height: 1 !important;
   }
 
@@ -2262,6 +2264,7 @@ html body .product-chart[data-mode="qimen"] .summary-plaque {
   padding: 12px 13px !important;
   border-radius: 9px !important;
   background: linear-gradient(165deg, #1d2738 0%, #141c28 100%) !important;
+  background-color: #151c27 !important;
   border: 1px solid rgba(212, 168, 75, 0.32) !important;
   box-shadow: 0 6px 16px -10px rgba(15, 20, 29, 0.48), inset 0 1px 0 rgba(255, 250, 238, 0.08) !important;
   color: #faf6ec !important;
@@ -2344,7 +2347,7 @@ html body .product-chart[data-mode="qimen"] .summary-signal dt {
   gap: 6px !important;
   font-size: 11.5px !important;
   font-weight: 600 !important;
-  color: #6a6357 !important;
+  color: #544e43 !important;
 }
 
 html body .product-chart[data-mode="qimen"] .summary-signal__dot {
@@ -2396,9 +2399,9 @@ html body .product-chart[data-mode="qimen"] .summary-pillar {
 }
 
 html body .product-chart[data-mode="qimen"] .summary-pillar span {
-  font-size: 9.5px !important;
+  font-size: 10.5px !important;
   font-weight: 600 !important;
-  color: #7e776a !important;
+  color: #544e43 !important;
 }
 
 html body .product-chart[data-mode="qimen"] .summary-pillar strong {
@@ -2524,6 +2527,7 @@ html body .page-shell.product-chart .qmdj-footer__compact {
   justify-content: space-between !important;
   gap: 12px !important;
   font-size: 11px !important;
+  font-variant-numeric: tabular-nums !important;
 }
 
 html body .page-shell.product-chart .qmdj-footer__app-btn {
@@ -2566,6 +2570,7 @@ html body .page-shell.product-chart[data-mode="bazi"] .bazi-studio-bar {
   padding: 5px 10px !important;
   border-radius: 9px !important;
   background: linear-gradient(180deg, #1b2433 0%, #141b26 100%) !important;
+  background-color: #151c27 !important;
   border: 1px solid rgba(212, 168, 75, 0.28) !important;
   color: #faf6ec !important;
 }
@@ -2924,6 +2929,7 @@ html body .page-shell.product-chart .studio-bar {
   padding: 5px 10px !important;
   border-radius: 9px !important;
   background: linear-gradient(180deg, #1b2433 0%, #141b26 100%) !important;
+  background-color: #151c27 !important;
   border: 1px solid rgba(212, 168, 75, 0.28) !important;
   color: #faf6ec !important;
 }
@@ -3784,15 +3790,17 @@ html body .page-shell.product-chart .studio-controls :is(.harmonic-selector, .ru
     flex-direction: row !important;
     align-items: center !important;
     gap: 8px 12px !important;
-    padding: 4px 12px !important;
-    border-radius: 8px !important;
+    padding: 8px 12px !important;
+    border-radius: 10px !important;
     background: linear-gradient(180deg, #1b2433 0%, #141b26 100%) !important;
+    background-color: #151c27 !important;
     border: 1px solid rgba(212, 168, 75, 0.28) !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-score strong {
     font-size: 18px !important;
     line-height: 1 !important;
+    font-variant-numeric: tabular-nums !important;
     color: #f3cb6c !important;
   }
 
@@ -3945,8 +3953,8 @@ html body .page-shell.product-chart .studio-controls :is(.harmonic-selector, .ru
   }
 
   html body .page-shell.product-chart .divination-panel--qizheng .qizheng-palaces > span.is-ming {
-    border-color: rgba(197, 141, 36, 0.72) !important;
-    background: linear-gradient(180deg, #fffdf4 0%, #fbf3dc 100%) !important;
+    border-color: rgba(197, 141, 36, 0.65) !important;
+    background: #fbf3dc !important;
   }
 
   html body .page-shell.product-chart .divination-panel--qizheng .qizheng-palace__head {
@@ -4864,6 +4872,9 @@ html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-score 
 }
 
 /* WCAG 2.1 AA >= 4.5:1 text contrast on Qimen palace indices, labels & Ziwei iztro canvas */
+html body .product-chart[data-mode="qimen"] .paipan-workspace .palace-card__index,
+html body .product-chart[data-mode="qimen"] .paipan-workspace .palace-card__identity > span,
+html body .product-chart[data-mode="qimen"] .paipan-workspace .palace-card__primary-item span,
 html body .product-chart[data-mode="qimen"] .palace-card__index,
 html body .product-chart[data-mode="qimen"] .palace-card__identity > span,
 html body .product-chart[data-mode="qimen"] .palace-card__primary-item span {
@@ -4871,7 +4882,7 @@ html body .product-chart[data-mode="qimen"] .palace-card__primary-item span {
 }
 
 html body .product-chart[data-mode="qimen"] .summary-pillar span {
-  color: #5b5549 !important;
+  color: #544e43 !important;
 }
 
 html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-panel__canvas .iztro-center-palace label,
@@ -4987,9 +4998,9 @@ html body .page-shell.product-chart :is(
   [role="tab"],
   [role="button"]
 ):focus-visible {
-  outline: 2px solid #c58d24 !important;
+  outline: 2px solid #d4a23c !important;
   outline-offset: 2px !important;
-  box-shadow: 0 0 0 4px rgba(197, 141, 36, 0.22) !important;
+  box-shadow: 0 0 0 4px rgba(212, 162, 60, 0.22) !important;
 }
 
 /* Round 7: Intentional Tablet Portrait Architecture (721px–960px, e.g. iPad 768x1024) */
@@ -5246,8 +5257,8 @@ html body .page-shell.product-chart .divination-panel--qizheng .qizheng-palaces 
 }
 
 html body .page-shell.product-chart .divination-panel--qizheng .qizheng-palaces > span.is-ming {
-  border-color: rgba(197, 141, 36, 0.72) !important;
-  background: linear-gradient(180deg, #fffdf4 0%, #fbf3dc 100%) !important;
+  border-color: rgba(197, 141, 36, 0.65) !important;
+  background: #fbf3dc !important;
 }
 
 html body .page-shell.product-chart .divination-panel--qizheng .qizheng-palace__head {
@@ -5401,66 +5412,640 @@ html body .page-shell.product-chart .divination-panel--akasha .akasha-table__row
   }
 
   html body .page-shell.product-chart .divination-panel--vedic .vedic-row {
-    padding: 2px 5px !important;
-    font-size: 10.5px !important;
+    padding: 4px 8px !important;
+    font-size: 11px !important;
   }
 
   html body .page-shell.product-chart .divination-panel--tcm .tcm-step {
-    padding: 6px 8px !important;
+    padding: 8px !important;
   }
 }
 
-/* 1-to-1 Pair Invite CTA & Banner (Compliant Peer Sharing) */
+/* 1-to-1 Pair Invite Secondary Pills & Hairline Trinity Links (Zero Button Wall) */
 html body .page-shell.product-chart .bazi-compatibility-hero__actions {
   display: flex !important;
   flex-wrap: wrap !important;
-  align-items: stretch !important;
+  align-items: center !important;
   gap: 8px !important;
 }
 
 html body .page-shell.product-chart .bazi-invite-btn {
   display: inline-flex !important;
-  flex-direction: column !important;
+  align-items: center !important;
   justify-content: center !important;
-  gap: 1px !important;
-  padding: 6px 12px !important;
-  border: 1px solid rgba(197, 141, 36, 0.58) !important;
-  border-radius: 7px !important;
-  background: linear-gradient(180deg, #fffdf4 0%, #fbf1d6 100%) !important;
-  color: #5e3d0a !important;
-  font-weight: 700 !important;
+  gap: 4px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 12px !important;
+  border: 1px solid rgba(24, 33, 47, 0.22) !important;
+  border-radius: 6px !important;
+  background: #fffef9 !important;
+  color: #18212f !important;
+  font-weight: 600 !important;
   font-size: 12px !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
   cursor: pointer !important;
-  text-align: left !important;
-  transition: background 140ms ease, border-color 140ms ease !important;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease !important;
 }
 
 html body .page-shell.product-chart .bazi-invite-btn:hover {
-  background: #f6e4b4 !important;
-  border-color: #b87e16 !important;
+  background: #fbf3dc !important;
+  border-color: rgba(184, 134, 42, 0.56) !important;
+  color: #5e3d0a !important;
 }
 
-html body .page-shell.product-chart .bazi-invite-btn small {
-  font-size: 10px !important;
-  font-weight: 500 !important;
-  color: #6b5224 !important;
+html body .page-shell.product-chart .bazi-compatibility-trinity-links {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin-top: 12px !important;
+  padding-top: 8px !important;
+  border-top: 1px solid rgba(255, 250, 238, 0.14) !important;
+}
+
+html body .page-shell.product-chart .bazi-compatibility-trinity-link {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 4px 0 !important;
+  color: #f3cb6c !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1.3 !important;
+  text-decoration: none !important;
+  white-space: nowrap !important;
+  transition: color 140ms ease !important;
+}
+
+html body .page-shell.product-chart .bazi-compatibility-trinity-link:hover {
+  color: #fffef9 !important;
+  text-decoration: underline !important;
+  text-underline-offset: 3px !important;
+}
+
+html body .page-shell.product-chart .bazi-compatibility-trinity-divider {
+  color: rgba(255, 250, 238, 0.36) !important;
+  font-size: 12px !important;
+  user-select: none !important;
 }
 
 html body .page-shell.product-chart .bazi-invite-banner {
   display: flex !important;
   flex-wrap: wrap !important;
   align-items: center !important;
-  gap: 6px 10px !important;
-  padding: 7px 12px !important;
+  gap: 8px 12px !important;
+  padding: 8px 12px !important;
   border: 1px solid rgba(197, 141, 36, 0.48) !important;
-  border-radius: 8px !important;
+  border-radius: 10px !important;
   background: #fbf4e1 !important;
   color: #5a3c0c !important;
-  font-size: 11.5px !important;
+  font-size: 12px !important;
 }
 
 html body .page-shell.product-chart .bazi-invite-banner strong {
   color: #18212f !important;
+}
+
+html body .page-shell.product-chart .bazi-invite-banner__close {
+  margin-left: auto !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  width: 24px !important;
+  height: 24px !important;
+  padding: 0 !important;
+  border: 1px solid rgba(24, 33, 47, 0.16) !important;
+  border-radius: 6px !important;
+  background: #fffef9 !important;
+  color: #544e43 !important;
+  font-size: 14px !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+}
+
+html body .page-shell.product-chart .bazi-invite-banner__close:hover {
+  background: #18212f !important;
+  border-color: #18212f !important;
+  color: #fffef9 !important;
+}
+
+/* ==========================================================================
+   V10 — Header Subtraction, Dark Lacquer 工具 Popover, 8px Scale & 1-Row Banner
+   ========================================================================== */
+
+/* 1. Desktop Masthead: Single-Row 5-Anchor Architecture (>= 1121px) */
+@media (min-width: 1121px) {
+  html body .page-shell.product-chart > .observatory-hero,
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .observatory-hero {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 12px !important;
+    min-height: 48px !important;
+    padding: 8px 16px !important;
+  }
+
+  html body .page-shell.product-chart .observatory-hero__copy {
+    flex: 0 0 auto !important;
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  html body .page-shell.product-chart .observatory-hero .workbench-tabs {
+    flex: 1 1 auto !important;
+    width: auto !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+
+  html body .page-shell.product-chart .observatory-hero > .chart-toolbar__time-group {
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+  }
+
+  html body .page-shell.product-chart .observatory-hero > .hero-action--pulse {
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+  }
+
+  html body .page-shell.product-chart .observatory-hero__end {
+    flex: 0 0 auto !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin: 0 !important;
+  }
+}
+
+@media (min-width: 1440px) {
+  html body .page-shell.product-chart > .observatory-hero,
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .observatory-hero {
+    gap: 16px !important;
+    padding: 8px 24px !important;
+  }
+}
+
+/* 2. Compact Desktop & Tablet Portrait (721px–1120px): Balanced 2-Row Grid */
+@media (min-width: 721px) and (max-width: 1120.98px) {
+  html body .page-shell.product-chart > .observatory-hero,
+  html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .observatory-hero {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) auto auto !important;
+    grid-template-rows: auto auto !important;
+    align-items: center !important;
+    gap: 8px !important;
+    min-height: 0 !important;
+    padding: 8px 16px !important;
+  }
+
+  html body .page-shell.product-chart .observatory-hero__copy {
+    grid-area: 1 / 1 !important;
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 0 !important;
+  }
+
+  html body .page-shell.product-chart .observatory-hero > .chart-toolbar__time-group {
+    grid-area: 1 / 2 !important;
+    justify-self: end !important;
+    margin: 0 !important;
+  }
+
+  html body .page-shell.product-chart .observatory-hero > .hero-action--pulse {
+    grid-area: 1 / 3 !important;
+    justify-self: end !important;
+    margin: 0 !important;
+  }
+
+  html body .page-shell.product-chart .observatory-hero__end {
+    grid-area: 1 / 4 !important;
+    justify-self: end !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    margin: 0 !important;
+  }
+
+  html body .page-shell.product-chart .observatory-hero .workbench-tabs {
+    grid-area: 2 / 1 / 3 / -1 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 860px) {
+  html body .page-shell.product-chart .observatory-hero .chart-toolbar__mode {
+    display: none !important;
+  }
+}
+
+/* 3. Strict 8px Rhythm & Uniform 32px Control Height Across Hero Controls */
+html body .page-shell.product-chart .observatory-hero__copy h1 {
+  gap: 8px !important;
+}
+
+html body .page-shell.product-chart .observatory-hero .hero-action,
+html body .page-shell.product-chart .observatory-hero .platform-account__button {
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 12px !important;
+  gap: 4px !important;
+  border-radius: 6px !important;
+  font-size: 12px !important;
+  font-variant-numeric: tabular-nums !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+}
+
+html body .page-shell.product-chart .observatory-hero .platform-account {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin: 0 !important;
+  padding-left: 12px !important;
+  border-left: 1px solid rgba(255, 250, 238, 0.14) !important;
+}
+
+html body .page-shell.product-chart .observatory-hero .chart-toolbar__time-group {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  padding: 4px 4px 4px 12px !important;
+  border-radius: 6px !important;
+}
+
+html body .page-shell.product-chart[data-shell] .observatory-hero .chart-toolbar__time-group .chart-toolbar__edit {
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 12px !important;
+  gap: 4px !important;
+  border-radius: 6px !important;
+  font-size: 12px !important;
+  line-height: 1 !important;
+}
+
+html body .page-shell.product-chart .observatory-hero .hero-action--pulse {
+  background: rgba(29, 92, 88, 0.34) !important;
+  border: 1px solid rgba(114, 198, 186, 0.34) !important;
+  color: #dff5f0 !important;
+  font-weight: 600 !important;
+}
+
+html body .page-shell.product-chart .observatory-hero .hero-action--pulse:hover {
+  background: rgba(29, 92, 88, 0.56) !important;
+  border-color: rgba(138, 214, 203, 0.62) !important;
+  color: #ffffff !important;
+}
+
+body .product-chart .observatory-hero .workbench-tabs.workbench-tabs {
+  padding: 4px !important;
+  gap: 4px !important;
+  border-radius: 6px !important;
+}
+
+body .product-chart .observatory-hero .workbench-tabs__list {
+  gap: 4px !important;
+}
+
+body .product-chart .observatory-hero .workbench-tabs__tab {
+  min-height: 28px !important;
+  height: 28px !important;
+  padding: 0 8px !important;
+  border-radius: 6px !important;
+}
+
+body .product-chart .observatory-hero .workbench-tabs__page,
+html body .page-shell.product-chart .mobile-hero .workbench-tabs__page {
+  border-radius: 6px !important;
+}
+
+/* 4. Consolidated Dark Lacquer 工具 ▾ Popover Menu */
+html body .page-shell.product-chart .hero-tools {
+  position: relative !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  flex: 0 0 auto !important;
+  z-index: 360 !important;
+}
+
+html body .page-shell.product-chart .observatory-hero .hero-tools__trigger {
+  background: rgba(255, 250, 238, 0.08) !important;
+  border: 1px solid rgba(255, 250, 238, 0.16) !important;
+  color: #f3ede0 !important;
+  font-weight: 600 !important;
+}
+
+html body .page-shell.product-chart .observatory-hero .hero-tools__trigger:hover,
+html body .page-shell.product-chart .observatory-hero .hero-tools__trigger.is-open {
+  background: rgba(255, 250, 238, 0.16) !important;
+  border-color: rgba(212, 168, 75, 0.52) !important;
+  color: #ffffff !important;
+}
+
+html body .page-shell.product-chart .hero-tools__chevron {
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html body .page-shell.product-chart .hero-tools__trigger.is-open .hero-tools__chevron {
+  transform: rotate(180deg) !important;
+}
+
+html body .page-shell.product-chart .hero-tools__menu {
+  position: absolute !important;
+  top: calc(100% + 8px) !important;
+  right: 0 !important;
+  z-index: 420 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  width: 0 !important;
+  height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  overflow: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transform: translateY(-4px) !important;
+  border-radius: 10px !important;
+  background: linear-gradient(180deg, #1c2534 0%, #151c27 100%) !important;
+  background-color: #151c27 !important;
+  color: #f2ece0 !important;
+  box-shadow: 0 16px 40px -12px rgba(10, 14, 22, 0.68), inset 0 1px 0 rgba(255, 250, 238, 0.08) !important;
+  transition: opacity 150ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+html body .page-shell.product-chart .hero-tools__menu.is-open {
+  width: 248px !important;
+  max-width: calc(100vw / var(--ui-zoom, 1) - 32px) !important;
+  height: auto !important;
+  max-height: calc(100dvh / var(--ui-zoom, 1) - 80px) !important;
+  padding: 8px !important;
+  border: 1px solid rgba(212, 168, 75, 0.28) !important;
+  overflow-y: auto !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  transform: translateY(0) !important;
+}
+
+html body .page-shell.product-chart .hero-tools__group {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 4px !important;
+}
+
+html body .page-shell.product-chart .hero-tools__group + .hero-tools__group {
+  padding-top: 8px !important;
+  border-top: 1px solid rgba(255, 250, 238, 0.1) !important;
+}
+
+html body .page-shell.product-chart .hero-tools__group-label {
+  padding: 4px 12px !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em !important;
+  color: #b7b0a0 !important;
+  line-height: 1.2 !important;
+}
+
+html body .page-shell.product-chart .hero-tools__materials {
+  display: block !important;
+  width: 100% !important;
+}
+
+html body .page-shell.product-chart .hero-tools__item {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  width: 100% !important;
+  min-height: 32px !important;
+  padding: 8px 12px !important;
+  gap: 8px !important;
+  border: 1px solid transparent !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: #f2ece0 !important;
+  font-family: var(--paipan-font) !important;
+  font-size: 13px !important;
+  font-weight: 550 !important;
+  line-height: 1.3 !important;
+  text-decoration: none !important;
+  text-align: left !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease !important;
+}
+
+html body .page-shell.product-chart .hero-tools__item:hover {
+  background: rgba(255, 250, 238, 0.1) !important;
+  border-color: rgba(255, 250, 238, 0.14) !important;
+  color: #ffffff !important;
+  transform: none !important;
+}
+
+html body .page-shell.product-chart .hero-tools__item--accent {
+  color: #f3cb6c !important;
+}
+
+html body .page-shell.product-chart .hero-tools__item--accent:hover {
+  background: rgba(212, 162, 60, 0.18) !important;
+  border-color: rgba(212, 162, 60, 0.36) !important;
+  color: #fff6df !important;
+}
+
+html body .page-shell.product-chart .hero-tools__badge {
+  margin-left: auto !important;
+  padding: 0 8px !important;
+  border-radius: 999px !important;
+  background: rgba(212, 162, 60, 0.2) !important;
+  color: #f3cb6c !important;
+  font-style: normal !important;
+  font-size: 11px !important;
+  font-weight: 650 !important;
+  font-variant-numeric: tabular-nums !important;
+  line-height: 18px !important;
+}
+
+html body .page-shell.product-chart .hero-tools__ext {
+  margin-left: auto !important;
+  color: #b7b0a0 !important;
+  flex-shrink: 0 !important;
+}
+
+html body .page-shell.product-chart .hero-tools__item:hover .hero-tools__ext {
+  color: #f3cb6c !important;
+}
+
+/* Birth library popover anchored cleanly under 工具 ▾ with zoom-safe max-height */
+html body .page-shell.product-chart .hero-tools > .birth-library-popover {
+  top: calc(100% + 8px) !important;
+  right: 0 !important;
+  z-index: 420 !important;
+  padding: 12px !important;
+  border-radius: 10px !important;
+  max-height: calc(100dvh / var(--ui-zoom, 1) - 80px) !important;
+  overflow-y: auto !important;
+}
+
+/* Mobile top bar spacing & tools trigger alignment */
+@media (max-width: 720px) {
+  html body .page-shell.product-chart .mobile-hero {
+    padding: 8px !important;
+    gap: 4px !important;
+  }
+
+  html body .page-shell.product-chart .mobile-hero__actions {
+    gap: 8px !important;
+  }
+
+  html body .page-shell.product-chart .mobile-account-trigger {
+    min-height: 32px !important;
+    padding: 4px 8px !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    gap: 4px !important;
+  }
+
+  html body .page-shell.product-chart .mobile-account-trigger--pulse {
+    background: rgba(29, 92, 88, 0.38) !important;
+    border-color: rgba(114, 198, 186, 0.38) !important;
+    color: #dff5f0 !important;
+  }
+}
+
+/* 5. Clean 1-Row Inbound Trinity Banner (<= 44px height, 8px scale) */
+html body .page-shell.product-chart .shengtian-handoff-banner {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  min-height: 36px !important;
+  max-height: 44px !important;
+  margin: 0 !important;
+  padding: 4px 12px !important;
+  border: 1px solid rgba(184, 134, 42, 0.34) !important;
+  border-radius: 10px !important;
+  background: #fbf3dc !important;
+  color: #18212f !important;
+  box-shadow: none !important;
+  flex: 0 0 auto !important;
+}
+
+html body .page-shell.product-chart .shengtian-handoff-banner__text {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  min-width: 0 !important;
+  flex: 1 1 auto !important;
+  overflow: hidden !important;
+}
+
+html body .page-shell.product-chart .shengtian-handoff-banner__text strong {
+  flex: 0 0 auto !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  line-height: 1.3 !important;
+  color: #18212f !important;
+  white-space: nowrap !important;
+}
+
+html body .page-shell.product-chart .shengtian-handoff-banner__text p {
+  margin: 0 !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+  font-size: 12px !important;
+  line-height: 1.3 !important;
+  color: #544e43 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+html body .page-shell.product-chart .shengtian-handoff-banner__actions {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  flex: 0 0 auto !important;
+}
+
+html body .page-shell.product-chart .shengtian-handoff-banner__cta {
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 12px !important;
+  border: 1px solid #18212f !important;
+  border-radius: 6px !important;
+  background: #18212f !important;
+  color: #fffef9 !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+}
+
+html body .page-shell.product-chart .shengtian-handoff-banner__close {
+  display: inline-grid !important;
+  place-items: center !important;
+  width: 32px !important;
+  height: 32px !important;
+  min-width: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  border: 1px solid rgba(24, 33, 47, 0.16) !important;
+  border-radius: 6px !important;
+  background: #fffef9 !important;
+  color: #544e43 !important;
+  font-size: 16px !important;
+  line-height: 1 !important;
+  cursor: pointer !important;
+}
+
+@media (max-width: 720px) {
+  html body .page-shell.product-chart .shengtian-handoff-banner {
+    flex-wrap: wrap !important;
+    max-height: none !important;
+    padding: 8px 12px !important;
+    gap: 8px !important;
+  }
+
+  html body .page-shell.product-chart .shengtian-handoff-banner__text {
+    flex-wrap: wrap !important;
+  }
+
+  html body .page-shell.product-chart .shengtian-handoff-banner__text strong,
+  html body .page-shell.product-chart .shengtian-handoff-banner__text p {
+    white-space: normal !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body .page-shell.product-chart .hero-tools__chevron,
+  html body .page-shell.product-chart .hero-tools__menu,
+  html body .page-shell.product-chart .hero-tools__item {
+    transition: none !important;
+  }
+}
+
+/* Round 2 Red-Team Craft Floor: tabular-nums on all numeric readouts */
+html body .page-shell.product-chart :is(
+  .bazi-timing-track button,
+  .bazi-six-pillars__row--timing small,
+  .bazi-relation-group > summary span,
+  .kline-panel__stats,
+  .kline-panel__ohlc,
+  .kline-panel__keypoints,
+  .kline-panel__marker-row,
+  .sequence-rail__item
+) {
+  font-variant-numeric: tabular-nums !important;
 }
 
 

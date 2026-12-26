@@ -14,11 +14,11 @@
  */
 export const KLINE_PALETTE = {
   /** `--paipan-ink` — candle outlines, wicks, axis text. */
-  ink: "#1d1b18",
+  ink: "#18212f",
   /** `--paipan-paper` — chart surface. */
-  paper: "#fdfcf8",
+  paper: "#fffef9",
   /** `--paipan-ground` — plot background behind the candles. */
-  ground: "#f5f2ea",
+  ground: "#f5f1e7",
   /** `--paipan-red` — rising candles (up = 朱砂印泥, the workbench's auspicious colour). */
   rise: "#b43b2b",
   /** `.kline-panel__candle.is-down` fill — falling candles. */
@@ -28,7 +28,7 @@ export const KLINE_PALETTE = {
   /** `--paipan-violet` — secondary labels. */
   violet: "#4b5563",
   /** `--paipan-slate` — tertiary text. */
-  slate: "#5e5a50",
+  slate: "#544e43",
   /** `--paipan-slate-light` — brush track, grid. */
   slateLight: "#e5e0d4",
   /** `.kline-panel__grid` stroke — dashed grid lines. */

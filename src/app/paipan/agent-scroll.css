@@ -71,8 +71,8 @@
   html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .observatory-hero {
     flex: 0 0 auto !important;
     min-height: 0 !important;
-    padding: 5px 10px !important;
-    gap: 4px 10px !important;
+    padding: 8px 16px !important;
+    gap: 8px 12px !important;
   }
 
   html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) > .paipan-workspace,
@@ -139,16 +139,16 @@
   }
 
   html body .page-shell.product-chart:not(:has(.first-run-guide.is-expanded)) .chart-time-stepper {
-    min-height: 30px !important;
+    min-height: 32px !important;
     margin: 0 !important;
-    padding: 3px 10px !important;
+    padding: 4px 12px !important;
   }
 
   /* Qimen 3x3 square board fits cleanly inside the locked viewport */
   html body .page-shell.product-chart[data-mode="qimen"]:not(:has(.first-run-guide.is-expanded)) .qimen-board-layout {
     height: 100% !important;
     min-height: 0 !important;
-    padding: 6px !important;
+    padding: 8px !important;
     gap: 8px !important;
     align-items: stretch !important;
     overflow: hidden !important;

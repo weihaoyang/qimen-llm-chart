@@ -107,34 +107,105 @@ export type ThoughtRecord = {
 };
 
 export const THOUGHT_RECORD_STORAGE_KEY = "zhiji.wellbeing.thought-records.v1";
+const WELLBEING_STORAGE_EVENT = "zhiji-wellbeing-storage-change";
 
-export function loadThoughtRecords(): ThoughtRecord[] {
-  if (typeof window === "undefined") return [];
+function emitWellbeingStorageChange() {
+  if (typeof window === "undefined") return;
   try {
-    const raw = window.localStorage.getItem(THOUGHT_RECORD_STORAGE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed.slice(0, 30) : [];
+    window.dispatchEvent(new Event(WELLBEING_STORAGE_EVENT));
   } catch {
-    return [];
+    /* ignore restricted environments */
   }
 }
 
+export function subscribeWellbeingStorage(onChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  const onStorage = (event: StorageEvent) => {
+    if (
+      event.key === null ||
+      event.key === MOOD_STORAGE_KEY ||
+      event.key === THOUGHT_RECORD_STORAGE_KEY
+    ) {
+      onChange();
+    }
+  };
+  window.addEventListener(WELLBEING_STORAGE_EVENT, onChange);
+  window.addEventListener("storage", onStorage);
+  return () => {
+    window.removeEventListener(WELLBEING_STORAGE_EVENT, onChange);
+    window.removeEventListener("storage", onStorage);
+  };
+}
+
+const EMPTY_THOUGHT_RECORDS: ThoughtRecord[] = [];
+const EMPTY_MOOD_HISTORY: MoodEntry[] = [];
+
+let thoughtCacheRaw: string | null = null;
+let thoughtCacheVal: ThoughtRecord[] = EMPTY_THOUGHT_RECORDS;
+let thoughtRecordSeq = 0;
+
+function isValidThoughtRecord(item: unknown): item is ThoughtRecord {
+  if (!item || typeof item !== "object" || Array.isArray(item)) return false;
+  const candidate = item as Record<string, unknown>;
+  return (
+    typeof candidate.id === "string" &&
+    candidate.id.length > 0 &&
+    typeof candidate.fact === "string" &&
+    typeof candidate.autoThought === "string" &&
+    typeof candidate.reframe === "string" &&
+    typeof candidate.createdAt === "number" &&
+    Number.isFinite(candidate.createdAt)
+  );
+}
+
+export function loadThoughtRecords(): ThoughtRecord[] {
+  if (typeof window === "undefined") return EMPTY_THOUGHT_RECORDS;
+  try {
+    const raw = window.localStorage.getItem(THOUGHT_RECORD_STORAGE_KEY);
+    if (!raw) {
+      thoughtCacheRaw = null;
+      thoughtCacheVal = EMPTY_THOUGHT_RECORDS;
+      return EMPTY_THOUGHT_RECORDS;
+    }
+    if (raw === thoughtCacheRaw) return thoughtCacheVal;
+    const parsed = JSON.parse(raw);
+    const cleaned = Array.isArray(parsed)
+      ? parsed.filter(isValidThoughtRecord).slice(0, 30)
+      : EMPTY_THOUGHT_RECORDS;
+    thoughtCacheRaw = raw;
+    thoughtCacheVal = cleaned;
+    return cleaned;
+  } catch {
+    thoughtCacheRaw = null;
+    thoughtCacheVal = EMPTY_THOUGHT_RECORDS;
+    return EMPTY_THOUGHT_RECORDS;
+  }
+}
+
+export function getServerThoughtRecords(): ThoughtRecord[] {
+  return EMPTY_THOUGHT_RECORDS;
+}
+
 export function saveThoughtRecord(input: { fact: string; autoThought: string; reframe: string }): ThoughtRecord[] {
+  thoughtRecordSeq += 1;
   const entry: ThoughtRecord = {
-    id: `tr-${Date.now().toString(36)}`,
-    fact: input.fact.trim().slice(0, 200),
-    autoThought: input.autoThought.trim().slice(0, 200),
-    reframe: input.reframe.trim().slice(0, 200),
+    id: `tr-${Date.now().toString(36)}-${thoughtRecordSeq.toString(36)}`,
+    fact: String(input.fact ?? "").trim().slice(0, 200),
+    autoThought: String(input.autoThought ?? "").trim().slice(0, 200),
+    reframe: String(input.reframe ?? "").trim().slice(0, 200),
     createdAt: Date.now(),
   };
   const next = [entry, ...loadThoughtRecords()].slice(0, 30);
   if (typeof window !== "undefined") {
     try {
-      window.localStorage.setItem(THOUGHT_RECORD_STORAGE_KEY, JSON.stringify(next));
+      const serialized = JSON.stringify(next);
+      window.localStorage.setItem(THOUGHT_RECORD_STORAGE_KEY, serialized);
+      thoughtCacheRaw = serialized;
+      thoughtCacheVal = next;
     } catch {
       /* ignore quota */
     }
+    emitWellbeingStorageChange();
   }
   return next;
 }
@@ -143,10 +214,14 @@ export function deleteThoughtRecord(id: string): ThoughtRecord[] {
   const next = loadThoughtRecords().filter((item) => item.id !== id);
   if (typeof window !== "undefined") {
     try {
-      window.localStorage.setItem(THOUGHT_RECORD_STORAGE_KEY, JSON.stringify(next));
+      const serialized = JSON.stringify(next);
+      window.localStorage.setItem(THOUGHT_RECORD_STORAGE_KEY, serialized);
+      thoughtCacheRaw = serialized;
+      thoughtCacheVal = next;
     } catch {
       /* ignore quota */
     }
+    emitWellbeingStorageChange();
   }
   return next;
 }
@@ -183,26 +258,59 @@ export function formatLocalDateKey(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+let moodCacheRaw: string | null = null;
+let moodCacheVal: MoodEntry[] = EMPTY_MOOD_HISTORY;
+
 export function loadMoodHistory(): MoodEntry[] {
-  if (typeof window === "undefined") return [];
+  if (typeof window === "undefined") return EMPTY_MOOD_HISTORY;
   try {
     const raw = window.localStorage.getItem(MOOD_STORAGE_KEY);
-    if (!raw) return [];
+    if (!raw) {
+      moodCacheRaw = null;
+      moodCacheVal = EMPTY_MOOD_HISTORY;
+      return EMPTY_MOOD_HISTORY;
+    }
+    if (raw === moodCacheRaw) return moodCacheVal;
     const parsed = JSON.parse(raw);
-    if (!Array.isArray(parsed)) return [];
-    return parsed
-      .filter(
-        (item): item is MoodEntry =>
-          Boolean(item) &&
-          typeof item === "object" &&
-          typeof item.dateKey === "string" &&
-          /^\d{4}-\d{2}-\d{2}$/.test(item.dateKey) &&
-          MOOD_OPTIONS.some((option) => option.id === item.mood),
-      )
-      .slice(0, 90);
+    if (!Array.isArray(parsed)) {
+      moodCacheRaw = raw;
+      moodCacheVal = EMPTY_MOOD_HISTORY;
+      return EMPTY_MOOD_HISTORY;
+    }
+    const cleaned: MoodEntry[] = [];
+    for (const item of parsed) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+      const candidate = item as Record<string, unknown>;
+      if (
+        typeof candidate.dateKey !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(candidate.dateKey) ||
+        !MOOD_OPTIONS.some((option) => option.id === candidate.mood)
+      ) {
+        continue;
+      }
+      cleaned.push({
+        dateKey: candidate.dateKey,
+        mood: candidate.mood as MoodLevel,
+        ...(typeof candidate.note === "string" ? { note: candidate.note.slice(0, 200) } : {}),
+        updatedAt:
+          typeof candidate.updatedAt === "number" && Number.isFinite(candidate.updatedAt)
+            ? candidate.updatedAt
+            : 0,
+      });
+      if (cleaned.length >= 90) break;
+    }
+    moodCacheRaw = raw;
+    moodCacheVal = cleaned;
+    return cleaned;
   } catch {
-    return [];
+    moodCacheRaw = null;
+    moodCacheVal = EMPTY_MOOD_HISTORY;
+    return EMPTY_MOOD_HISTORY;
   }
+}
+
+export function getServerMoodHistory(): MoodEntry[] {
+  return EMPTY_MOOD_HISTORY;
 }
 
 export function saveMoodEntry(
@@ -216,10 +324,14 @@ export function saveMoodEntry(
     .slice(0, 90);
   if (typeof window !== "undefined") {
     try {
-      window.localStorage.setItem(MOOD_STORAGE_KEY, JSON.stringify(next));
+      const serialized = JSON.stringify(next);
+      window.localStorage.setItem(MOOD_STORAGE_KEY, serialized);
+      moodCacheRaw = serialized;
+      moodCacheVal = next;
     } catch {
       /* ignore quota errors */
     }
+    emitWellbeingStorageChange();
   }
   return next;
 }

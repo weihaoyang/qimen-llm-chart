@@ -429,9 +429,9 @@ body .product-chart :is(#qimen-agent .agent-surface--chart,
     overflow: auto !important;
   }
   body .page-shell.product-chart {
-    width: calc(100vw - 16px) !important;
+    width: calc(100vw / var(--ui-zoom, 1) - 16px) !important;
     height: auto !important;
-    min-height: 100svh !important;
+    min-height: calc(100svh / var(--ui-zoom, 1)) !important;
     grid-template-rows: auto auto auto auto !important;
     overflow: visible !important;
   }
@@ -666,7 +666,7 @@ body .product-chart :is(#qimen-agent .agent-surface--chart,
   }
   body .page-shell.product-chart {
     width: 100% !important;
-    min-height: 100svh !important;
+    min-height: calc(100svh / var(--ui-zoom, 1)) !important;
     margin: 0 !important;
     padding: 4px 4px 68px !important;
     gap: 5px !important;

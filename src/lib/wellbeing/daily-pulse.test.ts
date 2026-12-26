@@ -1,9 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   BREATHING_PHASES,
   CRISIS_HOTLINES,
   GROUNDING_54321_STEPS,
   MOOD_OPTIONS,
+  MOOD_STORAGE_KEY,
+  THOUGHT_RECORD_STORAGE_KEY,
   buildDailyPulse,
   buildThoughtRecordPrompt,
   computeApproxDayPillar,
@@ -11,15 +13,30 @@ import {
   drawDailyOracle,
   getLast7DaysMood,
   getMoodStreak,
+  loadMoodHistory,
+  loadThoughtRecords,
   saveMoodEntry,
+  saveThoughtRecord,
 } from "./daily-pulse";
 import {
   buildAssessmentHandoffUrl,
+  buildShengtianHandoffUrl,
   parseTrinityInboundHandoff,
+  sanitizeHandoffText,
   stripInboundHandoffParams,
 } from "@/lib/handoff/cross-product";
 import { buildPairInviteUrl, parsePairInvite } from "@/lib/share/pair-invite";
+import {
+  getActiveSoundscapePreset,
+  registerActiveSoundscape,
+  startSoundscape,
+  stopActiveSoundscape,
+} from "./soundscape";
 import { buildAgentSystemPrompt } from "@/lib/agent/chat";
+
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe("wellbeing daily pulse & CBT counseling", () => {
   it("defines 4-7-8 breathing protocol and real 24h crisis hotlines", () => {
@@ -100,5 +117,165 @@ describe("wellbeing daily pulse & CBT counseling", () => {
     const parsedInvite = parsePairInvite(new URL(hdInvite).search);
     expect(parsedInvite?.mode).toBe("human-design");
     expect(parsedInvite?.datetime).toBe("1996-05-12T08:30");
+  });
+
+  it("sanitizes XSS tags, control chars, BiDi overrides, and dangerous schemes on inbound handoffs & pair invites", () => {
+    const dirty = "\u0000\u009F\u202E<script>alert(1)</script><img src=x onerror=alert(1)>javascript:alert(2) 合理议题";
+    const cleaned = sanitizeHandoffText(dirty, 120, { singleLine: true });
+    expect(cleaned).not.toContain("<script>");
+    expect(cleaned).not.toContain("<img");
+    expect(cleaned).not.toContain("javascript:");
+    expect(cleaned).not.toMatch(/[\u0000-\u001F\u007F-\u009F\u202E]/);
+    expect(cleaned).toContain("合理议题");
+
+    const parsed = parseTrinityInboundHandoff(
+      `?from=assessment&assessment=${encodeURIComponent("../evil<script>")}&profile=${encodeURIComponent("<b>INTJ</b>\u202E")}&topic=${encodeURIComponent("<svg onload=alert(1)>职业方向")}`,
+    );
+    expect(parsed?.assessmentId).toBeUndefined();
+    expect(parsed?.profile).toBe("INTJ");
+    expect(parsed?.topic).toBe("职业方向");
+
+    // Unsafe origins fall back to official SingSeq HTTPS origins
+    expect(buildShengtianHandoffUrl({ origin: "javascript:alert(1)", topic: "test" })).toMatch(
+      /^https:\/\/shengtian\.singseq\.com\//,
+    );
+    expect(buildAssessmentHandoffUrl({ origin: "data:text/html,hi" })).toMatch(
+      /^https:\/\/assessment\.singseq\.com\//,
+    );
+
+    // Pair invite rejects impossible dates and sanitizes invalid/malicious timezones
+    expect(parsePairInvite("?invite=1&p1d=2026-02-31T12:00")).toBeNull();
+    expect(parsePairInvite("?invite=1&p1d=2026-99-99T99:99")).toBeNull();
+    const badTzInvite = parsePairInvite("?invite=1&p1d=1996-05-12T08:30&p1z=%3Cscript%3Ealert(1)%3C/script%3E");
+    expect(badTzInvite?.timeZone).toBe("Asia/Shanghai");
+  });
+
+  it("resists corrupted localStorage payloads for mood history and CBT thought records", () => {
+    const store = new Map<string, string>();
+    const fakeLocalStorage = {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, val: string) => { store.set(key, val); },
+      removeItem: (key: string) => { store.delete(key); },
+    };
+    const originalWindow = globalThis.window;
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        localStorage: fakeLocalStorage,
+        dispatchEvent: () => true,
+      },
+    });
+    try {
+      store.set(THOUGHT_RECORD_STORAGE_KEY, "{not-valid-json");
+      expect(loadThoughtRecords()).toEqual([]);
+
+      store.set(
+        THOUGHT_RECORD_STORAGE_KEY,
+        JSON.stringify([
+          null,
+          42,
+          { id: "", fact: "bad" },
+          { id: "ok-1", fact: "客观", autoThought: "想法", reframe: "替代", createdAt: 1700000000000 },
+          { id: "bad-nan", fact: "a", autoThought: "b", reframe: "c", createdAt: null },
+        ]),
+      );
+      const records = loadThoughtRecords();
+      expect(records).toHaveLength(1);
+      expect(records[0]?.id).toBe("ok-1");
+
+      // Rapid saves in the same millisecond produce unique IDs
+      const afterTwo = saveThoughtRecord({ fact: "f2", autoThought: "a2", reframe: "" });
+      const afterThree = saveThoughtRecord({ fact: "f3", autoThought: "a3", reframe: "" });
+      expect(afterTwo[0]?.id).not.toBe(afterThree[0]?.id);
+
+      store.set(
+        MOOD_STORAGE_KEY,
+        JSON.stringify([
+          null,
+          "corrupt",
+          { dateKey: "2026-12-27", mood: "invalid" },
+          { dateKey: "2026-12-27", mood: "calm", note: { bad: 1 }, updatedAt: "nan" },
+        ]),
+      );
+      const moods = loadMoodHistory();
+      expect(moods).toHaveLength(1);
+      expect(moods[0]?.mood).toBe("calm");
+      expect(moods[0]?.note).toBeUndefined();
+      expect(moods[0]?.updatedAt).toBe(0);
+
+      // startSoundscape returns null cleanly when AudioContext is absent
+      expect(startSoundscape("rain")).toBeNull();
+    } finally {
+      Object.defineProperty(globalThis, "window", {
+        configurable: true,
+        value: originalWindow,
+      });
+    }
+  });
+
+  it("tears down soundscape AudioContext synchronously on immediate stop even with non-Promise close/resume", () => {
+    const closeSpy = vi.fn(() => undefined);
+    const resumeSpy = vi.fn(() => undefined);
+    const oscStopSpy = vi.fn();
+    const disconnectSpy = vi.fn();
+
+    class FakeAudioContext {
+      state = "suspended";
+      currentTime = 0;
+      sampleRate = 8000;
+      destination = {};
+      resume = resumeSpy;
+      close = closeSpy;
+      createGain() {
+        return {
+          gain: {
+            value: 0,
+            setValueAtTime: vi.fn(),
+            exponentialRampToValueAtTime: vi.fn(),
+            setTargetAtTime: vi.fn(),
+          },
+          connect: vi.fn(),
+          disconnect: disconnectSpy,
+        };
+      }
+      createOscillator() {
+        return {
+          type: "sine",
+          frequency: { value: 432 },
+          connect: vi.fn(),
+          start: vi.fn(),
+          stop: oscStopSpy,
+          disconnect: disconnectSpy,
+        };
+      }
+    }
+
+    const originalWindow = globalThis.window;
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: {
+        AudioContext: FakeAudioContext,
+        addEventListener: vi.fn(),
+        setTimeout: globalThis.setTimeout,
+        clearTimeout: globalThis.clearTimeout,
+      },
+    });
+    try {
+      const handle = startSoundscape("bowl");
+      expect(handle).not.toBeNull();
+      expect(resumeSpy).toHaveBeenCalledOnce();
+      registerActiveSoundscape("bowl", handle!);
+      expect(getActiveSoundscapePreset()).toBe("bowl");
+
+      stopActiveSoundscape(true);
+      expect(getActiveSoundscapePreset()).toBeNull();
+      expect(oscStopSpy).toHaveBeenCalledTimes(3);
+      expect(closeSpy).toHaveBeenCalledOnce();
+    } finally {
+      Object.defineProperty(globalThis, "window", {
+        configurable: true,
+        value: originalWindow,
+      });
+    }
   });
 });

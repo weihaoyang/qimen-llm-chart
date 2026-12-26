@@ -17,13 +17,14 @@
 .dialog {
   position: relative;
   z-index: 1;
-  width: min(580px, 100%);
-  border-radius: 12px;
+  width: min(580px, calc(100vw / var(--ui-zoom, 1) - 32px));
+  max-height: calc(100dvh / var(--ui-zoom, 1) - 32px);
+  overflow-y: auto;
+  border-radius: 14px;
   background: #fffef9;
   border: 1px solid rgba(212, 168, 75, 0.34);
   box-shadow: 0 24px 60px -16px rgba(15, 20, 29, 0.45);
-  overflow: hidden;
-  color: #1d1b18;
+  color: #18212f;
   font-family: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
 }
 
@@ -31,10 +32,11 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 13px 18px;
+  padding: 16px 24px;
   background: linear-gradient(180deg, #1b2433 0%, #151c27 100%);
+  background-color: #151c27;
   border-bottom: 1px solid rgba(212, 168, 75, 0.24);
-  color: #fcf8ef;
+  color: #fffef9;
 }
 
 .headerBrand {
@@ -50,14 +52,14 @@
   font-size: 16.5px;
   font-weight: 700;
   letter-spacing: 0.04em;
-  color: #fcf8ef;
+  color: #fffef9;
 }
 
 .closeBtn {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   padding: 0;
   border-radius: 6px;
   border: 1px solid rgba(255, 250, 238, 0.16);
@@ -71,18 +73,25 @@
   color: #ffffff;
 }
 
+.closeBtn:focus-visible,
+.downloadBtn:focus-visible,
+.shaLink:focus-visible {
+  outline: 2px solid #d4a23c;
+  outline-offset: 2px;
+}
+
 .content {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 186px;
-  gap: 18px;
-  padding: 20px 20px 18px;
+  gap: 24px;
+  padding: 24px;
   align-items: center;
 }
 
 .infoCol {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   min-width: 0;
 }
 
@@ -95,7 +104,7 @@
 .appIcon {
   width: 54px;
   height: 54px;
-  border-radius: 12px;
+  border-radius: 10px;
   box-shadow: 0 4px 12px -4px rgba(15, 20, 29, 0.35);
   flex-shrink: 0;
 }
@@ -103,22 +112,22 @@
 .titleRow {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
 }
 
 .titleRow strong {
   font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
   font-size: 16px;
   font-weight: 700;
-  color: #161d28;
+  color: #18212f;
 }
 
 .versionTag {
-  padding: 1px 7px;
+  padding: 4px 8px;
   border-radius: 999px;
-  background: #f5ecda;
+  background: #fbf3dc;
   border: 1px solid rgba(197, 141, 36, 0.35);
-  color: #7c5412;
+  color: #6b450c;
   font-size: 11px;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
@@ -127,7 +136,7 @@
 .metaLine {
   margin: 4px 0 0;
   font-size: 11.5px;
-  color: #6a6357;
+  color: #544e43;
   font-variant-numeric: tabular-nums;
 }
 
@@ -137,40 +146,40 @@
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
 }
 
 .featureList li {
   display: flex;
   align-items: flex-start;
-  gap: 7px;
+  gap: 8px;
   font-size: 12.5px;
-  line-height: 1.45;
-  color: #34302a;
+  line-height: 1.5;
+  color: #18212f;
 }
 
 .featureList svg {
-  color: #1f6e56;
+  color: #1d5c58;
   flex-shrink: 0;
-  margin-top: 2px;
+  margin-top: 4px;
 }
 
 .ctaRow {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 
 .downloadBtn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  padding: 10px 16px;
-  border-radius: 8px;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 6px;
   background: #18212f;
   border: 1px solid #18212f;
-  color: #fcf8ef;
+  color: #fffef9;
   font-size: 13.5px;
   font-weight: 650;
   text-decoration: none;
@@ -178,13 +187,13 @@
 }
 
 .downloadBtn:hover {
-  background: #243349;
+  background: #253347;
 }
 
 .shaLink {
   font-family: "JetBrains Mono", "SF Mono", Menlo, Consolas, ui-monospace, monospace;
-  font-size: 10.5px;
-  color: #7a7365;
+  font-size: 11px;
+  color: #544e43;
   text-decoration: none;
 }
 
@@ -200,15 +209,13 @@
   gap: 8px;
   padding: 12px;
   border-radius: 10px;
-  background: #f6f2e8;
-  border: 1px solid rgba(24, 31, 44, 0.1);
+  background: #f5f1e7;
 }
 
 .qrFrame {
-  padding: 6px;
-  border-radius: 8px;
+  padding: 8px;
+  border-radius: 6px;
   background: #fffef9;
-  border: 1px solid rgba(24, 31, 44, 0.12);
 }
 
 .qrImg {
@@ -220,21 +227,21 @@
 .qrCaption {
   font-size: 11px;
   font-weight: 600;
-  color: #5b5549;
+  color: #544e43;
 }
 
 .footer {
-  padding: 9px 18px;
-  background: #f5f1e6;
-  border-top: 1px solid rgba(24, 31, 44, 0.08);
+  padding: 12px 24px;
+  background: #f5f1e7;
+  border-top: 1px solid rgba(24, 33, 47, 0.08);
   font-size: 11.5px;
-  color: #6a6357;
+  color: #544e43;
 }
 
 @media (max-width: 600px) {
   .content {
     grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
+    gap: 16px;
     padding: 16px;
   }
   .qrCol {

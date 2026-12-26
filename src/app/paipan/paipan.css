@@ -10,30 +10,35 @@
 /* Shared workbench tokens — 宣纸墨韵 · 现代东方精密仪器 (see DESIGN.md). */
 
 html:has(.product-chart), body:has(.product-chart), .product-chart {
-  --paipan-ink: #1d1b18;
-  --paipan-paper: #fdfcf8;
-  --paipan-ground: #f5f2ea;
-  --paipan-surface-muted: #efece3;
-  --paipan-border: rgba(29, 27, 24, 0.12);
-  --paipan-border-strong: rgba(29, 27, 24, 0.24);
-  --paipan-primary: #1d2d44;
-  --paipan-primary-hover: #2a3e5c;
-  --paipan-accent: #e5b84b;
-  --paipan-accent-hover: #d9a738;
+  --paipan-lacquer: #18212f;
+  --paipan-lacquer-deep: #151c27;
+  --paipan-ink: #18212f;
+  --paipan-paper: #fffef9;
+  --paipan-ground: #f5f1e7;
+  --paipan-surface-muted: #efebe0;
+  --paipan-border: rgba(24, 33, 47, 0.12);
+  --paipan-border-strong: rgba(24, 33, 47, 0.22);
+  --paipan-primary: #18212f;
+  --paipan-primary-hover: #253347;
+  --paipan-gold: #d4a23c;
+  --paipan-accent: #d4a23c;
+  --paipan-accent-hover: #c5922b;
   --paipan-accent-soft: #fbf3dc;
   --paipan-yellow: #c89428;
   --paipan-red: #b43b2b;
-  --paipan-jade: #1f6e56;
+  --paipan-jade: #1d5c58;
+  --paipan-jade-soft: #edf5f3;
   --paipan-violet: #4b5563;
-  /* 次要文字色：#5e5a50 在素宣底（#f5f2ea）上对比度 ~6.0:1，玉版宣底（#fdfcf8）上 ~6.6:1，满足 WCAG AA。 */
-  --paipan-slate: #5e5a50;
+  /* 次要文字色：#544e43 在素宣底（#f5f1e7）上对比度 7.2:1，象牙亮纸（#fffef9）上 8.1:1，满足 WCAG AA+。 */
+  --paipan-slate: #544e43;
   --paipan-slate-light: #e5e0d4;
-  --paipan-shadow-sm: 0 1px 2px rgba(29, 27, 24, 0.05);
-  --paipan-shadow: 0 3px 10px -3px rgba(29, 27, 24, 0.08), 0 1px 2px rgba(29, 27, 24, 0.04);
-  --paipan-shadow-lg: 0 12px 30px -12px rgba(29, 27, 24, 0.14), 0 2px 6px -2px rgba(29, 27, 24, 0.05);
-  --paipan-radius-sm: 4px;
+  --paipan-shadow-sm: 0 1px 2px rgba(24, 33, 47, 0.05);
+  --paipan-shadow: 0 6px 20px -12px rgba(24, 33, 47, 0.16), 0 1px 2px rgba(24, 33, 47, 0.05);
+  --paipan-shadow-lg: 0 12px 30px -12px rgba(24, 33, 47, 0.22), 0 2px 6px -2px rgba(24, 33, 47, 0.06);
+  --paipan-radius-sm: 6px;
   --paipan-radius: 6px;
-  --paipan-radius-lg: 8px;
+  --paipan-radius-md: 10px;
+  --paipan-radius-lg: 14px;
   --paipan-font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
   --paipan-font: "PingFang SC", "Hiragino Sans GB", "HarmonyOS Sans SC", "Noto Sans SC", "Microsoft YaHei", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --paipan-font-mono: "JetBrains Mono", "SF Mono", Menlo, Consolas, ui-monospace, monospace;

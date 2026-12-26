@@ -1,0 +1,472 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 10px;
+  background: #fffef9;
+}
+
+.stage {
+  position: relative;
+  width: 156px;
+  height: 156px;
+  display: grid;
+  place-items: center;
+}
+
+.svg {
+  width: 156px;
+  height: 156px;
+  overflow: visible;
+  display: block;
+}
+
+.dialTrack {
+  fill: none;
+  stroke: rgba(24, 33, 47, 0.1);
+  stroke-width: 1.25;
+}
+
+.dialTick {
+  stroke: rgba(24, 33, 47, 0.22);
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.progressArc {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  transform: rotate(-90deg);
+  transform-origin: 110px 110px;
+}
+
+.progressInhale {
+  stroke: #1d5c58;
+  animation: progressSweep 4s linear forwards;
+}
+
+.progressHold {
+  stroke: #a57214;
+  animation: progressSweep 7s linear forwards;
+}
+
+.progressExhale {
+  stroke: #18212f;
+  animation: progressSweep 8s linear forwards;
+}
+
+.progressIdle {
+  stroke: rgba(29, 92, 88, 0.28);
+}
+
+.aura {
+  transform-origin: 110px 110px;
+}
+
+.auraInhale {
+  animation: auraExpand 4s cubic-bezier(0.37, 0, 0.63, 1) forwards;
+}
+
+.auraHold {
+  animation: auraShimmer 3.5s ease-in-out infinite;
+}
+
+.auraExhale {
+  animation: auraContract 8s cubic-bezier(0.37, 0, 0.63, 1) forwards;
+}
+
+.auraIdle {
+  transform: scale(0.92);
+  opacity: 0.7;
+}
+
+.outerLotus,
+.innerLotus {
+  transform-origin: 110px 110px;
+}
+
+.outerInhale {
+  animation: outerExpand 4s cubic-bezier(0.37, 0, 0.63, 1) forwards;
+}
+
+.outerHold {
+  animation: outerHoldShimmer 3.5s ease-in-out infinite;
+}
+
+.outerExhale {
+  animation: outerContract 8s cubic-bezier(0.37, 0, 0.63, 1) forwards;
+}
+
+.outerIdle {
+  transform: scale(0.92) rotate(0deg);
+}
+
+.innerInhale {
+  animation: innerExpand 4s cubic-bezier(0.37, 0, 0.63, 1) forwards;
+}
+
+.innerHold {
+  animation: innerHoldShimmer 3.5s ease-in-out infinite;
+}
+
+.innerExhale {
+  animation: innerContract 8s cubic-bezier(0.37, 0, 0.63, 1) forwards;
+}
+
+.innerIdle {
+  transform: scale(0.92) rotate(0deg);
+}
+
+.coreDisc {
+  fill: #fffef9;
+  stroke-width: 1.5;
+  transition: stroke 320ms ease;
+}
+
+.coreInhale {
+  stroke: rgba(29, 92, 88, 0.45);
+}
+
+.coreHold {
+  stroke: rgba(212, 162, 60, 0.72);
+}
+
+.coreExhale {
+  stroke: rgba(24, 33, 47, 0.34);
+}
+
+.coreIdle {
+  stroke: rgba(29, 92, 88, 0.22);
+}
+
+.centerReadout {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  pointer-events: none;
+  text-align: center;
+}
+
+.countdown {
+  font-family: "JetBrains Mono", "SF Mono", Consolas, ui-monospace, monospace;
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #18212f;
+}
+
+.phaseLabel {
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: 0.04em;
+}
+
+.phaseInhale {
+  color: #1d5c58;
+}
+
+.phaseHold {
+  color: #7a5410;
+}
+
+.phaseExhale {
+  color: #18212f;
+}
+
+.phaseIdle {
+  color: #544e43;
+}
+
+.cue {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #18212f;
+  text-align: center;
+}
+
+.isPaused .progressArc,
+.isPaused .aura,
+.isPaused .outerLotus,
+.isPaused .innerLotus {
+  animation-play-state: paused;
+}
+
+.milestone {
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: #edf5f3;
+  color: #1d5c58;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.phaseStrip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+}
+
+.phaseChip,
+.phaseChipActive,
+.phaseChipHold,
+.phaseChipExhale {
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+  transition: background 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+
+.phaseChip {
+  background: #f5f1e7;
+  color: #544e43;
+  border: 1px solid transparent;
+}
+
+.phaseChipActive {
+  background: #edf5f3;
+  color: #1d5c58;
+  border: 1px solid rgba(29, 92, 88, 0.3);
+}
+
+.phaseChipHold {
+  background: #fbf3dc;
+  color: #7a5410;
+  border: 1px solid rgba(212, 162, 60, 0.45);
+}
+
+.phaseChipExhale {
+  background: #efebe0;
+  color: #18212f;
+  border: 1px solid rgba(24, 33, 47, 0.24);
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding-top: 8px;
+  border-top: 1px solid rgba(24, 33, 47, 0.08);
+}
+
+.roundCounter {
+  font-size: 12px;
+  font-weight: 600;
+  color: #544e43;
+  font-variant-numeric: tabular-nums;
+}
+
+.footerActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.startBtn,
+.pauseBtn,
+.stopBtn {
+  padding: 4px 12px;
+  min-height: 32px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+  transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+}
+
+.pauseBtn {
+  background: #edf5f3;
+  border: 1px solid rgba(29, 92, 88, 0.28);
+  color: #1d5c58;
+}
+
+.pauseBtn:hover {
+  background: #1d5c58;
+  border-color: #1d5c58;
+  color: #fffef9;
+}
+
+.startBtn:focus-visible,
+.pauseBtn:focus-visible,
+.stopBtn:focus-visible {
+  outline: 2px solid #d4a23c;
+  outline-offset: 2px;
+}
+
+.startBtn {
+  background: #1d5c58;
+  border: 1px solid #1d5c58;
+  color: #fffef9;
+}
+
+.startBtn:hover {
+  background: #164845;
+  border-color: #164845;
+}
+
+.stopBtn {
+  background: #f5f1e7;
+  border: 1px solid rgba(24, 33, 47, 0.18);
+  color: #18212f;
+}
+
+.stopBtn:hover {
+  background: #18212f;
+  border-color: #18212f;
+  color: #fffef9;
+}
+
+@keyframes progressSweep {
+  from {
+    stroke-dashoffset: var(--ring-circumference, 603.19);
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes auraExpand {
+  from {
+    transform: scale(0.84);
+    opacity: 0.45;
+  }
+  to {
+    transform: scale(1.18);
+    opacity: 0.95;
+  }
+}
+
+@keyframes auraShimmer {
+  0%,
+  100% {
+    transform: scale(1.18);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.22);
+    opacity: 1;
+  }
+}
+
+@keyframes auraContract {
+  from {
+    transform: scale(1.18);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(0.86);
+    opacity: 0.48;
+  }
+}
+
+@keyframes outerExpand {
+  from {
+    transform: scale(0.86) rotate(0deg);
+  }
+  to {
+    transform: scale(1.18) rotate(22.5deg);
+  }
+}
+
+@keyframes outerHoldShimmer {
+  0%,
+  100% {
+    transform: scale(1.18) rotate(22.5deg);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.2) rotate(24.5deg);
+    opacity: 1;
+  }
+}
+
+@keyframes outerContract {
+  from {
+    transform: scale(1.18) rotate(22.5deg);
+  }
+  to {
+    transform: scale(0.86) rotate(45deg);
+  }
+}
+
+@keyframes innerExpand {
+  from {
+    transform: scale(0.86) rotate(0deg);
+  }
+  to {
+    transform: scale(1.14) rotate(-22.5deg);
+  }
+}
+
+@keyframes innerHoldShimmer {
+  0%,
+  100% {
+    transform: scale(1.14) rotate(-22.5deg);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.17) rotate(-24.5deg);
+    opacity: 1;
+  }
+}
+
+@keyframes innerContract {
+  from {
+    transform: scale(1.14) rotate(-22.5deg);
+  }
+  to {
+    transform: scale(0.86) rotate(-45deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progressInhale,
+  .progressHold,
+  .progressExhale {
+    animation: none;
+    stroke-dashoffset: var(--ring-reduced-offset, 0);
+  }
+  .auraInhale,
+  .auraHold,
+  .auraExhale,
+  .outerInhale,
+  .outerHold,
+  .outerExhale,
+  .innerInhale,
+  .innerHold,
+  .innerExhale {
+    animation: none;
+  }
+  .outerInhale,
+  .outerHold,
+  .innerInhale,
+  .innerHold {
+    transform: scale(1.04);
+  }
+  .outerExhale,
+  .innerExhale {
+    transform: scale(0.94);
+  }
+}

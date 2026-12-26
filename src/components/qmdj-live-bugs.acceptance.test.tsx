@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import type { ReactElement } from "react";
+import { useRef, useState, type ReactElement } from "react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { getFocusableElements, hasActiveDialog, useDialogAccessibility } from "@/lib/a11y/dialog";
 import { buildChart } from "@/lib/qimen/chart";
 import type { KlinePoint, KlineSeries } from "@/lib/qimen/kline";
 import type { NormalizedQimenChart } from "@/lib/qimen/types";
@@ -260,4 +261,177 @@ describe("Zhiji live bug regressions and R3 cross-product handoff", () => {
     expect(cleaned.has("from")).toBe(false);
     expect(cleaned.has("topic")).toBe(false);
   }, 60000);
+
+  it("AppShell routes ?from=assessment&mode=astro&conversation=counseling cleanly and preserves mode", async () => {
+    window.history.replaceState(
+      {},
+      "",
+      `/paipan?from=assessment&mode=astro&conversation=counseling&profile=${encodeURIComponent("INTJ")}`,
+    );
+
+    const { container } = render(
+      <AppShell
+        platformConfig={{
+          baseUrl: "https://platform.singseq.com",
+          productCode: "qimen",
+          clientId: "8766d44c460e495994ec6f2011cfcbf2",
+        }}
+        initialNowIso={new Date().toISOString()}
+      />,
+    );
+
+    await waitFor(
+      () => {
+        expect(container.querySelector('.page-shell[data-mode="astro"]')).not.toBeNull();
+        expect(container.textContent).toContain("奇点序列测评中心");
+        expect(container.textContent).toContain("INTJ");
+      },
+      { timeout: 30000 },
+    );
+
+    const cleaned = new URLSearchParams(window.location.search);
+    expect(cleaned.has("from")).toBe(false);
+    expect(cleaned.get("mode")).toBe("astro");
+  }, 60000);
+
+  it("AppShell opens human-design overlay tab with visible banner on 1-to-1 invite links", async () => {
+    window.history.replaceState(
+      {},
+      "",
+      "/paipan?mode=human-design&invite=1&p1d=1996-05-12T08:30&p1g=female&p1z=Asia%2FShanghai",
+    );
+
+    const { container } = render(
+      <AppShell
+        platformConfig={{
+          baseUrl: "https://platform.singseq.com",
+          productCode: "qimen",
+          clientId: "8766d44c460e495994ec6f2011cfcbf2",
+        }}
+        initialNowIso={new Date().toISOString()}
+      />,
+    );
+
+    await waitFor(
+      () => {
+        expect(container.querySelector('.page-shell[data-mode="human-design"]')).not.toBeNull();
+        expect(container.textContent).toContain("好友人类图合图邀请已载入");
+        expect(screen.getByRole("tab", { name: "流日与合图" })).toHaveAttribute("aria-selected", "true");
+      },
+      { timeout: 30000 },
+    );
+  }, 60000);
+
+  it("survives corrupted localStorage payloads and enforces dialog Tab focus trap + Escape focus restore", async () => {
+    localStorage.setItem("qmdj-birth-library", JSON.stringify([null, { id: "bad", name: 123, profile: null }, "corrupt"]));
+    localStorage.setItem("qmdj-chart-history", "{not-json");
+    localStorage.setItem("qmdj-agent-history:qimen", JSON.stringify([null, { id: "x", title: "ok", messages: "bad" }]));
+    localStorage.setItem("qmdj.platform.session.v1", "null");
+    localStorage.setItem("qmdj.account-agent-session.v2", JSON.stringify({ mode: "__proto__", messages: [] }));
+    localStorage.setItem("zhiji.wellbeing.mood-history.v1", "{bad");
+    localStorage.setItem("zhiji.wellbeing.thought-records.v1", JSON.stringify([null, { id: "broken" }]));
+
+    render(
+      <AppShell
+        platformConfig={{
+          baseUrl: "https://platform.singseq.com",
+          productCode: "qimen",
+          clientId: "8766d44c460e495994ec6f2011cfcbf2",
+        }}
+        initialNowIso={new Date().toISOString()}
+      />,
+    );
+
+    const pulseTrigger = await screen.findByRole("button", { name: /今日心境/ }, { timeout: 30000 });
+    pulseTrigger.focus();
+    fireEvent.click(pulseTrigger);
+
+    const dialog = await screen.findByRole("dialog", { name: "今日节律、心境打卡与今日一签" });
+    expect(dialog.contains(document.activeElement)).toBe(true);
+
+    const focusables = getFocusableElements(dialog);
+    expect(focusables.length).toBeGreaterThan(1);
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+
+    last.focus();
+    fireEvent.keyDown(document, { key: "Tab" });
+    expect(document.activeElement).toBe(first);
+
+    first.focus();
+    fireEvent.keyDown(document, { key: "Tab", shiftKey: true });
+    expect(document.activeElement).toBe(last);
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "今日节律、心境打卡与今日一签" })).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(pulseTrigger);
+  }, 60000);
+
+  it("restores focus to the underlying dialog trigger and blocks sibling Escape listeners on nested dialogs", () => {
+    const siblingEscape = vi.fn();
+
+    function NestedDialogHarness() {
+      const [outerOpen, setOuterOpen] = useState(true);
+      const [innerOpen, setInnerOpen] = useState(false);
+      const outerRef = useRef<HTMLDivElement | null>(null);
+      const innerRef = useRef<HTMLDivElement | null>(null);
+
+      useDialogAccessibility({
+        open: outerOpen,
+        containerRef: outerRef,
+        onClose: () => setOuterOpen(false),
+      });
+      useDialogAccessibility({
+        open: innerOpen,
+        containerRef: innerRef,
+        onClose: () => setInnerOpen(false),
+      });
+
+      return (
+        <div>
+          {outerOpen ? (
+            <div ref={outerRef} role="dialog" aria-label="外层弹窗">
+              <button type="button" onClick={() => setInnerOpen(true)}>
+                打开内层
+              </button>
+            </div>
+          ) : null}
+          {innerOpen ? (
+            <div ref={innerRef} role="dialog" aria-label="内层弹窗">
+              <button type="button" onClick={() => setInnerOpen(false)}>
+                关闭内层
+              </button>
+            </div>
+          ) : null}
+        </div>
+      );
+    }
+
+    render(<NestedDialogHarness />);
+    document.addEventListener("keydown", siblingEscape);
+    try {
+      expect(hasActiveDialog()).toBe(true);
+      const openInnerBtn = screen.getByRole("button", { name: "打开内层" });
+      openInnerBtn.focus();
+      fireEvent.click(openInnerBtn);
+
+      const closeInnerBtn = screen.getByRole("button", { name: "关闭内层" });
+      expect(document.activeElement).toBe(closeInnerBtn);
+
+      // Escape closes ONLY the topmost inner dialog, restores focus to openInnerBtn,
+      // and stops immediate propagation to later document listeners.
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(screen.queryByRole("dialog", { name: "内层弹窗" })).not.toBeInTheDocument();
+      expect(screen.getByRole("dialog", { name: "外层弹窗" })).toBeInTheDocument();
+      expect(document.activeElement).toBe(openInnerBtn);
+      expect(siblingEscape).not.toHaveBeenCalled();
+
+      // Second Escape closes the outer dialog and clears active dialog state.
+      fireEvent.keyDown(document, { key: "Escape" });
+      expect(screen.queryByRole("dialog", { name: "外层弹窗" })).not.toBeInTheDocument();
+      expect(hasActiveDialog()).toBe(false);
+    } finally {
+      document.removeEventListener("keydown", siblingEscape);
+    }
+  });
 });

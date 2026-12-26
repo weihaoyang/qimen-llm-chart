@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useRef } from "react";
 import { createPortal } from "react-dom";
 import { CheckCircle2, Download, ShieldCheck, Smartphone, X } from "lucide-react";
+import { useDialogAccessibility } from "@/lib/a11y/dialog";
 import styles from "./app-download-modal.module.css";
 
 export const ZHIJI_ANDROID_APK_URL = "/downloads/Zhiji-Android-1.0.0.apk";
@@ -17,19 +18,12 @@ type AppDownloadModalProps = {
 };
 
 export function AppDownloadModal({ open, onClose }: AppDownloadModalProps) {
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
-    };
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [open, onClose]);
+  const dialogRef = useRef<HTMLElement | null>(null);
+  useDialogAccessibility({
+    open,
+    containerRef: dialogRef,
+    onClose,
+  });
 
   if (!open || typeof document === "undefined") return null;
 
@@ -37,6 +31,7 @@ export function AppDownloadModal({ open, onClose }: AppDownloadModalProps) {
     <div className={styles.overlay} role="presentation">
       <div className={styles.backdrop} aria-hidden="true" onClick={onClose} />
       <section
+        ref={dialogRef}
         className={styles.dialog}
         role="dialog"
         aria-modal="true"
