@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import type { AstroChart } from "@/lib/astro/types";
 import { buildHumanDesignChartFromDatetime } from "@/lib/human-design/chart";
 import { buildHumanDesignComposite, type HumanDesignComposite } from "@/lib/human-design/composite";
@@ -18,63 +18,214 @@ type Props =
   | { kind: "tarot"; value: TarotReading; onRedraw?: () => void; onCopyJson?: () => void; jsonCopied?: boolean; onSpreadChange?: (spreadId: TarotSpreadId) => void };
 
 const astroStats = [["太阳", "sun"], ["月亮", "moon"], ["上升", "ascendant"]] as const;
-const displayPoint = (point: AstroChart["sun"]) => point.degree === null ? "待补资料" : point.sign + " " + point.degree + "°";
+const displayPoint = (point: AstroChart["sun"]) => (point.degree === null ? "待补资料" : point.sign + " " + point.degree + "°");
 const planetLabels: Record<string, string> = { sun: "太阳", earth: "地球", moon: "月亮", north_node: "北交点", south_node: "南交点", mercury: "水星", venus: "金星", mars: "火星", jupiter: "木星", saturn: "土星", uranus: "天王星", neptune: "海王星", pluto: "冥王星" };
 
 export function DivinationPanel(props: Props) {
   const { kind, value } = props;
+  const [astroTab, setAstroTab] = useState<"wheel" | "planets" | "aspects">("wheel");
+  const [hdTab, setHdTab] = useState<"graph" | "activations" | "overlay">("graph");
   const [transit, setTransit] = useState<HumanDesignTransit | null>(null);
   const [partnerDatetime, setPartnerDatetime] = useState("");
   const [partnerChart, setPartnerChart] = useState<HumanDesignChart | null>(null);
   const [composite, setComposite] = useState<HumanDesignComposite | null>(null);
+
   if (kind === "astro") {
-    return <section className="divination-panel divination-panel--astro" aria-label="星盘">
-      <header className="divination-panel__header"><div><h2>本命星盘</h2></div><div className="divination-panel__header-actions">{props.onCopyJson ? <button type="button" className="divination-panel__export" onClick={props.onCopyJson}>复制 JSON <span>{props.jsonCopied ? "✓" : "⧉"}</span></button> : null}</div></header>
-      {!value.complete ? (
-        <InputNotice
-          title="还差出生地：上升与十二宫暂无法计算"
-          detail="行星与相位不受出生地影响；补上城市或经纬度后立即生成四轴与宫位。"
-          onAction={props.onRequestLocation}
-        />
-      ) : null}
-      <AstroWheel chart={value} />
-      <div className="divination-panel__stat-grid">{astroStats.map(([label, key], index) => { const point = value[key]; return <div className="divination-stat" key={key} style={{ "--item-index": index } as React.CSSProperties}><small>{label}</small><strong>{displayPoint(point)}</strong><em>{point.house === null ? "未计算宫位" : "第" + point.house + "宫"}</em></div>; })}</div>
-      <div className="divination-section-heading"><span>行星落点</span><small>{value.points.length || 0} 颗 · 回归黄道</small></div>
-      <div className="astro-table">{value.points.map((point, index) => <div className="astro-row" key={point.name} style={{ "--item-index": index } as React.CSSProperties}><span className="astro-row__marker" /><b>{point.name}</b><span>{point.sign}</span><strong>{point.degree === null ? "—" : point.degree + "°"}</strong><small>{point.house === null ? "—" : "H" + point.house}</small></div>)}{!value.points.length ? <div className="empty-state"><b>缺少出生地</b><span>补充城市或经纬度后计算上升点与宫位。</span></div> : null}</div>
-      <div className="astro-detail-grid"><div><div className="divination-section-heading"><span>四轴</span><small>ASC / MC / DSC / IC</small></div>{Object.values(value.angles).map((point) => <div className="detail-line" key={point.name}><b>{point.name}</b><span>{displayPoint(point)}</span></div>)}</div><div><div className="divination-section-heading"><span>相位</span><small>{value.aspects.length} 条</small></div>{value.aspects.slice(0, 5).map((aspect) => <div className="detail-line" key={aspect.body1 + aspect.body2 + aspect.type}><b>{aspect.symbol} {aspect.body1} / {aspect.body2}</b><span>{aspect.strength}%</span></div>)}{!value.aspects.length ? <div className="detail-line"><span>暂无相位</span></div> : null}</div></div>
-      <p className="divination-panel__note">{value.disclaimer}</p>
-      <ProvenanceBlock system={kind} />
-    </section>;
+    return (
+      <section className="divination-panel divination-panel--astro divination-panel--tabbed" aria-label="星盘">
+        <header className="studio-bar" aria-label="本命星盘视图切换">
+          <div className="studio-bar__identity">
+            <strong className="studio-bar__primary">本命星盘</strong>
+            <span className="studio-bar__meta">☉ {displayPoint(value.sun)}</span>
+            <span className="studio-bar__meta" aria-hidden="true">·</span>
+            <span className="studio-bar__meta">☽ {displayPoint(value.moon)}</span>
+          </div>
+          <div className="studio-bar__right">
+            <nav className="studio-tabs" role="tablist" aria-label="星盘功能切换">
+              <button type="button" role="tab" aria-selected={astroTab === "wheel"} className={astroTab === "wheel" ? "studio-tabs__btn is-active" : "studio-tabs__btn"} onClick={() => setAstroTab("wheel")}>星盘图</button>
+              <button type="button" role="tab" aria-selected={astroTab === "planets"} className={astroTab === "planets" ? "studio-tabs__btn is-active" : "studio-tabs__btn"} onClick={() => setAstroTab("planets")}>行星落点</button>
+              <button type="button" role="tab" aria-selected={astroTab === "aspects"} className={astroTab === "aspects" ? "studio-tabs__btn is-active" : "studio-tabs__btn"} onClick={() => setAstroTab("aspects")}>四轴与相位</button>
+            </nav>
+            {props.onCopyJson ? (
+              <button type="button" className="studio-bar__action" onClick={props.onCopyJson}>
+                JSON {props.jsonCopied ? "✓" : "⧉"}
+              </button>
+            ) : null}
+          </div>
+        </header>
+
+        <div className="studio-stage">
+          <div className={astroTab === "wheel" ? "studio-pane is-active" : "studio-pane"} data-pane="wheel">
+            {!value.complete ? (
+              <InputNotice
+                title="还差出生地：上升与十二宫暂无法计算"
+                detail="行星与相位不受出生地影响；补上城市或经纬度后立即生成四轴与宫位。"
+                onAction={props.onRequestLocation}
+              />
+            ) : null}
+            <AstroWheel chart={value} />
+          </div>
+
+          <div className={astroTab === "planets" ? "studio-pane is-active" : "studio-pane"} data-pane="planets">
+            <div className="divination-panel__stat-grid">
+              {astroStats.map(([label, key], index) => {
+                const point = value[key];
+                return (
+                  <div className="divination-stat" key={key} style={{ "--item-index": index } as CSSProperties}>
+                    <small>{label}</small>
+                    <strong>{displayPoint(point)}</strong>
+                    <em>{point.house === null ? "未计算宫位" : "第" + point.house + "宫"}</em>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="divination-section-heading"><span>行星落点</span><small>{value.points.length || 0} 颗 · 回归黄道</small></div>
+            <div className="astro-table">
+              {value.points.map((point, index) => (
+                <div className="astro-row" key={point.name} style={{ "--item-index": index } as CSSProperties}>
+                  <span className="astro-row__marker" />
+                  <b>{point.name}</b>
+                  <span>{point.sign}</span>
+                  <strong>{point.degree === null ? "—" : point.degree + "°"}</strong>
+                  <small>{point.house === null ? "—" : "H" + point.house}</small>
+                </div>
+              ))}
+              {!value.points.length ? <div className="empty-state"><b>缺少出生地</b><span>补充城市或经纬度后计算上升点与宫位。</span></div> : null}
+            </div>
+          </div>
+
+          <div className={astroTab === "aspects" ? "studio-pane is-active" : "studio-pane"} data-pane="aspects">
+            <div className="astro-detail-grid">
+              <div>
+                <div className="divination-section-heading"><span>四轴</span><small>ASC / MC / DSC / IC</small></div>
+                {Object.values(value.angles).map((point) => (
+                  <div className="detail-line" key={point.name}><b>{point.name}</b><span>{displayPoint(point)}</span></div>
+                ))}
+              </div>
+              <div>
+                <div className="divination-section-heading"><span>相位</span><small>{value.aspects.length} 条</small></div>
+                {value.aspects.slice(0, 8).map((aspect) => (
+                  <div className="detail-line" key={aspect.body1 + aspect.body2 + aspect.type}><b>{aspect.symbol} {aspect.body1} / {aspect.body2}</b><span>{aspect.strength}%</span></div>
+                ))}
+                {!value.aspects.length ? <div className="detail-line"><span>暂无相位</span></div> : null}
+              </div>
+            </div>
+            <p className="divination-panel__note">{value.disclaimer}</p>
+            <ProvenanceBlock system={kind} />
+          </div>
+        </div>
+      </section>
+    );
   }
+
   if (kind === "human-design") {
     const hdVariableLine = value.variables
       ? ([["消化", value.variables.digestion], ["环境", value.variables.environment], ["视角", value.variables.perspective], ["动机", value.variables.motivation]] as const)
           .map(([label, item]) => `${label} ${item.color}/${item.tone}/${item.base}`).join(" · ")
       : null;
-    return <section className="divination-panel divination-panel--human" aria-label="人类图">
-      <header className="divination-panel__header"><div><h2>人类图</h2></div><div className="divination-panel__header-actions">{props.onCopyJson ? <button type="button" className="divination-panel__export" onClick={props.onCopyJson}>复制 JSON <span>{props.jsonCopied ? "✓" : "⧉"}</span></button> : null}<button type="button" className="divination-panel__action" onClick={() => setTransit(buildHumanDesignTransit(value, new Date()))}><span>↻</span>叠加流日</button></div></header>
-      <HumanDesignBodygraph chart={value} partner={partnerChart} />
-      <div className="hd-summary"><div><small>类型</small><strong>{value.type ?? "待推导"}</strong><span>{value.strategy ?? "—"}</span></div><div><small>内在权威</small><strong>{value.authority ?? "—"}</strong><span>人生角色 {value.profile ?? "—"}</span></div><div><small>定义</small><strong>{value.definition ?? "待推导"}</strong><span>{value.incarnationCrossType ?? "—"} · {value.channels.length} 通道</span></div></div>
-      <div className="divination-section-heading"><span>已定义中心与通道</span><small>{value.centers.filter((center) => center.defined).length} 中心 · {value.channels.length} 通道</small></div>
-      <div className="hd-chip-row">{value.centers.filter((center) => center.defined).map((center) => <span key={center.name}>{center.name}</span>)}{value.channels.slice(0, 8).map((channel) => <span key={channel.name}>{channel.gates.join("-")}</span>)}</div>
-      <div className="divination-section-heading"><span>双侧激活</span><small>{Object.keys(value.activations).length} 天体</small></div>
-      <div className="hd-grid">{Object.entries(value.activations).map(([name, activation], index) => <div className="hd-cell" key={name} style={{ "--item-index": index } as React.CSSProperties}><b>{planetLabels[name] ?? name}</b><span className="hd-cell__side"><i />人格 {activation.personality.gate}.{activation.personality.line}</span><span className="hd-cell__side hd-cell__side--design"><i />设计 {activation.design.gate}.{activation.design.line}</span></div>)}{!Object.keys(value.activations).length ? <div className="empty-state"><b>暂无激活数据</b><span>请检查日期与时间。</span></div> : null}</div>
-      <p className="divination-panel__note"><span>轮回交叉</span>{value.incarnationCross ?? "待推导"}</p>
-      {hdVariableLine ? <p className="divination-panel__note"><span>四变量</span>{hdVariableLine}</p> : null}
-      {transit ? <p className="divination-panel__note"><span>流日 {transit.at}</span>激活门 {transit.gates.join(" / ")} · 新增通道 {transit.overlay.newChannels.map((channel) => `${channel.gates.join("-")} ${channel.name}`).join("、") || "无"} · 新增中心 {transit.overlay.newCenters.join("、") || "无"}</p> : null}
-      <div className="divination-panel__composite">
-        <label><span>合图对方出生时间</span><input type="datetime-local" value={partnerDatetime} onChange={(event) => setPartnerDatetime(event.target.value)} aria-label="合图对方出生时间" /></label>
-        <button type="button" className="divination-panel__action" disabled={!partnerDatetime} onClick={() => { try { const partner = buildHumanDesignChartFromDatetime(partnerDatetime, value.input.timeZone); setPartnerChart(partner); setComposite(buildHumanDesignComposite(value, partner)); } catch { setPartnerChart(null); setComposite(null); } }}>生成合图</button>
+
+    return (
+      <section className="divination-panel divination-panel--human divination-panel--tabbed" aria-label="人类图">
+        <header className="studio-bar" aria-label="人类图视图切换">
+          <div className="studio-bar__identity">
+            <strong className="studio-bar__primary">人类图</strong>
+            <span className="studio-bar__pill">{value.type ?? "待推导"}</span>
+            <span className="studio-bar__meta">{value.authority ?? "—"} · {value.profile ?? "—"}</span>
+          </div>
+          <div className="studio-bar__right">
+            <nav className="studio-tabs" role="tablist" aria-label="人类图功能切换">
+              <button type="button" role="tab" aria-selected={hdTab === "graph"} className={hdTab === "graph" ? "studio-tabs__btn is-active" : "studio-tabs__btn"} onClick={() => setHdTab("graph")}>能量图</button>
+              <button type="button" role="tab" aria-selected={hdTab === "activations"} className={hdTab === "activations" ? "studio-tabs__btn is-active" : "studio-tabs__btn"} onClick={() => setHdTab("activations")}>通道与激活</button>
+              <button type="button" role="tab" aria-selected={hdTab === "overlay"} className={hdTab === "overlay" ? "studio-tabs__btn is-active" : "studio-tabs__btn"} onClick={() => setHdTab("overlay")}>流日与合图</button>
+            </nav>
+            <button
+              type="button"
+              className="studio-bar__action studio-bar__action--gold"
+              onClick={() => {
+                setTransit(buildHumanDesignTransit(value, new Date()));
+                setHdTab("overlay");
+              }}
+            >
+              ↻ 叠加流日
+            </button>
+          </div>
+        </header>
+
+        <div className="studio-stage">
+          <div className={hdTab === "graph" ? "studio-pane is-active" : "studio-pane"} data-pane="graph">
+            <HumanDesignBodygraph chart={value} partner={partnerChart} />
+          </div>
+
+          <div className={hdTab === "activations" ? "studio-pane is-active" : "studio-pane"} data-pane="activations">
+            <div className="hd-summary">
+              <div><small>类型</small><strong>{value.type ?? "待推导"}</strong><span>{value.strategy ?? "—"}</span></div>
+              <div><small>内在权威</small><strong>{value.authority ?? "—"}</strong><span>人生角色 {value.profile ?? "—"}</span></div>
+              <div><small>定义</small><strong>{value.definition ?? "待推导"}</strong><span>{value.incarnationCrossType ?? "—"} · {value.channels.length} 通道</span></div>
+            </div>
+            <div className="divination-section-heading"><span>已定义中心与通道</span><small>{value.centers.filter((center) => center.defined).length} 中心 · {value.channels.length} 通道</small></div>
+            <div className="hd-chip-row">{value.centers.filter((center) => center.defined).map((center) => <span key={center.name}>{center.name}</span>)}{value.channels.slice(0, 8).map((channel) => <span key={channel.name}>{channel.gates.join("-")}</span>)}</div>
+            <div className="divination-section-heading"><span>双侧激活</span><small>{Object.keys(value.activations).length} 天体</small></div>
+            <div className="hd-grid">
+              {Object.entries(value.activations).map(([name, activation], index) => (
+                <div className="hd-cell" key={name} style={{ "--item-index": index } as CSSProperties}>
+                  <b>{planetLabels[name] ?? name}</b>
+                  <span className="hd-cell__side"><i />人格 {activation.personality.gate}.{activation.personality.line}</span>
+                  <span className="hd-cell__side hd-cell__side--design"><i />设计 {activation.design.gate}.{activation.design.line}</span>
+                </div>
+              ))}
+              {!Object.keys(value.activations).length ? <div className="empty-state"><b>暂无激活数据</b><span>请检查日期与时间。</span></div> : null}
+            </div>
+          </div>
+
+          <div className={hdTab === "overlay" ? "studio-pane is-active" : "studio-pane"} data-pane="overlay">
+            <p className="divination-panel__note"><span>轮回交叉</span>{value.incarnationCross ?? "待推导"}</p>
+            {hdVariableLine ? <p className="divination-panel__note"><span>四变量</span>{hdVariableLine}</p> : null}
+            {transit ? <p className="divination-panel__note"><span>流日 {transit.at}</span>激活门 {transit.gates.join(" / ")} · 新增通道 {transit.overlay.newChannels.map((channel) => `${channel.gates.join("-")} ${channel.name}`).join("、") || "无"} · 新增中心 {transit.overlay.newCenters.join("、") || "无"}</p> : null}
+            <div className="divination-panel__composite">
+              <label><span>合图对方出生时间</span><input type="datetime-local" value={partnerDatetime} onChange={(event) => setPartnerDatetime(event.target.value)} aria-label="合图对方出生时间" /></label>
+              <button type="button" className="divination-panel__action" disabled={!partnerDatetime} onClick={() => { try { const partner = buildHumanDesignChartFromDatetime(partnerDatetime, value.input.timeZone); setPartnerChart(partner); setComposite(buildHumanDesignComposite(value, partner)); } catch { setPartnerChart(null); setComposite(null); } }}>生成合图</button>
+            </div>
+            {composite ? <p className="divination-panel__note"><span>合图</span>{composite.type} · {composite.authority} · 定义 {composite.definition} · 通道 {composite.channels.length}（新增 {composite.newChannels.map((channel) => channel.gates.join("-")).join("、") || "无"}）</p> : null}
+            <p className="divination-panel__note">{value.disclaimer}</p>
+            <ProvenanceBlock system={kind} />
+          </div>
+        </div>
+      </section>
+    );
+  }
+
+  return (
+    <section className="divination-panel divination-panel--tarot" aria-label="塔罗牌">
+      <header className="divination-panel__header">
+        <div><h2>塔罗牌</h2></div>
+        <div className="divination-panel__header-actions">
+          {props.onSpreadChange ? (
+            <select className="divination-panel__spread-select" aria-label="选择塔罗牌阵" value={value.spreadId} onChange={(event) => props.onSpreadChange?.(event.target.value as TarotSpreadId)}>
+              <option value="three-card">当前主题</option>
+              <option value="decision">决策三牌</option>
+              <option value="relationship">关系三牌</option>
+            </select>
+          ) : null}
+          {props.onCopyJson ? <button type="button" className="divination-panel__export" onClick={props.onCopyJson}>复制 JSON <span>{props.jsonCopied ? "✓" : "⧉"}</span></button> : null}
+          {props.onRedraw ? <button type="button" className="divination-panel__action" onClick={props.onRedraw}><span>↻</span>重新抽牌</button> : null}
+        </div>
+      </header>
+      <div className="tarot-spread">
+        {value.cards.map((card, index) => (
+          <article className={"tarot-card " + (card.orientation === "逆位" ? "is-reversed" : "")} key={card.id} style={{ "--item-index": index } as CSSProperties}>
+            {card.orientation === "逆位" ? <span className="tarot-card__reversed-badge" aria-hidden="true">倒立</span> : null}
+            <div className="tarot-card__top"><small>{value.positions[index]}</small><em>{String(card.number).padStart(2, "0")}</em></div>
+            <div className="tarot-card__sigil" aria-hidden="true">{index === 0 ? "✦" : index === 1 ? "◈" : "✳"}</div>
+            <strong>{card.name}</strong>
+            <span data-orientation={card.orientation}>{card.orientation === "逆位" ? "倒立" : card.orientation} · 牌面核心词：{card.keyword}</span>
+            <p>{card.meaning}</p>
+            {card.sourceComparison ? <p>{card.sourceComparison}</p> : null}
+            <div className="tarot-card__footer">{card.arcana === "major" ? "大阿卡纳" : "小阿卡纳"}</div>
+          </article>
+        ))}
       </div>
-      {composite ? <p className="divination-panel__note"><span>合图</span>{composite.type} · {composite.authority} · 定义 {composite.definition} · 通道 {composite.channels.length}（新增 {composite.newChannels.map((channel) => channel.gates.join("-")).join("、") || "无"}）</p> : null}
       <p className="divination-panel__note">{value.disclaimer}</p>
       <ProvenanceBlock system={kind} />
-    </section>;
-  }
-  return <section className="divination-panel divination-panel--tarot" aria-label="塔罗牌">
-    <header className="divination-panel__header"><div><h2>塔罗牌</h2></div><div className="divination-panel__header-actions">{props.onSpreadChange ? <select className="divination-panel__spread-select" aria-label="选择塔罗牌阵" value={value.spreadId} onChange={(event) => props.onSpreadChange?.(event.target.value as TarotSpreadId)}><option value="three-card">当前主题</option><option value="decision">决策三牌</option><option value="relationship">关系三牌</option></select> : null}{props.onCopyJson ? <button type="button" className="divination-panel__export" onClick={props.onCopyJson}>复制 JSON <span>{props.jsonCopied ? "✓" : "⧉"}</span></button> : null}{props.onRedraw ? <button type="button" className="divination-panel__action" onClick={props.onRedraw}><span>↻</span>重新抽牌</button> : null}</div></header>
-    <div className="tarot-spread">{value.cards.map((card, index) => <article className={"tarot-card " + (card.orientation === "逆位" ? "is-reversed" : "")} key={card.id} style={{ "--item-index": index } as React.CSSProperties}>{card.orientation === "逆位" ? <span className="tarot-card__reversed-badge" aria-hidden="true">倒立</span> : null}<div className="tarot-card__top"><small>{value.positions[index]}</small><em>{String(card.number).padStart(2, "0")}</em></div><div className="tarot-card__sigil" aria-hidden="true">{index === 0 ? "✦" : index === 1 ? "◈" : "✳"}</div><strong>{card.name}</strong><span data-orientation={card.orientation}>{card.orientation === "逆位" ? "倒立" : card.orientation} · 牌面核心词：{card.keyword}</span><p>{card.meaning}</p>{card.sourceComparison ? <p>{card.sourceComparison}</p> : null}<div className="tarot-card__footer">{card.arcana === "major" ? "大阿卡纳" : "小阿卡纳"}</div></article>)}</div>
-    <p className="divination-panel__note">{value.disclaimer}</p>
-    <ProvenanceBlock system={kind} />
-  </section>;
+    </section>
+  );
 }

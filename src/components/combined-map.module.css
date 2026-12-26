@@ -1,13 +1,15 @@
 /* 三盘联合 — 宣纸墨韵 · 现代东方精密仪器 (see DESIGN.md) */
 
 .workspace {
-  flex: 0 0 auto;
+  flex: 1 1 0;
   min-height: 0;
-  overflow: visible;
-  padding: 16px 18px;
+  height: 100%;
+  overflow: hidden;
+  padding: 6px 0;
   color: #1d1b18;
-  background: #f5f2ea;
+  background: transparent;
   font-family: "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+  box-sizing: border-box;
 }
 
 .heading {
@@ -95,15 +97,61 @@
 
 .columns {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(320px, 1fr);
-  gap: 16px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+  gap: 10px;
+  height: 100%;
+  min-height: 0;
+  align-items: stretch;
 }
 
 .reading {
-  display: grid;
-  gap: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
   min-width: 0;
+  min-height: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #fffef9;
+  border: 1px solid rgba(24, 31, 44, 0.12);
+  box-shadow: 0 6px 20px -12px rgba(24, 31, 44, 0.16);
+  overflow: hidden;
+}
+
+.stage {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.evidenceHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.evidenceHead h3 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.evidenceHead button {
+  margin: 0;
+  padding: 5px 11px;
+  border-radius: 6px;
+  font-size: 11.5px;
+}
+
+.evidenceGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
 }
 
 .panel,
@@ -176,8 +224,8 @@
 
 .map {
   position: relative;
-  height: 320px;
-  margin: 10px 14px 0;
+  height: 256px;
+  margin: 8px 12px 0;
   background-image: radial-gradient(rgba(29, 27, 24, 0.14) 0.7px, transparent 0.7px);
   background-size: 18px 18px;
 }
@@ -397,25 +445,40 @@
 
 @media (min-width: 1001px) {
   .agent {
-    position: sticky;
-    top: 8px;
+    position: static;
+    top: auto;
     display: flex;
     flex-direction: column;
-    height: var(--paipan-agent-height);
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
   }
 
   .agent > [data-agent-conversation="root"] {
     flex: 1 1 auto;
+    height: 100%;
     min-height: 0;
+    max-height: 100%;
   }
 }
 
 @media (max-width: 1000px) {
   .workspace {
-    padding: 10px 10px 84px;
+    height: auto;
+    overflow: visible;
+    padding: 8px 8px 84px;
   }
   .columns {
     grid-template-columns: 1fr;
+    height: auto;
+  }
+  .reading {
+    height: auto;
+    overflow: visible;
+  }
+  .stage {
+    flex: 0 0 auto;
+    overflow: visible;
   }
   .heading p {
     display: none;

@@ -19,17 +19,14 @@ type KlinePanelProps = {
   aiError?: string | null;
   loading: boolean;
   onAnalyze: (kind: KlineKind, scale?: KlineScale) => void;
-  /**
-   * Hydration-resolved clock. Omitted until the visitor's real clock is known,
-   * so the server render never pins a "今" marker to the placeholder year.
-   */
   now?: Date;
 };
 
 type KlineMarker = { kind: "rise" | "turn-up" | "turn-down"; label: string; reason: string };
+type KlineSubTab = "chart" | "data" | "ai";
 
-const FULL_CHART_HEIGHT = 340;
-const COMPACT_CHART_HEIGHT = 118;
+const FULL_CHART_HEIGHT = 278;
+const COMPACT_CHART_HEIGHT = 112;
 
 const markerFor = (points: KlinePoint[], index: number): KlineMarker | null => {
   const point = points[index];
@@ -51,10 +48,7 @@ const markerFor = (points: KlinePoint[], index: number): KlineMarker | null => {
 export function KlinePanel({ life, relationship, relationshipScales, aiContent, aiKind, aiError, loading, onAnalyze, now }: KlinePanelProps) {
   const [kind, setKind] = useState<KlineKind>("life");
   const [scale, setScale] = useState<KlineScale>("double-hour");
-  // `null` means "no explicit pick yet" — not "row 0". The chart opens on a
-  // window centred on the clock's year, so a hard-coded index 0 would leave the
-  // stat block and the detail card describing a year the chart has scrolled past
-  // (with the 1990 default profile: 1996, while the window shows 2016–2036).
+  const [subTab, setSubTab] = useState<KlineSubTab>("chart");
   const [pickedIndex, setPickedIndex] = useState<number | null>(null);
   const [hovered, setHovered] = useState<LifeKlineRow | null>(null);
   const series = kind === "life" ? life : relationshipScales?.[scale] ?? relationship;
@@ -83,9 +77,6 @@ export function KlinePanel({ life, relationship, relationshipScales, aiContent, 
       }),
     [relationship, relationshipScales],
   );
-  // The float HUD follows the cursor only (see `KLineHud`): the relationship
-  // grid has room for a persistent readout, the life chart does not — a pinned
-  // card there would sit on top of the candles it is describing.
   const hudRow = hovered ?? rows[selectedIndex] ?? rows.at(-1) ?? null;
   const activeAiSummary = aiContent && (!aiKind || aiKind === kind) ? aiContent : "";
   const selectedSummary = selected
@@ -107,77 +98,143 @@ export function KlinePanel({ life, relationship, relationshipScales, aiContent, 
   });
 
   return (
-    <section className="kline-panel" aria-label={kind === "life" ? "八字人生 K 线" : "奇门序列盘感情 K 线"}>
-      <div className="kline-panel__header">
-        <div>
-          <h2 title={series.methodology}>{series.title}</h2>
+    <section className="kline-panel kline-panel--tabbed" aria-label={kind === "life" ? "八字人生 K 线" : "奇门序列盘感情 K 线"}>
+      <header className="studio-bar" aria-label="K 线类型与视图切换">
+        <div className="studio-bar__identity">
+          <strong className="studio-bar__primary" title={series.methodology}>{series.title}</strong>
+          <div className="kline-panel__stats" aria-label="当前条件分">
+            <strong>{selected?.score ?? 0}</strong>
+            <em className={`is-${selected?.phase === "上行" ? "up" : selected?.phase === "下行" ? "down" : "flat"}`}>{selected?.phase}</em>
+            <small>{series.sourceCount} 盘</small>
+          </div>
         </div>
-        <div className="kline-panel__switch" role="tablist" aria-label="K线类型">
-          <button type="button" className={kind === "life" ? "is-active" : ""} onClick={() => { setKind("life"); setPickedIndex(null); setHovered(null); }}>人生</button>
-          <button type="button" className={kind === "relationship" ? "is-active" : ""} onClick={() => { setKind("relationship"); setPickedIndex(null); setHovered(null); }}>感情</button>
+        <div className="studio-bar__right">
+          <div className="studio-tabs" role="tablist" aria-label="K线类型">
+            <button type="button" className={kind === "life" ? "studio-tabs__btn is-active" : "studio-tabs__btn"} onClick={() => { setKind("life"); setPickedIndex(null); setHovered(null); }}>人生</button>
+            <button type="button" className={kind === "relationship" ? "studio-tabs__btn is-active" : "studio-tabs__btn"} onClick={() => { setKind("relationship"); setPickedIndex(null); setHovered(null); }}>感情</button>
+          </div>
+          <nav className="studio-tabs" role="tablist" aria-label="K线功能切换">
+            <button type="button" role="tab" aria-selected={subTab === "chart"} className={subTab === "chart" ? "studio-tabs__btn is-active" : "studio-tabs__btn"} onClick={() => setSubTab("chart")}>走势图</button>
+            <button type="button" role="tab" aria-selected={subTab === "data"} className={subTab === "data" ? "studio-tabs__btn is-active" : "studio-tabs__btn"} onClick={() => setSubTab("data")}>拐点与表</button>
+            <button type="button" role="tab" aria-selected={subTab === "ai"} className={subTab === "ai" ? "studio-tabs__btn is-active" : "studio-tabs__btn"} onClick={() => setSubTab("ai")}>AI 三线</button>
+          </nav>
         </div>
-      </div>
-      {kind === "relationship" ? <div className="kline-panel__scales" role="tablist" aria-label="感情 K 线时间尺度">
-        {(["double-hour", "day", "month", "year"] as const).map((value) => <button key={value} type="button" className={scale === value ? "is-active" : ""} onClick={() => { setScale(value); setPickedIndex(null); setHovered(null); }}>{value === "double-hour" ? "时辰线 · 20" : value === "day" ? "日线 · 20" : value === "month" ? "月线 · 20" : "年线 · 20"}</button>)}
-      </div> : null}
+      </header>
+
+      {kind === "relationship" ? (
+        <div className="kline-panel__scales" role="tablist" aria-label="感情 K 线时间尺度">
+          {(["double-hour", "day", "month", "year"] as const).map((value) => (
+            <button key={value} type="button" className={scale === value ? "is-active" : ""} onClick={() => { setScale(value); setPickedIndex(null); setHovered(null); }}>
+              {value === "double-hour" ? "时辰线 · 20" : value === "day" ? "日线 · 20" : value === "month" ? "月线 · 20" : "年线 · 20"}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       {series.points.length < 2 ? (
         <div className="kline-panel__empty">先在“调整盘面”中选择序列，生成至少 2 张盘。</div>
       ) : (
-        <>
-          <div className="kline-panel__stats"><strong>{selected?.score ?? 0}</strong><span>当前条件分</span><em className={`is-${selected?.phase === "上行" ? "up" : selected?.phase === "下行" ? "down" : "flat"}`}>{selected?.phase}</em><small>{series.sourceCount} 张序列盘</small></div>
-          {kind === "relationship" ? (
-            <>
-              <KLineHud row={hudRow} layout="block" />
-              <div className="kline-panel__scale-grid" aria-label="感情 K 线四条时间线">
-                {relationshipScaleEntries.map(({ value, label, series: scaleSeries, rows: scaleRows }) => (
-                  <article key={value} className={`kline-panel__scale-card ${scale === value ? "is-selected" : ""}`}>
-                    <div className="kline-panel__scale-card-head">
-                      <strong>{label}</strong>
-                      <span>20 点 · {scaleSeries.sourceCount} 张盘</span>
-                    </div>
-                    <KLineChart
-                      rows={scaleRows}
-                      height={COMPACT_CHART_HEIGHT}
-                      variant="compact"
-                      selectedIndex={scale === value ? selectedIndex : undefined}
-                      onSelect={(index) => { setScale(value); setPickedIndex(index); }}
-                      onHover={setHovered}
-                      ariaLabel={`${label}感情 K 线`}
-                    />
-                  </article>
+        <div className="studio-stage">
+          <div className={subTab === "chart" ? "studio-pane is-active" : "studio-pane"} data-pane="chart">
+            {kind === "relationship" ? (
+              <>
+                <KLineHud row={hudRow} layout="block" />
+                <div className="kline-panel__scale-grid" aria-label="感情 K 线四条时间线">
+                  {relationshipScaleEntries.map(({ value, label, series: scaleSeries, rows: scaleRows }) => (
+                    <article key={value} className={`kline-panel__scale-card ${scale === value ? "is-selected" : ""}`}>
+                      <div className="kline-panel__scale-card-head">
+                        <strong>{label}</strong>
+                        <span>20 点 · {scaleSeries.sourceCount} 张盘</span>
+                      </div>
+                      <KLineChart
+                        rows={scaleRows}
+                        height={COMPACT_CHART_HEIGHT}
+                        variant="compact"
+                        selectedIndex={scale === value ? selectedIndex : undefined}
+                        onSelect={(index) => { setScale(value); setPickedIndex(index); }}
+                        onHover={setHovered}
+                        ariaLabel={`${label}感情 K 线`}
+                      />
+                    </article>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="kline-panel__plot-wrap">
+                  <KLineChart
+                    rows={rows}
+                    height={FULL_CHART_HEIGHT}
+                    variant="full"
+                    now={now}
+                    selectedIndex={selectedIndex}
+                    onSelect={setPickedIndex}
+                    onHover={setHovered}
+                    ariaLabel="八字人生趋势 OHLC 蜡烛图"
+                  />
+                  <KLineHud row={hovered} />
+                </div>
+                <KLineLegend />
+              </>
+            )}
+            {selected ? (
+              <div className="kline-panel__detail">
+                <div><strong>{selected.label}</strong><span>变化 {selected.delta >= 0 ? "+" : ""}{selected.delta} · {selected.keyPoint || "常规点"}</span></div>
+                <div className="kline-panel__ohlc" aria-label="所选 K 线开高低收"><span>开 <b>{selected.open}</b></span><span>高 <b>{selected.high}</b></span><span>低 <b>{selected.low}</b></span><span>收 <b>{selected.close}</b></span></div>
+                <p>{selected.prediction}</p>
+                <div className="kline-panel__evidence">{selected.evidence.map((item) => <span key={item}>{item}</span>)}</div>
+              </div>
+            ) : null}
+          </div>
+
+          <div className={subTab === "data" ? "studio-pane is-active" : "studio-pane"} data-pane="data">
+            {kind === "life" && markers.length ? (
+              <div className="kline-panel__markers" aria-label="人生 K 线拐点与拉升说明">
+                <div className="kline-panel__markers-head"><strong>拐点与拉升</strong><span>规则识别 · 原因可复核</span></div>
+                {markers.slice(0, 8).map(({ point, marker }) => (
+                  <button type="button" key={`marker-${point.index}`} className={`kline-panel__marker-row is-${marker.kind}`} onClick={() => { setPickedIndex(point.index); setSubTab("chart"); }}>
+                    <b>{marker.label}</b><span>{point.datetime.slice(0, 4)} · {point.label}</span><em>{marker.reason}</em>
+                  </button>
                 ))}
               </div>
-            </>
-          ) : (
-            <>
-              <div className="kline-panel__plot-wrap">
-                <KLineChart
-                  rows={rows}
-                  height={FULL_CHART_HEIGHT}
-                  variant="full"
-                  now={now}
-                  selectedIndex={selectedIndex}
-                  onSelect={setPickedIndex}
-                  onHover={setHovered}
-                  ariaLabel="八字人生趋势 OHLC 蜡烛图"
-                />
-                <KLineHud row={hovered} />
-              </div>
-              <KLineLegend />
-            </>
-          )}
-          {selected ? <div className="kline-panel__detail"><div><strong>{selected.label}</strong><span>变化 {selected.delta >= 0 ? "+" : ""}{selected.delta} · {selected.keyPoint || "常规点"}</span></div><div className="kline-panel__ohlc" aria-label="所选 K 线开高低收"><span>开 <b>{selected.open}</b></span><span>高 <b>{selected.high}</b></span><span>低 <b>{selected.low}</b></span><span>收 <b>{selected.close}</b></span></div><p>{selected.prediction}</p><div className="kline-panel__evidence">{selected.evidence.map((item) => <span key={item}>{item}</span>)}</div></div> : null}
-          {kind === "life" && markers.length ? <div className="kline-panel__markers" aria-label="人生 K 线拐点与拉升说明"><div className="kline-panel__markers-head"><strong>拐点与拉升</strong><span>规则识别 · 原因可复核</span></div>{markers.slice(0, 8).map(({ point, marker }) => <button type="button" key={`marker-${point.index}`} className={`kline-panel__marker-row is-${marker.kind}`} onClick={() => setPickedIndex(point.index)}><b>{marker.label}</b><span>{point.datetime.slice(0, 4)} · {point.label}</span><em>{marker.reason}</em></button>)}</div> : null}
-          <div className="kline-panel__keypoints"><strong>关键点</strong>{series.keyPoints.map((point) => <button type="button" key={`${point.datetime}-${point.index}`} onClick={() => setPickedIndex(point.index)}><span>{point.datetime.replace("T", " ")}</span><b>{point.score}</b><em>{point.keyPoint}</em></button>)}</div>
-          {kind === "life" ? <KLineTextTable rows={rows} now={now} /> : null}
-          <div className="kline-panel__ai"><div><strong>AI 三线取象</strong><span>{kind === "life" ? "从大运、流年与阶段趋势推演上／中／下三档人生世界线" : "从奇门关系结构推演上／中／下三档感情世界线"}</span><small>每条世界线都给出触发条件、时间窗、行动建议与复盘边界。</small></div><div className="kline-panel__ai-actions"><button type="button" className="kline-panel__ai-button" onClick={() => onAnalyze(kind, kind === "relationship" ? scale : undefined)} disabled={loading}><Sparkles size={16} />{loading ? "正在生成" : "生成三条世界线"}</button><a className="kline-panel__handoff-link" href={shengtianHandoffUrl}>带入胜天半子 · 推演现实方案 →</a></div></div>
-          {aiError ? <p className="kline-panel__error">{aiError}</p> : null}
-          {aiContent && aiKind === kind ? <section className="kline-panel__ai-report" aria-label={`${kind === "life" ? "人生" : "感情"} K线 AI 三条世界线报告`}><div><strong>{kind === "life" ? "人生 K 线 · 三条世界线" : "感情 K 线 · 三条世界线"}</strong></div><pre className="kline-panel__ai-result">{aiContent}</pre></section> : null}
-          <p className="kline-panel__disclaimer">{series.methodology} {series.disclaimer}</p>
-        </>
-      )}
+            ) : null}
+            <div className="kline-panel__keypoints">
+              <strong>关键点</strong>
+              {series.keyPoints.map((point) => (
+                <button type="button" key={`${point.datetime}-${point.index}`} onClick={() => { setPickedIndex(point.index); setSubTab("chart"); }}>
+                  <span>{point.datetime.replace("T", " ")}</span><b>{point.score}</b><em>{point.keyPoint}</em>
+                </button>
+              ))}
+            </div>
+            {kind === "life" ? <KLineTextTable rows={rows} now={now} /> : null}
+            <p className="kline-panel__disclaimer">{series.methodology} {series.disclaimer}</p>
+            <ProvenanceBlock system="research" />
+          </div>
 
-      <ProvenanceBlock system="research" />
+          <div className={subTab === "ai" ? "studio-pane is-active" : "studio-pane"} data-pane="ai">
+            <div className="kline-panel__ai">
+              <div>
+                <strong>AI 三线取象</strong>
+                <span>{kind === "life" ? "从大运、流年与阶段趋势推演上／中／下三档人生世界线" : "从奇门关系结构推演上／中／下三档感情世界线"}</span>
+                <small>每条世界线都给出触发条件、时间窗、行动建议与复盘边界。</small>
+              </div>
+              <div className="kline-panel__ai-actions">
+                <button type="button" className="kline-panel__ai-button" onClick={() => onAnalyze(kind, kind === "relationship" ? scale : undefined)} disabled={loading}>
+                  <Sparkles size={16} />{loading ? "正在生成" : "生成三条世界线"}
+                </button>
+                <a className="kline-panel__handoff-link" href={shengtianHandoffUrl}>带入胜天半子 · 推演现实方案 →</a>
+              </div>
+            </div>
+            {aiError ? <p className="kline-panel__error">{aiError}</p> : null}
+            {aiContent && aiKind === kind ? (
+              <section className="kline-panel__ai-report" aria-label={`${kind === "life" ? "人生" : "感情"} K线 AI 三条世界线报告`}>
+                <div><strong>{kind === "life" ? "人生 K 线 · 三条世界线" : "感情 K 线 · 三条世界线"}</strong></div>
+                <pre className="kline-panel__ai-result">{aiContent}</pre>
+              </section>
+            ) : null}
+          </div>
+        </div>
+      )}
     </section>
   );
 }
