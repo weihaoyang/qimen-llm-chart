@@ -3670,14 +3670,34 @@ html body .page-shell.product-chart .studio-controls :is(.harmonic-selector, .ru
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="relations"] .bazi-relation-row {
-    padding: 3px 6px !important;
-    gap: 4px !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: baseline !important;
+    padding: 3px 7px !important;
+    gap: 6px !important;
     font-size: 11px !important;
+    min-height: 0 !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="relations"] .bazi-relation-row__symbols {
+    flex-shrink: 0 !important;
+    font-size: 12px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="relations"] .bazi-relation-row__pair {
+    flex-shrink: 0 !important;
+    font-size: 10.5px !important;
+    white-space: nowrap !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="relations"] .bazi-relation-row__detail {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
     font-size: 10px !important;
-    line-height: 1.25 !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-tab-pane[data-pane="reverse"] .bazi-reverse-panel {
@@ -3740,10 +3760,21 @@ html body .page-shell.product-chart .studio-controls :is(.harmonic-selector, .ru
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-editor {
-    padding: 5px 10px !important;
+    padding: 4px 10px !important;
     gap: 6px !important;
     border-radius: 8px !important;
     border: 1px solid rgba(24, 31, 44, 0.12) !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-editor input,
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-editor select {
+    height: 28px !important;
+    padding: 2px 7px !important;
+    font-size: 11.5px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-editor small {
+    display: none !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-score {
@@ -3751,21 +3782,21 @@ html body .page-shell.product-chart .studio-controls :is(.harmonic-selector, .ru
     flex-direction: row !important;
     align-items: center !important;
     gap: 8px 12px !important;
-    padding: 5px 12px !important;
+    padding: 4px 12px !important;
     border-radius: 8px !important;
     background: linear-gradient(180deg, #1b2433 0%, #141b26 100%) !important;
     border: 1px solid rgba(212, 168, 75, 0.28) !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-score strong {
-    font-size: 20px !important;
+    font-size: 18px !important;
     line-height: 1 !important;
     color: #f3cb6c !important;
   }
 
   html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-score p {
     margin: 0 !important;
-    font-size: 11.5px !important;
+    font-size: 11px !important;
     flex: 1 1 auto !important;
   }
 
@@ -3773,18 +3804,40 @@ html body .page-shell.product-chart .studio-controls :is(.harmonic-selector, .ru
     display: none !important;
   }
 
-  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-compare {
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-overview {
     gap: 5px !important;
   }
 
-  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-table__person {
-    padding: 2px 8px !important;
-    font-size: 11px !important;
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-pair-table {
+    border-radius: 8px !important;
+    border: 1px solid rgba(24, 31, 44, 0.16) !important;
+    overflow: hidden !important;
   }
 
-  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-table__row > * {
-    padding: 2px 6px !important;
-    font-size: 11px !important;
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-pair-head > *,
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-pair-person__label {
+    padding: 2px 8px !important;
+    min-height: 20px !important;
+    font-size: 10.5px !important;
+    line-height: 1.2 !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-pair-row > * {
+    padding: 1.5px 5px !important;
+    min-height: 21px !important;
+    font-size: 10.5px !important;
+    line-height: 1.15 !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-pair-row--ganzhi strong {
+    font-size: 14px !important;
+    line-height: 1.1 !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-pair-row .bazi-ten-god-badge {
+    padding: 0 4px !important;
+    font-size: 9.5px !important;
+    line-height: 1.3 !important;
   }
 
   /* Tarot cards fit comfortably in 0px scroll */
