@@ -450,6 +450,12 @@ export const AGENT_ANALYSIS_ANGLES: Record<WorkbenchMode, readonly AgentAnalysis
       evidence: ["大运与流年干支", "十二长生与关系", "支持信号和待复核信号"],
     },
     {
+      label: "跨工具核对",
+      question: "请比较当前研究工具与其他已生成材料能否互相核对；只列字段可比的部分，并明确不可直接合并的时间尺度。",
+      description: "将不同术数工具作为互补证据源，先检查字段和时间尺度是否真的可比。",
+      evidence: ["当前工具的核心字段", "可比与不可比的时间尺度", "下一步人工核验路径"],
+    },
+    {
       label: "算法核验",
       question: "请检查主引擎与参考引擎的差异，按输入口径、历法分界、时区和算法输出给出排查顺序。",
       description: "只报告可复现的差异和排查路径，不自动裁定哪套算法唯一正确。",
@@ -466,12 +472,6 @@ export const AGENT_ANALYSIS_ANGLES: Record<WorkbenchMode, readonly AgentAnalysis
       question: "请基于当前太乙日盘，说明主星、五行、方位、判断锚点与当前尺度限制，不扩展为个人宿命判断。",
       description: "明确日盘尺度，只解释当前结构和歌诀锚点。",
       evidence: ["盘面尺度", "主星、五行与方位", "判断锚点与尺度边界"],
-    },
-    {
-      label: "跨工具核对",
-      question: "请比较当前研究工具与其他已生成材料能否互相核对；只列字段可比的部分，并明确不可直接合并的时间尺度。",
-      description: "将不同术数工具作为互补证据源，先检查字段和时间尺度是否真的可比。",
-      evidence: ["当前工具的核心字段", "可比与不可比的时间尺度", "下一步人工核验路径"],
     },
   ],
   astro: [

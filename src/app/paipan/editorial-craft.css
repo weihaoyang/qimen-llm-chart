@@ -4654,18 +4654,142 @@ html body .page-shell.product-chart .observatory-hero .birth-library-popover .bi
   html body .page-shell.product-chart .studio-paged .studio-page:not(.is-active) {
     display: none !important;
   }
+
+  /* ========================================================================
+     Round 16 — Thunder Audit R2: 1024px Precision, 合盘 2-Col & Plaque Lock
+     ======================================================================== */
+
+  /* Prevent Qimen dark plaque 阳遁4局 / 下元 from wrapping into vertical chars at 1024px */
+  html body .product-chart[data-mode="qimen"] .summary-plaque__ju,
+  html body .product-chart[data-mode="qimen"] .summary-plaque__yuan {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+
+  /* Bazi 合盘: 关系信号 2-col compact 1-line rows & 依据与建议 2-col side-by-side */
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-relations .bazi-relation-groups {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    align-items: start !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-relations .bazi-relation-group > summary {
+    padding: 4px 8px !important;
+    font-size: 11.5px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-relations .bazi-relation-list {
+    padding: 3px 6px !important;
+    gap: 2px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-relations .bazi-relation-row {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: baseline !important;
+    padding: 3px 6px !important;
+    gap: 5px !important;
+    font-size: 11px !important;
+    min-height: 0 !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-relations .bazi-relation-row__symbols {
+    flex-shrink: 0 !important;
+    font-size: 11.5px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-relations .bazi-relation-row__pair {
+    flex-shrink: 0 !important;
+    font-size: 10px !important;
+    white-space: nowrap !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-relations .bazi-relation-row__detail {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    font-size: 10px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-reading.is-active {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    align-items: start !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-reading__column {
+    padding: 8px 10px !important;
+    border-radius: 8px !important;
+    border: 1px solid rgba(24, 31, 44, 0.12) !important;
+    gap: 6px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-reading__column ol {
+    gap: 4px !important;
+    font-size: 11.5px !important;
+    line-height: 1.38 !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-compatibility-reading .bazi-compatibility-disclaimer {
+    grid-column: 1 / -1 !important;
+    font-size: 10.5px !important;
+    margin: 0 !important;
+  }
 }
 
-/* 10. Mobile 390px Qimen & Footer Clearance Polish */
+/* Fix 1024px–1390px cascade bug: hide Bazi studio bar secondary meta so all 7 tabs stay visible on 1 line! */
+@media (max-width: 1390px) and (min-width: 721px) {
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-studio-bar__meta {
+    display: none !important;
+  }
+}
+
+@media (max-width: 1160px) and (min-width: 721px) {
+  html body .product-chart[data-mode="qimen"] .summary-plaque {
+    padding: 9px 10px !important;
+  }
+  html body .product-chart[data-mode="qimen"] .summary-plaque__ju {
+    font-size: 15px !important;
+  }
+  html body .product-chart[data-mode="qimen"] .summary-plaque__ju em {
+    font-size: 20px !important;
+  }
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-studio-tabs__btn {
+    padding: 4px 6px !important;
+    font-size: 11px !important;
+  }
+}
+
+/* 10. Mobile 390px Qimen, Sheet Headers & Footer Clearance Polish */
 @media (max-width: 720px) {
   html body .product-chart[data-mode="qimen"] .palace-card__primary-item--star strong {
-    font-size: 11px !important;
-    letter-spacing: -0.04em !important;
+    font-size: 9.5px !important;
+    letter-spacing: -0.05em !important;
     white-space: nowrap !important;
   }
 
   html body .page-shell.product-chart[data-mode="qimen"] .paipan-workspace {
     padding-bottom: 84px !important;
+  }
+
+  /* Clean mobile sheet headers: eliminate double title in 出生档案 & empty bar in AI sheet */
+  html body .mobile-sheet__panel .birth-library-popover > strong:first-child {
+    display: none !important;
+  }
+
+  html body .mobile-sheet__panel [data-agent-conversation="root"] {
+    border: 0 !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
+
+  html body .mobile-sheet__panel [data-agent-conversation="root"] > header {
+    border-top: 0 !important;
+    padding: 4px 8px !important;
   }
 }
 

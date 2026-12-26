@@ -202,6 +202,40 @@ export function AgentConversation(props: InspectorPanelProps) {
       question: "我不确定自己的出生时辰，请通过前事和稳定性格帮我校时。我的公历生日、性别和时区是：____。候选时辰是：____、____。请先建立候选盘，再每次只问我一个能区分候选的核验问题。",
     }] : []),
   ].filter((prompt, index, list) => list.findIndex((candidate) => candidate.question === prompt.question) === index).slice(0, 3);
+  const modeDisplay = {
+    free: {
+      heading: "从当前盘面发问",
+      placeholder: "输入想问的事，或点上方切入点直接带入…",
+      prompts: starterPrompts,
+    },
+    interview: {
+      heading: "人生访谈 · 分轮结构追问",
+      placeholder: "描述你正在面对的阶段问题，我将结合盘面逐轮追问…",
+      prompts: [
+        { label: "开始 3 轮结构访谈", question: "请以人生访谈方式，结合当前盘面分 3 轮向我提问，每次只问 1 个最关键的现实核验问题，帮我梳理当前阶段的主线与边界。" },
+        { label: "复盘近三年转折", question: "请结合当前盘面，先提出 1 个用于复盘我近三年关键转折的核验问题，再根据我的回答逐步展开。" },
+        { label: "梳理今年发力方向", question: "请围绕我今年的工作与生活选择展开结构化访谈，每次只问 1 个核心约束问题。" },
+      ],
+    },
+    calibration: {
+      heading: "出生校时 · 反推精确时辰",
+      placeholder: "输入候选时辰与 2–3 个真实人生节点，开始逐项校时…",
+      prompts: [
+        { label: "相邻两时辰对比校时", question: "我不确定自己的出生时辰，请帮我对比相邻两个候选时辰的盘面差异，并先问我 1 个最能区分两者的现实前事问题。" },
+        { label: "用关键年份反推时辰", question: "我想通过近几年发生的重要节点（升学、换工作、情感或迁移年份）来校对出生时辰，请先告诉我需要补充哪几类信息。" },
+        { label: "核对性格与处事节奏", question: "请列出当前盘面与相邻时辰在性格、处事节奏上的核心差异，逐条让我勾选核验。" },
+      ],
+    },
+    recalculate: {
+      heading: "对话排盘 · 自然语言改盘",
+      placeholder: "例如：改成 1995年8月15日 14:30 女 上海 重新排盘…",
+      prompts: [
+        { label: "换时间重新起盘", question: "请帮我用新的公历时间重新排盘：____年____月____日 ____:____，性别：____，出生地：____。" },
+        { label: "补录出生地算上升", question: "请帮我补录出生地（城市：____）并重新计算上升点与宫位。" },
+        { label: "按农历日期排盘", question: "请帮我按农历 ____年____月____日 ____时（性别：____）换算并重新排盘。" },
+      ],
+    },
+  }[conversationMode];
   useEffect(() => runWhenThreadReady(runtime, () => {
     if (props.agentConversation.length && !runtime.thread.getState().messages.length) {
       runtime.thread.reset(props.agentConversation.map(m => ({ role: m.role, content: m.content })));
@@ -270,7 +304,7 @@ export function AgentConversation(props: InspectorPanelProps) {
     </div>
     {toolEvents.some((event) => event.type === "tool_start" || event.type === "tool_result" || event.type === "chart_update") ? <div className={styles.toolCards} aria-label="工具调用记录">{toolEvents.filter((event) => event.type === "tool_start" || event.type === "tool_result" || event.type === "chart_update").slice(-4).map((event, index) => <div className={styles.toolCard} key={`${event.type}-${index}`}><strong>{event.type === "tool_start" ? `调用 ${event.toolName}` : event.type === "tool_result" ? `${event.toolName} · ${event.status === "success" ? "完成" : "失败"}` : "盘面已更新"}</strong><span>{event.type === "tool_start" ? `关键参数：${event.inputSummary ?? "参数已校验"}` : event.summary}</span>{event.type === "chart_update" && event.calibration ? <><small>候选时辰：{event.calibration.candidates.map((candidate: { time: string }) => candidate.time).join("、")}。{event.calibration.evidence ? `已确认：${event.calibration.evidence}。` : ""}{event.calibration.instruction}</small><div className={styles.toolCardActions}>{event.calibration.candidates.map((candidate) => <button type="button" key={candidate.time} onClick={() => props.onChartContextUpdate?.({ ...event, profile: candidate.profile, structuredText: candidate.structuredText, jsonPayload: candidate.jsonPayload })}>应用 {candidate.time}</button>)}</div></> : null}{event.type === "chart_update" ? <div className={styles.toolCardActions}><button type="button" onClick={() => props.onChartContextUpdate?.(event)}>应用到当前盘面</button><button type="button" onClick={() => props.agentStreamConfig?.onRestoreChartContext?.()}>恢复上一盘面</button></div> : null}</div>)}</div> : null}
     <ThreadPrimitive.Viewport className={styles.viewport} data-agent-conversation="viewport">
-      <ThreadPrimitive.If empty><div className={styles.welcome}><span>从当前盘面发问</span><div>{starterPrompts.map((prompt) => <button type="button" key={prompt.label} onClick={()=>runtime.thread.composer.setText(prompt.question)}>{prompt.label} <b aria-hidden="true">↗</b></button>)}</div></div></ThreadPrimitive.If>
+      <ThreadPrimitive.If empty><div className={styles.welcome}><span>{modeDisplay.heading}</span><div>{modeDisplay.prompts.map((prompt) => <button type="button" key={prompt.label} onClick={()=>runtime.thread.composer.setText(prompt.question)}>{prompt.label} <b aria-hidden="true">↗</b></button>)}</div></div></ThreadPrimitive.If>
       <ThreadPrimitive.Messages components={{UserMessage,AssistantMessage}} />
       <ThreadPrimitive.If running><p className={styles.generating} role="status">● 正在生成回答…</p></ThreadPrimitive.If>
       {toolStatus ? <p className={styles.toolStatus} role="status">◇ {toolStatus}</p> : null}
@@ -296,7 +330,7 @@ export function AgentConversation(props: InspectorPanelProps) {
       </div>
     ) : null}
     <ComposerPrimitive.Root className={styles.composer}>
-      <ComposerPrimitive.Input className={styles.input} aria-label="发送给 Agent 的问题" placeholder="输入想问的事，或点上方切入点直接带入…" maxLength={2000} />
+      <ComposerPrimitive.Input className={styles.input} aria-label="发送给 Agent 的问题" placeholder={modeDisplay.placeholder} maxLength={2000} />
       <div className={styles.composerFoot}><small title="Shift + Enter 换行">Enter 发送</small><ThreadPrimitive.If running={false}><ComposerPrimitive.Send disabled={!props.structuredText} className={styles.send}>提交分析 ↑</ComposerPrimitive.Send></ThreadPrimitive.If><ThreadPrimitive.If running><ComposerPrimitive.Cancel className={styles.send}>停止 ■</ComposerPrimitive.Cancel></ThreadPrimitive.If></div>
     </ComposerPrimitive.Root>
     <div className={styles.handoffBar}>
