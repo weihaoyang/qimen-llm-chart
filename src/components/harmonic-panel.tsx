@@ -35,9 +35,8 @@ export function HarmonicPanel({ value, onHarmonicChange, onCopyJson, jsonCopied 
       <div className="bodygraph-layout">
         <div className="bodygraph-stage"><HarmonicWheel harmonic={value.harmonic} points={all} /></div>
         <aside className="bodygraph-inspector">
-          <span className="visual-kicker">HARMONIC READOUT</span>
           <h3>第 {value.harmonic} 谐波</h3>
-          <p className="visual-copy">在 H{value.harmonic} 里，母盘相隔 {Number((360 / value.harmonic).toFixed(3))}° 及其倍数的两点会叠成合相；这是把 quintile / septile 这类次要相位拉直来看的方法。本仓只判合相（Addey 一系的通行读取口径）；盘内其它相位属复合解读、无统一容许度规则，未实现。参与点位 {all.length} 个（含凯龙、小行星、真交点与莉莉丝）。</p>
+          <p className="visual-lead">间隔 {Number((360 / value.harmonic).toFixed(2))}° 叠合 · 容许度 {value.orb}° · {all.length} 点位</p>
           <div className="visual-aspects">
             {value.conjunctions.slice(0, 8).map((item) => (
               <div key={`${item.a}-${item.b}`}><b>{item.a} / {item.b}</b><span>{item.harmonicOrb}° · 母盘 {item.natalAngle}° ±{item.natalOrb}°</span></div>

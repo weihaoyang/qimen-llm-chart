@@ -1,6 +1,5 @@
 "use client";
 
-import { Compass } from "lucide-react";
 import { ProvenanceBlock } from "./provenance-block";
 
 type ClassicKind = "daliuren";
@@ -24,13 +23,13 @@ function DaliurenBoard({ chart }: { chart: DaliurenJson }) {
       {field("占测时间", info.占测时间)}{field("农历", info.农历)}{field("四柱", info.四柱)}{field("昼夜", info.昼夜)}{field("月将", `${info.月将}${info.月将名称 ? ` · ${info.月将名称}` : ""}`)}{field("课式", info.课式)}
     </section>
     <section className="daliuren-board-section">
-      <div className="classic-observatory__section-head"><div><span>天地盘</span><h3>十二宫</h3></div><p>由地盘、天盘、天将与遁干组成。选择宫位时先确认位置，再核对关系，不把单一符号直接等同于事件。</p></div>
+      <div className="classic-observatory__section-head"><div><h3>天地盘 · 十二宫</h3></div></div>
       <div className="daliuren-board">
         {chart.天地盘.map((palace) => <article key={palace.地盘} className={`daliuren-palace is-${palace.旺衰 ?? "平"}`}><header><b>{palace.地盘}</b><span>{palace.五行 ?? ""} · {palace.旺衰 ?? ""}</span></header><div><strong>{palace.天盘}</strong><em>{palace.天将}</em></div><footer><span>遁 {palace.遁干}</span><span>{palace.长生十二神}</span><span>{palace.建除 ?? ""}</span></footer></article>)}
       </div>
     </section>
     <section className="daliuren-courses">
-      <div className="classic-observatory__section-head"><div><span>四课</span><h3>事体与传导</h3></div><p>四课呈现上下神与乘将；三传呈现初、中、末的结构传导。</p></div>
+      <div className="classic-observatory__section-head"><div><h3>四课与三传</h3></div></div>
       <div className="daliuren-courses__grid">{chart.四课.map((course) => <article key={course.课别}><span>{course.课别}</span><strong>{course.上神}</strong><i>临</i><b>{course.下神}</b><em>{course.乘将}</em></article>)}</div>
       <div className="daliuren-transmissions">{chart.三传.map((item, index) => <article key={item.传序}><span>{item.传序}</span><strong>{item.地支}</strong><div>{item.天将} · {item.六亲}</div><small>遁干 {item.遁干}</small>{index < chart.三传.length - 1 ? <i aria-hidden="true">→</i> : null}</article>)}</div>
     </section>
@@ -39,11 +38,10 @@ function DaliurenBoard({ chart }: { chart: DaliurenJson }) {
 }
 
 export function ClassicObservatoryPanel({ kind, value }: ClassicObservatoryPanelProps) {
-  const title = "大六壬盘面";
-  const description = "天地盘、四课与三传共同构成一张可读的起课结构。";
+  const title = "大六壬";
   const chart = value?.json as DaliurenJson | undefined;
-  return <section className={`classic-observatory classic-observatory--${kind}`} aria-label={title}>
-    <header className="classic-observatory__header"><div><span><Compass size={16} aria-hidden="true" /> 三式观测 · 大六壬</span><h2>{title}</h2><p>{description}</p></div><div className="classic-observatory__protocol"><strong>观测协议</strong><span>结构 → 依据 → 现实核验</span></div></header>
+  return <section className={`classic-observatory classic-observatory--${kind}`} aria-label="大六壬盘面">
+    <header className="classic-observatory__header"><div><h2>{title}</h2></div></header>
     {chart ? <DaliurenBoard chart={chart} /> : <div className="empty-panel">当前时间无法生成此盘，请先检查日期、时间与时区。</div>}
 
     <ProvenanceBlock system="daliuren" />

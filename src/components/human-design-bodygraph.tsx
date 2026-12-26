@@ -29,14 +29,19 @@ const keyHandler = (event: KeyboardEvent<SVGGElement>, callback: () => void) => 
 const channelKey = (gates: [number, number]) => `${gates[0]}-${gates[1]}`;
 
 export function HumanDesignBodygraph({ chart, partner }: { chart: HumanDesignChart; partner?: HumanDesignChart | null }) {
-  const [selected, setSelected] = useState<string | null>(null);
+  const defaultCenter = chart.centers.find((item) => item.defined && item.gates.length > 0)?.name
+    ?? chart.centers.find((item) => item.defined)?.name
+    ?? chart.centers[0]?.name
+    ?? null;
+  const [selected, setSelected] = useState<string | null>(defaultCenter);
   if (!chart.complete) return <div className="bodygraph-empty">尚未计算人类图。</div>;
   const defined = new Set(chart.centers.filter((item) => item.defined).map((item) => item.name));
   const definedChannels = new Set(chart.channels.map((item) => channelKey(item.gates)));
   const partnerChannels = new Set((partner?.channels ?? []).map((item) => channelKey(item.gates)));
   const partnerCenters = new Set((partner?.centers ?? []).filter((item) => item.defined).map((item) => item.name));
   const hasPartner = Boolean(partner);
-  const selectedCenter = chart.centers.find((item) => item.name === selected) ?? null;
+  const activeKey = selected && chart.centers.some((item) => item.name === selected) ? selected : defaultCenter;
+  const selectedCenter = chart.centers.find((item) => item.name === activeKey) ?? null;
   return (
     <div className="bodygraph-layout">
       <div className="bodygraph-stage">
@@ -49,7 +54,7 @@ export function HumanDesignBodygraph({ chart, partner }: { chart: HumanDesignCha
               const key = channelKey(channel.gates);
               const isDefined = definedChannels.has(key);
               const partnerOnly = hasPartner && partnerChannels.has(key) && !isDefined;
-              const dimmed = isDefined && selected !== null && !channel.centers.includes(selected);
+              const dimmed = isDefined && activeKey !== null && !channel.centers.includes(activeKey);
               const cls = isDefined ? (dimmed ? "is-active is-dimmed" : "is-active") : partnerOnly ? "is-partner" : "is-muted";
               return <line key={key} x1={a.x} y1={a.y} x2={b.x} y2={b.y} className={`bodygraph-svg__channel ${cls}`}><title>{`${channel.gates.join("-")} ${channel.name}${isDefined ? "（已定义）" : partnerOnly ? "（合图）" : "（开放）"}`}</title></line>;
             })}
@@ -57,9 +62,9 @@ export function HumanDesignBodygraph({ chart, partner }: { chart: HumanDesignCha
           {Object.entries(CENTERS).map(([name, center]) => {
             const isDefined = defined.has(name);
             const partnerOnly = hasPartner && partnerCenters.has(name) && !isDefined;
-            const active = selected === name;
+            const active = activeKey === name;
             return (
-              <g key={name} className={`bodygraph-svg__center ${isDefined ? "is-defined" : "is-open"} ${partnerOnly ? "is-partner" : ""} ${active ? "is-selected" : ""}`} tabIndex={0} role="button" aria-label={`查看${name}中心`} onClick={() => setSelected(active ? null : name)} onKeyDown={(event) => keyHandler(event, () => setSelected(active ? null : name))}>
+              <g key={name} className={`bodygraph-svg__center ${isDefined ? "is-defined" : "is-open"} ${partnerOnly ? "is-partner" : ""} ${active ? "is-selected" : ""}`} tabIndex={0} role="button" aria-label={`查看${name}中心`} onClick={() => setSelected(name)} onKeyDown={(event) => keyHandler(event, () => setSelected(name))}>
                 {centerShape(center)}
                 {name === "G中心" ? <text x={center.x} y={center.y + 4} textAnchor="middle">G</text> : <text x={center.x} y={center.y + 4} textAnchor="middle">{name}</text>}
               </g>
@@ -68,17 +73,14 @@ export function HumanDesignBodygraph({ chart, partner }: { chart: HumanDesignCha
         </svg>
       </div>
       <aside className="bodygraph-inspector">
-        <span className="visual-kicker">BODYGRAPH READOUT</span>
-        <h3>{selected ?? "选择一个中心"}</h3>
-        {selected ? (
+        <h3>{activeKey ?? "人类图中心"}</h3>
+        {activeKey ? (
           <>
-            <p className="visual-lead">{defined.has(selected) ? "已定义中心" : "开放中心"} · {chart.channels.filter((item) => item.centers.includes(selected)).length} 条通道</p>
+            <p className="visual-lead">{defined.has(activeKey) ? "已定义中心" : "开放中心"} · {chart.channels.filter((item) => item.centers.includes(activeKey)).length} 条通道</p>
             <p className="visual-lead">激活门：{selectedCenter?.gates.length ? selectedCenter.gates.join(" / ") : "无"}</p>
-            <div className="visual-aspects">{chart.channels.filter((item) => item.centers.includes(selected)).map((item) => <div key={item.name}><b>{item.gates.join("-")}</b><span>{item.name}</span></div>)}</div>
+            <div className="visual-aspects">{chart.channels.filter((item) => item.centers.includes(activeKey)).map((item) => <div key={item.name}><b>{item.gates.join("-")}</b><span>{item.name}</span></div>)}</div>
           </>
-        ) : (
-          <p className="visual-copy">点击一个中心，查看与它连接的通道与激活门。实心中心表示由当前激活推导出的定义中心。</p>
-        )}
+        ) : null}
         <div className="visual-legend"><span><i className="legend-square legend-square--defined" />已定义</span><span><i className="legend-square legend-square--open" />开放</span><span><i className="legend-line legend-line--channel" />通道</span>{hasPartner ? <span><i className="legend-line legend-line--partner" />合图</span> : null}</div>
       </aside>
     </div>

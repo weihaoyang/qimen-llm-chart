@@ -1644,3 +1644,113 @@ html body .page-shell.product-chart[data-mode="ziwei"] .ziwei-insights__empty-pa
   border-top: 1px solid var(--paipan-border) !important;
 }
 
+/* ==========================================================================
+   Round 7 — Secondary Charts Neo-Brutalist Purge (Liuren, Harmonic, Taiyi, etc.)
+   ========================================================================== */
+/* Hide verbose multi-line academic prose subheads above charts; preserve live data readouts */
+html body .page-shell.product-chart .divination-panel__subhead:not(.divination-panel__subhead--data) {
+  display: none !important;
+}
+
+html body .page-shell.product-chart .divination-panel__subhead--data {
+  margin: 4px 0 0 !important;
+  font-size: 12px !important;
+  color: var(--paipan-slate) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+/* Harmonize Harmonic / Runes / Taiyi / Vedic / Mayan square black-bordered controls */
+html body .page-shell.product-chart :is(.harmonic-selector, .rune-selector) button {
+  padding: 5px 11px !important;
+  border: 1px solid var(--paipan-border-strong) !important;
+  border-radius: 6px !important;
+  background: var(--paipan-paper) !important;
+  color: var(--paipan-ink) !important;
+  font-family: var(--paipan-font) !important;
+  font-size: 12px !important;
+  font-weight: 550 !important;
+  box-shadow: none !important;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease !important;
+}
+
+html body .page-shell.product-chart :is(.harmonic-selector, .rune-selector) button:hover {
+  background: var(--paipan-surface-muted) !important;
+}
+
+html body .page-shell.product-chart :is(.harmonic-selector, .rune-selector) button.is-active {
+  border-color: var(--paipan-primary) !important;
+  background: var(--paipan-primary) !important;
+  color: #fffdf8 !important;
+  font-weight: 600 !important;
+}
+
+html body .page-shell.product-chart :is(.harmonic-selector__custom input, .taiyi-controls input) {
+  border: 1px solid var(--paipan-border-strong) !important;
+  border-radius: 6px !important;
+  background: var(--paipan-paper) !important;
+  color: var(--paipan-ink) !important;
+  padding: 5px 9px !important;
+  font-size: 12px !important;
+  box-shadow: none !important;
+}
+
+html body .page-shell.product-chart .taiyi-note {
+  border: 1px solid rgba(200, 148, 40, 0.3) !important;
+  border-radius: 7px !important;
+  background: var(--paipan-accent-soft) !important;
+  color: #5a4114 !important;
+  padding: 8px 12px !important;
+  font-size: 12px !important;
+}
+
+/* Da Liuren (大六壬) full Xuan-paper hairline instrument overhaul */
+html body .page-shell.product-chart .classic-observatory {
+  background: var(--paipan-paper) !important;
+  border: 1px solid var(--paipan-border) !important;
+  border-radius: 10px !important;
+  box-shadow: var(--paipan-shadow-sm) !important;
+}
+
+html body .page-shell.product-chart .classic-observatory__header {
+  padding-bottom: 10px !important;
+  border-bottom: 1px solid var(--paipan-border) !important;
+}
+
+html body .page-shell.product-chart .classic-observatory__header h2 {
+  margin: 0 !important;
+  font-family: var(--paipan-font-serif) !important;
+  font-size: 20px !important;
+  font-weight: 700 !important;
+}
+
+html body .page-shell.product-chart .classic-observatory__summary > div,
+html body .page-shell.product-chart .classic-observatory__anchors > div > div {
+  border: 1px solid var(--paipan-border) !important;
+  border-radius: 7px !important;
+  background: var(--paipan-ground) !important;
+  box-shadow: none !important;
+}
+
+html body .page-shell.product-chart .daliuren-board {
+  border: 1px solid var(--paipan-border-strong) !important;
+  border-radius: 8px !important;
+  background: var(--paipan-border) !important;
+  gap: 1px !important;
+  overflow: hidden !important;
+  box-shadow: var(--paipan-shadow-sm) !important;
+}
+
+html body .page-shell.product-chart .daliuren-palace {
+  border: 0 !important;
+  background: var(--paipan-paper) !important;
+  box-shadow: none !important;
+}
+
+html body .page-shell.product-chart .daliuren-courses__grid article,
+html body .page-shell.product-chart .daliuren-transmissions article {
+  border: 1px solid var(--paipan-border) !important;
+  border-radius: 8px !important;
+  background: var(--paipan-paper) !important;
+  box-shadow: var(--paipan-shadow-sm) !important;
+}
+

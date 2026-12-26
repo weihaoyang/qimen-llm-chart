@@ -69,7 +69,7 @@ export function TaiyiPanel({
         <div>
           <p className="divination-panel__kicker">三式之首 · 岁计排盘</p>
           <h2>太乙神数</h2>
-          <p className="divination-panel__subhead">
+          <p className="divination-panel__subhead divination-panel__subhead--data">
             {chart.input.year} 年 · 太乙第 {chart.taiyi.palace} 宫（{chart.taiyi.trigram}）· 天目 {chart.tianMu.deity.name} · 始击 {chart.shiJi.deity.name} · 主算 {chart.counts.host} / 客算 {chart.counts.guest}
           </p>
         </div>
