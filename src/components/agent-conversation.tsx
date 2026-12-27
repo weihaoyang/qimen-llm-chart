@@ -200,6 +200,7 @@ export function AgentConversation(props: InspectorPanelProps) {
       ? props.conversationMode
       : localConversationMode;
   const conversationModeRef = useRef(conversationMode);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
   useEffect(() => { conversationModeRef.current = conversationMode; }, [conversationMode]);
   const moodHistory = useSyncExternalStore(
     subscribeWellbeingStorage,
@@ -491,69 +492,79 @@ export function AgentConversation(props: InspectorPanelProps) {
     }
   }));
   const runtime = useLocalRuntime(adapter, { initialMessages: props.agentConversation.map(m => ({ role: m.role, content: m.content })) });
-  const starterPrompts = [
-    ...props.agentAngles.map((angle) => ({ label: angle.label, question: angle.question })),
+  const starterPrompts: Array<{ label: string; question: string; hint?: string }> = [
+    ...props.agentAngles.map((angle) => ({ label: angle.label, question: angle.question, hint: angle.description })),
     ...(props.mode === "bazi" ? [{
       label: "开始校时",
+      hint: "结合前事与性格特征核对候选出生时辰。",
       question: "我不确定自己的出生时辰，请通过前事和稳定性格帮我校时。我的公历生日、性别和时区是：____。候选时辰是：____、____。请先建立候选盘，再每次只问我一个能区分候选的核验问题。",
     }] : []),
   ].filter((prompt, index, list) => list.findIndex((candidate) => candidate.question === prompt.question) === index).slice(0, 4);
-  const modeDisplay = {
+  const modeDisplay: { heading: string; subtitle: string; placeholder: string; prompts: Array<{ label: string; question: string; hint?: string }> } = {
     free: {
       heading: "从当前盘面发问",
+      subtitle: "基于当前排盘结构，点选切入点或直接写下你的现实问题。",
       placeholder: "输入你的问题，或点上方切入点…",
       prompts: starterPrompts,
     },
     interview: {
       heading: "人生访谈",
+      subtitle: "逐轮聚焦 1 个核心问题，结合盘面帮你梳理阶段主线与现实约束。",
       placeholder: "说说当前面对的阶段问题，逐轮拆解…",
       prompts: [
-        { label: "开始 3 轮结构访谈", question: "请以人生访谈方式，结合当前盘面分 3 轮向我提问，每次只问 1 个最关键的现实核验问题，帮我梳理当前阶段的主线与边界。" },
-        { label: "复盘近三年转折", question: "请结合当前盘面，先提出 1 个用于复盘我近三年关键转折的核验问题，再根据我的回答逐步展开。" },
-        { label: "梳理今年发力方向", question: "请围绕我今年的工作与生活选择展开结构化访谈，每次只问 1 个核心约束问题。" },
-        { label: "风险盲区与止损线", question: "请结合当前盘面，先问我 1 个最容易被忽略的现实盲区问题，帮我明确今年的底线与止损边界。" },
+        { label: "开始 3 轮结构访谈", hint: "每次 1 问，理清阶段主线与边界。", question: "请以人生访谈方式，结合当前盘面分 3 轮向我提问，每次只问 1 个最关键的现实核验问题，帮我梳理当前阶段的主线与边界。" },
+        { label: "复盘近三年转折", hint: "以真实事件对照节律与转折节点。", question: "请结合当前盘面，先提出 1 个用于复盘我近三年关键转折的核验问题，再根据我的回答逐步展开。" },
+        { label: "梳理今年发力方向", hint: "聚焦工作与生活选择的核心抓手。", question: "请围绕我今年的工作与生活选择展开结构化访谈，每次只问 1 个核心约束问题。" },
+        { label: "风险盲区与止损线", hint: "提前识别容易忽略的隐患与底线。", question: "请结合当前盘面，先问我 1 个最容易被忽略的现实盲区问题，帮我明确今年的底线与止损边界。" },
       ],
     },
     calibration: {
       heading: "出生校时",
+      subtitle: "通过前事节点与性格特征，逐项比对相邻候选时辰的盘面差异。",
       placeholder: "输入候选时辰与 2–3 个真实节点…",
       prompts: [
-        { label: "相邻两时辰对比校时", question: "我不确定自己的出生时辰，请帮我对比相邻两个候选时辰的盘面差异，并先问我 1 个最能区分两者的现实前事问题。" },
-        { label: "用关键年份反推时辰", question: "我想通过近几年发生的重要节点（升学、换工作、情感或迁移年份）来校对出生时辰，请先告诉我需要补充哪几类信息。" },
-        { label: "核对性格与处事节奏", question: "请列出当前盘面与相邻时辰在性格、处事节奏上的核心差异，逐条让我勾选核验。" },
-        { label: "真太阳时与跨日核查", question: "请帮我核查出生地经度换算真太阳时及晚子时/早子时交界是否会导致换柱，并先向我确认出生城市与分钟。" },
+        { label: "相邻两时辰对比校时", hint: "对比相邻时辰的关键区分点。", question: "我不确定自己的出生时辰，请帮我对比相邻两个候选时辰的盘面差异，并先问我 1 个最能区分两者的现实前事问题。" },
+        { label: "用关键年份反推时辰", hint: "按升学、换岗或迁移年份校对。", question: "我想通过近几年发生的重要节点（升学、换工作、情感或迁移年份）来校对出生时辰，请先告诉我需要补充哪几类信息。" },
+        { label: "核对性格与处事节奏", hint: "勾选最贴合本人的内在反应模式。", question: "请列出当前盘面与相邻时辰在性格、处事节奏上的核心差异，逐条让我勾选核验。" },
+        { label: "真太阳时与跨日核查", hint: "核查出生地经度与早晚子时换柱。", question: "请帮我核查出生地经度换算真太阳时及晚子时/早子时交界是否会导致换柱，并先向我确认出生城市与分钟。" },
       ],
     },
     recalculate: {
       heading: "对话排盘",
+      subtitle: "直接用自然语言说明日期、性别或出生地，自动换算并重排盘面。",
       placeholder: "例：改成 1995-08-15 14:30 女 上海",
       prompts: [
-        { label: "换时间重新起盘", question: "请帮我用新的公历时间重新排盘：____年____月____日 ____:____，性别：____，出生地：____。" },
-        { label: "补录出生地算上升", question: "请帮我补录出生地（城市：____）并重新计算上升点与宫位。" },
-        { label: "按农历日期排盘", question: "请帮我按农历 ____年____月____日 ____时（性别：____）换算并重新排盘。" },
-        { label: "双人合盘对比起盘", question: "请帮我加入另一方的公历出生时间 ____年____月____日 ____:____（性别：____），对比双方盘面互动结构。" },
+        { label: "换时间重新起盘", hint: "输入新公历时间即时重排。", question: "请帮我用新的公历时间重新排盘：____年____月____日 ____:____，性别：____，出生地：____。" },
+        { label: "补录出生地算上升", hint: "补充城市经纬度精算宫位。", question: "请帮我补录出生地（城市：____）并重新计算上升点与宫位。" },
+        { label: "按农历日期排盘", hint: "自动换算农历日期与时辰。", question: "请帮我按农历 ____年____月____日 ____时（性别：____）换算并重新排盘。" },
+        { label: "双人合盘对比起盘", hint: "加入另一方时间对比互动结构。", question: "请帮我加入另一方的公历出生时间 ____年____月____日 ____:____（性别：____），对比双方盘面互动结构。" },
       ],
     },
     counseling: {
       heading: "心理倾诉 · 情绪整理",
+      subtitle: "温和陪伴与 CBT 认知拆解，也可点击上方「静心工具」做 4-7-8 呼吸。",
       placeholder: currentMoodOption
         ? `此刻偏「${currentMoodOption.label}」——写下最放不下的事…`
         : "写下此刻的困扰或情绪，这里只倾听不评判…",
       prompts: [
         {
           label: "情绪命名与接纳",
+          hint: "先安放感受，把触发点拆清楚。",
           question: `${currentMoodOption ? `我今天的状态偏向「${currentMoodOption.label}」。` : ""}最近心里很乱，请先陪我把此刻的情绪和触发事件拆清楚，不急着给大道理。`,
         },
         {
           label: "拆解灾难化想法",
+          hint: "区分客观事实与自动化担忧。",
           question: "我脑海里一直在循环最坏的结果，停不下来。请用 CBT 的方式帮我区分「客观事实」和「自动化灾难假设」。",
         },
         {
           label: "关系焦虑与边界",
+          hint: "厘清内耗来源与健康沟通边界。",
           question: "我在一段重要关系里总是反复内耗、害怕被冷落又不好意思提需求，请帮我理清感受与健康边界。",
         },
         {
           label: "今晚 10 分钟减压",
+          hint: "获得一个今晚就能做的低负担行动。",
           question: "我现在精力很低，请结合我当下的感受，给我一个今晚 10 分钟内就能完成的低负担减压行动。",
         },
       ],
@@ -608,8 +619,25 @@ export function AgentConversation(props: InspectorPanelProps) {
 
   const currentGrounding = GROUNDING_54321_STEPS[groundingStep] ?? GROUNDING_54321_STEPS[0];
 
+  useEffect(() => {
+    if (props.agentConversation.length > 0) return;
+    const resetScroll = () => {
+      const el = viewportRef.current;
+      if (el && runtime.thread.getState().messages.length === 0) {
+        el.scrollTop = 0;
+      }
+    };
+    resetScroll();
+    const raf = typeof window !== "undefined" ? window.requestAnimationFrame(resetScroll) : 0;
+    const timer = typeof window !== "undefined" ? window.setTimeout(resetScroll, 60) : 0;
+    return () => {
+      if (raf) window.cancelAnimationFrame(raf);
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [conversationMode, props.agentConversation.length, props.mode, runtime]);
+
   return <AssistantRuntimeProvider runtime={runtime}><ThreadPrimitive.Root className={styles.root} data-agent-conversation="root">
-    <header className={styles.head}>
+    <header className={styles.head} data-merged-header={props.onClose ? "true" : undefined}>
       <div><h3>{props.agentTitle ?? "盘面解读"}</h3></div>
       <div className={styles.headActions}>
         {props.onShareCard ? (
@@ -619,7 +647,7 @@ export function AgentConversation(props: InspectorPanelProps) {
             onClick={() => void handleShareCardClick()}
             title="生成 3:4 漆墨宣纸风高清盘面分享卡片（PNG）"
           >
-            {shareState === "busy" ? "生成中…" : shareState === "done" ? "已保存 ✓" : shareState === "error" ? "导出失败" : "分享图"}
+            {shareState === "busy" ? "生成中…" : shareState === "done" ? "已保存 ✓" : shareState === "error" ? "导出失败" : (props.onClose ? "分享" : "分享图")}
           </button>
         ) : null}
         <button type="button" onClick={() => setHistoryOpen((value) => !value)} aria-expanded={historyOpen}>历史</button>
@@ -635,6 +663,16 @@ export function AgentConversation(props: InspectorPanelProps) {
           ) : (
             <span className={styles.quotaBadge}>购买额度</span>
           )
+        ) : null}
+        {props.onClose ? (
+          <button
+            type="button"
+            className={styles.closeBtn}
+            onClick={props.onClose}
+            aria-label="关闭盘面分析"
+          >
+            ×
+          </button>
         ) : null}
       </div>
     </header>
@@ -958,12 +996,28 @@ export function AgentConversation(props: InspectorPanelProps) {
     ) : null}
     {toolEvents.some((event) => event.type === "tool_start" || event.type === "tool_result" || event.type === "chart_update") ? <div className={styles.toolCards} aria-label="工具调用记录">{toolEvents.filter((event) => event.type === "tool_start" || event.type === "tool_result" || event.type === "chart_update").slice(-4).map((event, index) => <div className={styles.toolCard} key={`${event.type}-${index}`}><strong>{event.type === "tool_start" ? `调用 ${event.toolName}` : event.type === "tool_result" ? `${event.toolName} · ${event.status === "success" ? "完成" : "失败"}` : "盘面已更新"}</strong><span>{event.type === "tool_start" ? `关键参数：${event.inputSummary ?? "参数已校验"}` : event.summary}</span>{event.type === "chart_update" && event.calibration ? <><small>候选时辰：{event.calibration.candidates.map((candidate: { time: string }) => candidate.time).join("、")}。{event.calibration.evidence ? `已确认：${event.calibration.evidence}。` : ""}{event.calibration.instruction}</small><div className={styles.toolCardActions}>{event.calibration.candidates.map((candidate) => <button type="button" key={candidate.time} onClick={() => props.onChartContextUpdate?.({ ...event, profile: candidate.profile, structuredText: candidate.structuredText, jsonPayload: candidate.jsonPayload })}>应用 {candidate.time}</button>)}</div></> : null}{event.type === "chart_update" ? <div className={styles.toolCardActions}><button type="button" onClick={() => props.onChartContextUpdate?.(event)}>应用到当前盘面</button><button type="button" onClick={() => props.agentStreamConfig?.onRestoreChartContext?.()}>恢复上一盘面</button></div> : null}</div>)}</div> : null}
     <ThreadPrimitive.Viewport
+      ref={viewportRef}
+      autoScroll={props.agentConversation.length > 0 || Boolean(props.agentLoading) || Boolean(toolStatus)}
       className={`${styles.viewport}${conversationMode === "counseling" && calmToolsOpen ? ` ${styles.viewportCalmFocus}` : ""}`}
       data-agent-conversation="viewport"
     >
       <ThreadPrimitive.If empty>
         {!(conversationMode === "counseling" && calmToolsOpen) ? (
-          <div className={styles.welcome}><span>{modeDisplay.heading}</span><div>{modeDisplay.prompts.map((prompt) => <button type="button" key={prompt.label} onClick={() => runtime.thread.composer.setText(prompt.question)}>{prompt.label} <b aria-hidden="true">↗</b></button>)}</div></div>
+          <div className={styles.welcome}>
+            <span>{modeDisplay.heading}</span>
+            <p className={styles.welcomeSubtitle}>{modeDisplay.subtitle}</p>
+            <div>
+              {modeDisplay.prompts.map((prompt) => (
+                <button type="button" key={prompt.label} onClick={() => runtime.thread.composer.setText(prompt.question)}>
+                  <span className={styles.promptTop}>
+                    <span className={styles.promptTitle}>{prompt.label}</span>
+                    <b aria-hidden="true">↗</b>
+                  </span>
+                  {prompt.hint ? <small className={styles.promptHint}>{prompt.hint}</small> : null}
+                </button>
+              ))}
+            </div>
+          </div>
         ) : null}
       </ThreadPrimitive.If>
       <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage }} />

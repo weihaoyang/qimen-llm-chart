@@ -333,6 +333,7 @@ export function ChartMaterials({
   datetimeLabel = "",
   triggerClassName,
   triggerTabIndex,
+  triggerLabel = "复制盘面资料",
   onTriggerClick,
 }: {
   text: string;
@@ -342,6 +343,7 @@ export function ChartMaterials({
   datetimeLabel?: string;
   triggerClassName?: string;
   triggerTabIndex?: number;
+  triggerLabel?: string;
   onTriggerClick?: () => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -407,6 +409,7 @@ export function ChartMaterials({
         type="button"
         className={triggerClassName ? `${styles.trigger} ${triggerClassName}` : styles.trigger}
         tabIndex={triggerTabIndex}
+        aria-label={triggerLabel !== "复制盘面资料" ? "复制盘面资料" : undefined}
         title="复制或下载当前盘面的结构化文本 / JSON / 文献，可直接贴给 AI"
         onClick={() => {
           onTriggerClick?.();
@@ -415,8 +418,8 @@ export function ChartMaterials({
           setOpen(true);
         }}
       >
-        <ClipboardCopy size={14} aria-hidden="true" />
-        <span>复制盘面资料</span>
+        <ClipboardCopy size={16} aria-hidden="true" />
+        <span>{triggerLabel}</span>
       </button>
       {open && typeof document !== "undefined" && createPortal(
         <div className={styles.overlay} role="presentation">

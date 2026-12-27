@@ -2122,7 +2122,12 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
 
   const agentInspector = (
     <InspectorPanel
-      agentTitle={classicWorkspace === "daliuren" ? "大六壬 Agent 分析" : "AI 分析"}
+      agentTitle={
+        chartAnalysisOpen && isMobile
+          ? (classicWorkspace === "daliuren" ? "大六壬解盘" : "AI 解盘")
+          : (classicWorkspace === "daliuren" ? "大六壬 Agent 分析" : "AI 分析")
+      }
+      onClose={chartAnalysisOpen && isMobile ? () => setChartAnalysisOpen(false) : undefined}
       onShareCard={handleDownloadShareCard}
       onOpenAccount={openPlatformAccount}
       agentAngles={classicWorkspace === "daliuren" ? DALIUREN_AGENT_ANGLES : AGENT_ANALYSIS_ANGLES[mode]}
@@ -2288,13 +2293,56 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       {/* 屏幕阅读器用的分区标题：宫格里的宫名是 h3，缺一个 h2 会让标题层级跳级（Lighthouse
           heading-order 实测命中）。sr-only 是绝对定位，不占网格行、不影响盘面布局。 */}
       <h2 className="sr-only">{MODE_META[mode].title}</h2>
-      {/* 排盘时间前后推移：桌面端顶栏已展示当前盘面时间，此处仅保留紧凑步进键（屏幕阅读器保留完整读数）。 */}
+      {/* 排盘时间前后推移：桌面端顶栏已展示当前盘面时间，此处仅保留紧凑步进键；移动端合并为单行 40px 精密时间栏（点击中间直达改时间面板）。 */}
       {mode !== "research" ? (
-        <div className="chart-time-stepper" aria-label="盘面时间快速调整">
-          <span className="sr-only">{isMobile ? "快速推移" : "排盘时间"}</span>
-          {!isMobile ? <strong className="sr-only" suppressHydrationWarning>{formState.datetime.replace("T", " ")}</strong> : null}
-          <DateTimeStepper onShift={shiftChartDateTime} />
-        </div>
+        isMobile ? (
+          <div className="mobile-time-bar" role="group" aria-label="盘面时间快速调整">
+            <button
+              type="button"
+              className="mobile-time-bar__step"
+              onClick={() => shiftChartDateTime(-2)}
+              aria-label="上一时辰"
+            >
+              ‹ 时辰
+            </button>
+            <button
+              type="button"
+              id="mobile-chart-time"
+              className="mobile-time-bar__center"
+              aria-controls="chart-parameters-popover"
+              aria-expanded={parametersOpen}
+              aria-haspopup="dialog"
+              onClick={openParameters}
+            >
+              <span className="sr-only">当前盘面时间</span>
+              <time
+                dateTime={(mode === "qimen" && activeQimenChart?.input.datetime
+                  ? activeQimenChart.input.datetime
+                  : profileMeta.datetime.replace(" ", "T")).slice(0, 16)}
+                suppressHydrationWarning
+              >
+                {(mode === "qimen" && activeQimenChart?.input.datetime
+                  ? activeQimenChart.input.datetime.replace("T", " ").slice(0, 16)
+                  : profileMeta.datetime)}
+              </time>
+              <ChevronDown size={13} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="mobile-time-bar__step"
+              onClick={() => shiftChartDateTime(2)}
+              aria-label="下一时辰"
+            >
+              时辰 ›
+            </button>
+          </div>
+        ) : (
+          <div className="chart-time-stepper" aria-label="盘面时间快速调整">
+            <span className="sr-only">排盘时间</span>
+            <strong className="sr-only" suppressHydrationWarning>{formState.datetime.replace("T", " ")}</strong>
+            <DateTimeStepper onShift={shiftChartDateTime} />
+          </div>
+        )
       ) : null}
 
       <div
@@ -2597,15 +2645,24 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
             aria-label="关闭盘面分析"
             onClick={() => setChartAnalysisOpen(false)}
           />
-          <section ref={chartAnalysisDialogRef} className="chart-analysis-drawer__panel" id="chart-analysis-drawer" role="dialog" aria-label="盘面分析台" aria-modal="true">
-            <header className="chart-analysis-drawer__header">
-              <strong>AI 盘面分析</strong>
-              <button type="button" onClick={() => setChartAnalysisOpen(false)} aria-label="关闭盘面分析">×</button>
-            </header>
+          <section
+            ref={chartAnalysisDialogRef}
+            className="chart-analysis-drawer__panel"
+            id="chart-analysis-drawer"
+            data-mobile-sheet={isMobile ? "true" : undefined}
+            role="dialog"
+            aria-label="盘面分析台"
+            aria-modal="true"
+          >
+            {!isMobile ? (
+              <header className="chart-analysis-drawer__header">
+                <strong>AI 盘面分析</strong>
+                <button type="button" onClick={() => setChartAnalysisOpen(false)} aria-label="关闭盘面分析">×</button>
+              </header>
+            ) : null}
             {/* 桌面端非三盘模式：AI 就常驻右侧对话区（agentInspector 在 workbenchSidebar 里），
                 所以这里不再提供重复的「盘面分析」抽屉按钮；三盘模式桌面端右侧没有对话区、
-                移动端没有侧栏，仍走这个抽屉。为避免同一时刻存在两个 inspector 实例，
-                workbenchSidebar 里会以 !chartAnalysisOpen 让位。 */}
+                移动端没有侧栏，仍走这个抽屉。移动端合并为单顶栏（AI 解盘 + 分享/历史/×）。 */}
             {agentInspector}
           </section>
         </div>
@@ -2851,7 +2908,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
     <nav className="mobile-action-bar" aria-label="排盘操作">
       {mode !== "research" && !classicWorkspace ? (
         <button type="button" className="mobile-action" aria-expanded={birthLibraryOpen} onClick={() => setBirthLibraryOpen((value) => !value)}>
-          <UserRound size={15} strokeWidth={2} aria-hidden="true" />
+          <UserRound size={17} strokeWidth={1.9} aria-hidden="true" />
           <span>出生档案</span>
         </button>
       ) : null}
@@ -2862,6 +2919,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
           literature={agentLiteratureContext}
           modeTitle={classicWorkspace === "daliuren" ? "大六壬" : activeModeMeta.title}
           datetimeLabel={normalizedProfile.normalized.datetime.replace("T", " ").slice(0, 16)}
+          triggerLabel="盘面资料"
         />
       </div>
       {mode !== "combined" && !classicWorkspace ? (
@@ -3017,8 +3075,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
               </div>
             </div>
           </div>
-          <ModeTabs mode={mode} onChange={handleModeChange} classicActive={classicWorkspace} onClassicSelect={handleClassicWorkspaceOpen} />
-          {canEditChartTime ? chartTimeReadout("mobile-chart-time") : null}
+          <ModeTabs scrollStrip mode={mode} onChange={handleModeChange} classicActive={classicWorkspace} onClassicSelect={handleClassicWorkspaceOpen} />
         </header>
       ) : (
         <header className="observatory-hero">

@@ -200,4 +200,28 @@ describe("ModeTabs 翻页按钮", () => {
     fireEvent.keyDown(list, { key: "ArrowLeft" });
     expect(onChange).toHaveBeenLastCalledWith("qimen");
   });
+
+  it("移动端 scrollStrip 模式渲染全部 23 个体系，不渲染翻页箭头与页码并自动滚动激活项", () => {
+    const scrollIntoView = vi.fn();
+    const originalScrollIntoView = Element.prototype.scrollIntoView;
+    Element.prototype.scrollIntoView = scrollIntoView;
+    try {
+      const onChange = vi.fn();
+      const { container, rerender } = render(
+        <ModeTabs scrollStrip mode="qimen" onChange={onChange} classicActive={null} />,
+      );
+
+      expect(visibleKeys(container)).toHaveLength(MODE_OPTIONS.length);
+      expect(screen.queryByRole("button", { name: "上一页体系标签" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "下一页体系标签" })).not.toBeInTheDocument();
+      expect(container.querySelector(".workbench-tabs__indicator")).toBeNull();
+      expect(container.querySelector(".workbench-tabs")).toHaveClass("workbench-tabs--scroll");
+
+      rerender(<ModeTabs scrollStrip mode="human-design" onChange={onChange} classicActive={null} />);
+      expect(scrollIntoView).toHaveBeenCalled();
+      expect(container.querySelector('.workbench-tabs__tab.is-active')?.getAttribute("data-tabkey")).toBe("human-design");
+    } finally {
+      Element.prototype.scrollIntoView = originalScrollIntoView;
+    }
+  });
 });

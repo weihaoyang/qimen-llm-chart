@@ -464,9 +464,10 @@
 
 @media (max-width: 1000px) {
   .workspace {
+    flex: 0 0 auto;
     height: auto;
     overflow: visible;
-    padding: 8px 8px 84px;
+    padding: 8px 8px 16px;
   }
   .columns {
     grid-template-columns: 1fr;
@@ -484,7 +485,42 @@
     display: none;
   }
   .agent {
-    min-height: 560px;
+    min-height: 440px;
+  }
+}
+
+@media (max-width: 720px) {
+  .question input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .question button {
+    min-height: 44px;
+    font-size: 14px;
+  }
+  .topics button {
+    min-height: 38px;
+    padding: 6px 14px;
+    font-size: 13px;
+  }
+  .evidenceHead button {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 12px;
+  }
+  .evidenceGrid {
+    grid-template-columns: 1fr;
+  }
+  .agent {
+    min-height: 0;
+  }
+  .agent > [data-agent-conversation="root"] {
+    height: auto;
+    max-height: none;
+  }
+  .agent > [data-agent-conversation="root"] [data-agent-conversation="viewport"] {
+    flex: 0 0 auto;
+    overflow: visible;
   }
 }
 

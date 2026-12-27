@@ -8,6 +8,8 @@ type ModeTabsProps = {
   onChange: (mode: WorkbenchMode) => void;
   classicActive?: "daliuren" | null;
   onClassicSelect?: (kind: "daliuren") => void;
+  /** Mobile H5 mode: render all modes in a single smooth horizontal swipe strip without ‹ › pagination buttons. */
+  scrollStrip?: boolean;
 };
 
 /**
@@ -121,9 +123,10 @@ export const paginateTabs = (labels: string[], available: number) => {
  * - 左右方向键在当前页内移动，越界则翻页；
  * - 每个标签渲染 `data-tabkey`（唯一），供回归测试与外部工具定位。
  */
-export function ModeTabs({ mode, onChange, classicActive = null, onClassicSelect }: ModeTabsProps) {
+export function ModeTabs({ mode, onChange, classicActive = null, onClassicSelect, scrollStrip = false }: ModeTabsProps) {
   const activeKey = classicActive ?? mode;
   const hostRef = useRef<HTMLDivElement | null>(null);
+  const listRef = useRef<HTMLDivElement | null>(null);
   // 量到的"标签可用宽度"（px）；0 表示还没量到（首帧 / jsdom），此时退回固定每页个数。
   const [budget, setBudget] = useState(0);
   // 手动翻页记录：记下「为哪个体系翻到了第几页」。体系一旦变化（点击标签 / 深链 / 恢复 /
@@ -131,7 +134,7 @@ export function ModeTabs({ mode, onChange, classicActive = null, onClassicSelect
   const [paging, setPaging] = useState<{ key: string; page: number }>({ key: activeKey, page: 0 });
 
   const pages = useMemo(() => paginateTabs(MODE_OPTIONS.map((item) => item.label), budget), [budget]);
-  const pageCount = pages.length;
+  const pageCount = scrollStrip ? 1 : pages.length;
   const activeIndex = Math.max(0, MODE_OPTIONS.findIndex((item) => item.value === activeKey));
   const activeLabel = MODE_OPTIONS[activeIndex]?.label ?? "";
   const followPage = Math.max(0, pages.findIndex((labels) => labels.includes(activeLabel)));
@@ -142,8 +145,9 @@ export function ModeTabs({ mode, onChange, classicActive = null, onClassicSelect
   };
 
   // 标签条一页放几个由可用宽度决定：每个标签按自己名字的宽度占位，逐页装满即可，
-  // 不需要横向滚动，也不会有标签被省略号裁掉。
+  // 不需要横向滚动，也不会有标签被省略号裁掉。移动端滑动条模式跳过分页测量。
   useEffect(() => {
+    if (scrollStrip) return;
     const host = hostRef.current;
     if (!host) return;
     const measure = () => {
@@ -159,7 +163,18 @@ export function ModeTabs({ mode, onChange, classicActive = null, onClassicSelect
     const observer = new ResizeObserver(measure);
     observer.observe(host);
     return () => observer.disconnect();
-  }, []);
+  }, [scrollStrip]);
+
+  // 移动端横向滑动条：当前体系切换时平滑滚动至视口中央。
+  useEffect(() => {
+    if (!scrollStrip) return;
+    const list = listRef.current;
+    if (!list) return;
+    const activeEl = list.querySelector<HTMLElement>(`[data-tabkey="${activeKey}"]`);
+    if (activeEl && typeof activeEl.scrollIntoView === "function") {
+      activeEl.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    }
+  }, [activeKey, scrollStrip]);
 
   // 方向键移动后把焦点带到激活标签（仅在焦点本来就在标签条内时，避免抢焦点）。
   useEffect(() => {
@@ -171,23 +186,24 @@ export function ModeTabs({ mode, onChange, classicActive = null, onClassicSelect
 
   const visibleLabels = useMemo(() => pages[page] ?? pages[0] ?? [], [pages, page]);
   const visible = useMemo(
-    () => MODE_OPTIONS.filter((item) => visibleLabels.includes(item.label)),
-    [visibleLabels],
+    () => (scrollStrip ? MODE_OPTIONS : MODE_OPTIONS.filter((item) => visibleLabels.includes(item.label))),
+    [scrollStrip, visibleLabels],
   );
 
   // 兜底校正：分页依赖"量到的可用宽度"，若布局在测量之后又变窄（例如账户状态从"读取账户…"
   // 变成更长的文案），ResizeObserver 未必来得及回调，整页标签就会溢出、末位体系被裁掉。
   // 渲染后若发现标签确实溢出了列表，就用列表的真实宽度重算一次——只收紧，不会来回震荡。
   useEffect(() => {
+    if (scrollStrip) return;
     const list = hostRef.current?.querySelector<HTMLElement>(".workbench-tabs__list");
     if (!list || budget <= 0) return;
     if (list.scrollWidth > list.clientWidth + 1) setBudget(list.clientWidth);
-  }, [budget, page, visibleLabels]);
+  }, [budget, page, scrollStrip, visibleLabels]);
 
   // 再补几次"落定后核对"：账户/权益状态与平台套餐都是异步到达的，会在首帧之后改变标签条宽度。
   // 这几次核对与 ResizeObserver 互补（离屏窗口 / webview 里 RO 回调可能被推迟）。
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (scrollStrip || typeof window === "undefined") return;
     const check = () => {
       const list = hostRef.current?.querySelector<HTMLElement>(".workbench-tabs__list");
       if (!list || !list.clientWidth) return;
@@ -195,7 +211,7 @@ export function ModeTabs({ mode, onChange, classicActive = null, onClassicSelect
     };
     const timers = [400, 1200, 2600].map((ms) => window.setTimeout(check, ms));
     return () => timers.forEach((id) => window.clearTimeout(id));
-  }, []);
+  }, [scrollStrip]);
 
   const select = useCallback(
     (value: string) => {
@@ -219,8 +235,13 @@ export function ModeTabs({ mode, onChange, classicActive = null, onClassicSelect
   };
 
   return (
-    <div className="workbench-tabs workbench-tabs--paged" ref={hostRef} data-pages={pageCount} data-tour="tabs">
-      {pageCount > 1 ? (
+    <div
+      className={scrollStrip ? "workbench-tabs workbench-tabs--scroll" : "workbench-tabs workbench-tabs--paged"}
+      ref={hostRef}
+      data-pages={pageCount}
+      data-tour="tabs"
+    >
+      {!scrollStrip && pageCount > 1 ? (
         <button
           type="button"
           className="workbench-tabs__page"
@@ -231,7 +252,7 @@ export function ModeTabs({ mode, onChange, classicActive = null, onClassicSelect
           ‹
         </button>
       ) : null}
-      <div className="workbench-tabs__list" role="tablist" aria-label="玄学体系" onKeyDown={handleKeyDown}>
+      <div className="workbench-tabs__list" ref={listRef} role="tablist" aria-label="玄学体系" onKeyDown={handleKeyDown}>
         {visible.map((item) => {
           const selected = item.value === activeKey;
           return (
@@ -249,7 +270,7 @@ export function ModeTabs({ mode, onChange, classicActive = null, onClassicSelect
           );
         })}
       </div>
-      {pageCount > 1 ? (
+      {!scrollStrip && pageCount > 1 ? (
         <>
           <button
             type="button"

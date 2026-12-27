@@ -500,6 +500,41 @@
   }
 }
 
+@media (max-width: 720px) {
+  .card {
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 12px;
+  }
+
+  .stage,
+  .svg {
+    width: 126px;
+    height: 126px;
+  }
+
+  .countdown {
+    font-size: 24px;
+  }
+
+  .cue {
+    font-size: 11.5px;
+    line-height: 1.4;
+  }
+
+  .footer {
+    padding-top: 6px;
+  }
+
+  .startBtn,
+  .pauseBtn,
+  .stopBtn {
+    min-height: 38px;
+    padding: 0 14px;
+    font-size: 12.5px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .progressInhale,
   .progressHold,

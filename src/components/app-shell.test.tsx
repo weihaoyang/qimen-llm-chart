@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { PROVENANCE } from "@/lib/provenance/registry";
 import { loadAllMaterials, mergeMaterials } from "@/lib/provenance/materials/manifest";
@@ -499,5 +499,61 @@ describe("AppShell", () => {
     fireEvent.keyDown(document, { key: "Escape" });
     expect(toolsTrigger).toHaveAttribute("aria-expanded", "false");
     expect(menu).not.toHaveClass("is-open");
+  }, 60000);
+
+  it("renders native mobile H5 swipe strip, single-row Horological Time Bar, and merged single-header AI sheet at <= 720px", async () => {
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query === "(max-width: 720px)",
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+    try {
+      const { container } = render(<AppShell platformConfig={{
+        baseUrl: "https://platform.singseq.com",
+        productCode: "qimen",
+      }} />);
+
+      expect(await screen.findByRole("heading", { name: "知几" }, { timeout: 30000 })).toBeInTheDocument();
+      expect(container.querySelector('.page-shell[data-shell="mobile"]')).not.toBeNull();
+
+      // 1. All 23 tabs in one native horizontal swipe strip without ‹ › / 1/8 pagination chrome
+      expect(container.querySelectorAll("[data-tabkey]")).toHaveLength(23);
+      expect(screen.queryByRole("button", { name: "上一页体系标签" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "下一页体系标签" })).not.toBeInTheDocument();
+
+      // 2. Single-row 40px Horological Time Bar with ‹ 时辰 | timestamp ▾ | 时辰 ›
+      expect(container.querySelector(".mobile-hero .chart-toolbar__readout")).toBeNull();
+      const timeBar = container.querySelector(".mobile-time-bar");
+      expect(timeBar).not.toBeNull();
+      expect(screen.getByRole("button", { name: "上一时辰" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "下一时辰" })).toBeInTheDocument();
+      const centerTimeBtn = container.querySelector<HTMLButtonElement>("#mobile-chart-time");
+      expect(centerTimeBtn).not.toBeNull();
+
+      // Tapping center opens the time picker sheet containing ±1天 controls
+      fireEvent.click(centerTimeBtn!);
+      expect(await screen.findByRole("dialog", { name: "调整盘面" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "− 1天" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "+ 1天" })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "取消" }));
+
+      // 3. Bottom dock keeps accessible names and opens single-header merged AI sheet
+      expect(screen.getByRole("button", { name: "复制盘面资料" })).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /盘面分析/ }));
+      const aiDialog = await screen.findByRole("dialog", { name: "盘面分析台" });
+      expect(aiDialog).toHaveAttribute("data-mobile-sheet", "true");
+      expect(aiDialog.querySelector(".chart-analysis-drawer__header")).toBeNull();
+      expect(aiDialog.querySelectorAll("header")).toHaveLength(1);
+      expect(screen.getByRole("heading", { name: "AI 解盘" })).toBeInTheDocument();
+      expect(within(aiDialog).getByRole("button", { name: "关闭盘面分析" })).toBeInTheDocument();
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
   }, 60000);
 });

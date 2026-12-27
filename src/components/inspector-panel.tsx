@@ -51,6 +51,8 @@ export type InspectorPanelProps = {
   onChartContextUpdate?: (event: AgentChartUpdate) => void;
   onShareCard?: () => Promise<boolean> | void;
   onOpenAccount?: () => void;
+  /** Optional close handler when rendered as a standalone mobile sheet (merges close button into single header). */
+  onClose?: () => void;
 };
 
 
