@@ -4869,7 +4869,7 @@ html body .page-shell.product-chart .observatory-hero .birth-library-popover .bi
   }
 
   html body .page-shell.product-chart[data-mode="qimen"] .paipan-workspace {
-    padding-bottom: 84px !important;
+    padding-bottom: 0 !important;
   }
 
   /* Clean mobile sheet headers: eliminate double title in 出生档案 & empty bar in AI sheet */
@@ -7143,6 +7143,927 @@ html body .product-chart[data-mode="bazi"] .bazi-timing-track button[aria-presse
     padding: 0 9px !important;
   }
 }
+
+/* ==========================================================================
+   V12 — Unified Native 100dvh Mobile Shell & Trinity Cross-App Flywheel
+   ========================================================================== */
+
+/* Shared V12 Trinity CTA Bars (Bazi view, Detail Sheet, Ecosystem Switcher) */
+.bazi-trinity-bar,
+.mobile-sheet-trinity {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.bazi-trinity-bar__cta,
+.mobile-sheet-trinity__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 200px;
+  min-height: 38px;
+  padding: 7px 12px;
+  border-radius: 8px;
+  font-family: var(--paipan-font);
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.25;
+  text-decoration: none;
+  text-align: center;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 120ms ease;
+}
+
+.bazi-trinity-bar__cta--primary,
+.mobile-sheet-trinity__cta--primary {
+  border: 1px solid rgba(29, 92, 88, 0.34);
+  background: #edf5f3;
+  color: #164b47;
+}
+
+.bazi-trinity-bar__cta--primary:hover,
+.mobile-sheet-trinity__cta--primary:hover {
+  background: #dff0ec;
+  border-color: #1d5c58;
+}
+
+.bazi-trinity-bar__cta--secondary,
+.mobile-sheet-trinity__cta--secondary {
+  border: 1px solid #18212f;
+  background: #18212f;
+  color: #fffef9;
+}
+
+.bazi-trinity-bar__cta--secondary:hover,
+.mobile-sheet-trinity__cta--secondary:hover {
+  background: #253347;
+}
+
+html body .page-shell.product-chart .hero-tools__item--current {
+  background: rgba(212, 162, 60, 0.16) !important;
+  border: 1px solid rgba(212, 162, 60, 0.42) !important;
+  color: #f6dc99 !important;
+  cursor: default !important;
+}
+
+.hero-tools__trinity-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+html body .page-shell.product-chart .hero-tools__trinity-copy strong {
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.25;
+  color: #f5f1e7 !important;
+}
+
+html body .page-shell.product-chart .hero-tools__item--current .hero-tools__trinity-copy strong {
+  color: #f6dc99 !important;
+}
+
+html body .page-shell.product-chart .hero-tools__trinity-copy small {
+  font-size: 10.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: #cbd5e1 !important;
+}
+
+html body .page-shell.product-chart .hero-tools__item--current .hero-tools__trinity-copy small {
+  color: #e2dac9 !important;
+}
+
+html body .page-shell.product-chart .hero-tools__item:hover .hero-tools__trinity-copy strong {
+  color: #ffffff !important;
+}
+
+html body .page-shell.product-chart .hero-tools__item:hover .hero-tools__trinity-copy small {
+  color: #e2e8f0 !important;
+}
+
+html body .page-shell.product-chart .mobile-tools-colophon {
+  margin-top: 6px;
+  padding: 8px 10px 4px;
+  border-top: 1px solid rgba(255, 250, 238, 0.14) !important;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: #cbd5e1 !important;
+}
+
+.mobile-tools-colophon__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+html body .page-shell.product-chart .mobile-tools-colophon a {
+  color: #f5f1e7 !important;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+html body .page-shell.product-chart .mobile-tools-colophon a:hover {
+  color: #f6dc99 !important;
+}
+
+html body .page-shell.product-chart .mobile-tools-colophon__safety {
+  color: #93d5cc !important;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.chart-analysis-drawer__panel:focus {
+  outline: none;
+}
+
+.mobile-qimen-detail-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mobile-qimen-detail-sheet .summary-strip.summary-strip--horological {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mobile-qimen-detail-sheet .summary-plaque {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #1b2432 0%, #151c27 100%);
+  color: #fffef9;
+}
+
+.mobile-qimen-detail-sheet .summary-plaque__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mobile-qimen-detail-sheet .summary-plaque__ju {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+  font-family: var(--paipan-font-serif);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.mobile-qimen-detail-sheet .summary-plaque__ju em {
+  font-style: normal;
+  color: #f6dc99;
+  font-size: 20px;
+}
+
+.mobile-qimen-detail-sheet .summary-plaque__yuan {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(246, 220, 153, 0.16);
+  color: #f6dc99;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.mobile-qimen-detail-sheet .summary-plaque__meta {
+  margin-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11.5px;
+  color: #d6cfbf;
+}
+
+.mobile-qimen-detail-sheet .summary-signals {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mobile-qimen-detail-sheet .summary-signal {
+  padding: 7px 8px;
+  border: 1px solid rgba(24, 33, 47, 0.12);
+  border-radius: 8px;
+  background: #fffef9;
+}
+
+.mobile-qimen-detail-sheet .summary-signal dt {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  color: #5a5347;
+  font-weight: 600;
+}
+
+.mobile-qimen-detail-sheet .summary-signal dd {
+  margin: 2px 0 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #18212f;
+}
+
+.mobile-qimen-detail-sheet .summary-pillars {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mobile-qimen-detail-sheet .summary-pillar {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 4px;
+  border: 1px solid rgba(24, 33, 47, 0.12);
+  border-radius: 8px;
+  background: #fffef9;
+}
+
+.mobile-qimen-detail-sheet .summary-pillar span {
+  font-size: 10px;
+  color: #5a5347;
+}
+
+.mobile-qimen-detail-sheet .summary-pillar strong {
+  font-family: var(--paipan-font-serif);
+  font-size: 15px;
+  font-weight: 700;
+  color: #18212f;
+}
+
+.mobile-qimen-detail-sheet .summary-focus {
+  padding: 9px 11px;
+  border: 1px solid rgba(158, 107, 30, 0.28);
+  border-radius: 8px;
+  background: #fbf3dc;
+}
+
+.mobile-qimen-detail-sheet .summary-focus__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.mobile-qimen-detail-sheet .summary-focus__ask {
+  padding: 3px 9px;
+  border: 1px solid #18212f;
+  border-radius: 6px;
+  background: #18212f;
+  color: #fffef9;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mobile-qimen-detail-sheet .summary-focus__line,
+.mobile-qimen-detail-sheet .summary-focus__stems {
+  margin: 3px 0 0;
+  font-size: 12px;
+  color: #18212f;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-disclosure {
+  margin: 0;
+  border: 1px solid rgba(24, 33, 47, 0.14);
+  border-radius: 10px;
+  background: #fffef9;
+  overflow: hidden;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-disclosure > summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 10px;
+  min-height: 44px;
+  padding: 10px 12px;
+  background: #f8f5ec;
+  color: #18212f;
+  cursor: pointer;
+  list-style: none;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-disclosure[open] > summary {
+  background: #f3ecda;
+  border-bottom: 1px solid rgba(24, 33, 47, 0.12);
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-disclosure > summary strong {
+  font-family: var(--paipan-font-serif);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #18212f;
+  white-space: nowrap;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-disclosure__hint {
+  min-width: 0;
+  font-size: 12px;
+  color: #544e43;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-disclosure__hint .is-good {
+  color: #1d5c58;
+  font-weight: 700;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-disclosure__toggle {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: rgba(24, 33, 47, 0.06);
+  color: #18212f;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-disclosure[open] .qimen-pattern-disclosure__toggle {
+  font-size: 0;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-disclosure[open] .qimen-pattern-disclosure__toggle::after {
+  content: "−";
+  font-size: 16px;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-panel {
+  background: #fffef9;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(24, 33, 47, 0.1);
+  background: #faf7ef;
+  font-size: 11.5px;
+  color: #544e43;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-filter {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-filter button {
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid rgba(24, 33, 47, 0.16);
+  border-radius: 6px;
+  background: #fffef9;
+  color: #18212f;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-filter button.is-active {
+  background: #18212f;
+  border-color: #18212f;
+  color: #fffef9;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-notes {
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(24, 33, 47, 0.08);
+  font-size: 11.5px;
+  color: #544e43;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-group__title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 0;
+  padding: 10px 12px 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #18212f;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-group__title span {
+  font-size: 11px;
+  font-weight: 600;
+  color: #544e43;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px 12px;
+  list-style: none;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-item {
+  display: grid;
+  gap: 6px;
+  padding: 9px 10px;
+  border: 1px solid rgba(24, 33, 47, 0.12);
+  border-radius: 8px;
+  background: #faf7ef;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-item.is-formed.is-good {
+  border-left: 3px solid #1d5c58;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-item.is-formed.is-bad {
+  border-left: 3px solid #b43b2b;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-item.is-failed {
+  border-style: dashed;
+  opacity: 0.78;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-item__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-item__head > b {
+  padding: 1px 5px;
+  border: 1px solid rgba(24, 33, 47, 0.18);
+  border-radius: 4px;
+  font-size: 10px;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-item__head > strong {
+  flex: 1 1 auto;
+  font-size: 13px;
+  color: #18212f;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-item dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 8px;
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-item dt {
+  color: #6b6356;
+  font-weight: 600;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-item dd {
+  margin: 0;
+  color: #18212f;
+}
+
+.mobile-qimen-detail-sheet .qimen-pattern-disclaimer {
+  display: block;
+  padding: 0 12px 10px;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: #6b6356;
+}
+
+/* Strictly scoped mobile 100dvh locked native shell (<= 720px; Desktop > 720px untouched) */
+@media (max-width: 720px) {
+  html:has(.product-chart),
+  body:has(.product-chart) {
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+  }
+
+  html body .page-shell.product-chart,
+  html body .page-shell.product-chart[data-mode="qimen"],
+  html body .page-shell.product-chart[data-mode="bazi"],
+  html body .page-shell.product-chart[data-mode="ziwei"] {
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100dvh !important;
+    min-height: 0 !important;
+    max-height: 100dvh !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    overflow: hidden !important;
+    background: var(--paipan-ground) !important;
+  }
+
+  /* Compact Top Bar + Swipeable Mode Strip (V12 >= 40px touch targets) */
+  html body .page-shell.product-chart .mobile-hero {
+    position: relative !important;
+    top: auto !important;
+    flex: 0 0 auto !important;
+    padding: 3px 10px 4px !important;
+    gap: 3px !important;
+  }
+
+  html body .page-shell.product-chart .mobile-hero__top {
+    min-height: 40px !important;
+    height: 40px !important;
+  }
+
+  html body .page-shell.product-chart .mobile-account-trigger {
+    min-height: 40px !important;
+    height: 40px !important;
+    padding: 0 10px !important;
+    font-size: 12px !important;
+  }
+
+  html body .page-shell.product-chart .mobile-hero .workbench-tabs.workbench-tabs {
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 2px !important;
+  }
+
+  html body .page-shell.product-chart .mobile-hero .workbench-tabs__tab {
+    min-height: 40px !important;
+    height: 40px !important;
+    padding: 0 11px !important;
+    font-size: 12.5px !important;
+  }
+
+  html body .page-shell.product-chart .hero-tools--mobile .hero-tools__menu {
+    min-width: 248px !important;
+    max-width: calc(100vw - 20px) !important;
+    max-height: calc(100dvh - 64px) !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain !important;
+  }
+
+  /* Hide sprawling web footer on mobile main canvas (colophon lives inside 工具 popover) */
+  html body .page-shell.product-chart > .qmdj-footer {
+    display: none !important;
+  }
+
+  /* Main Stage: fills exact remaining flex: 1; min-height: 0 */
+  html body .page-shell.product-chart > .paipan-workspace,
+  html body .page-shell.product-chart[data-mode="qimen"] .paipan-workspace,
+  html body .page-shell.product-chart[data-mode="bazi"] .paipan-workspace,
+  html body .page-shell.product-chart[data-mode="ziwei"] .paipan-workspace {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+  }
+
+  html body .page-shell.product-chart > .analysis-layout--classic,
+  html body .page-shell.product-chart > .combined-map {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+
+  html body .page-shell.product-chart .paipan-workspace > #qimen-chart,
+  html body .page-shell.product-chart[data-mode="qimen"] .paipan-workspace > #qimen-chart,
+  html body .page-shell.product-chart[data-mode="bazi"] .paipan-workspace > #qimen-chart,
+  html body .page-shell.product-chart[data-mode="ziwei"] .paipan-workspace > #qimen-chart {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    overflow: hidden !important;
+  }
+
+  html body .page-shell.product-chart .canvas-panel,
+  html body .page-shell.product-chart[data-mode="qimen"] .canvas-panel[data-mode="qimen"],
+  html body .page-shell.product-chart[data-mode="bazi"] .canvas-panel,
+  html body .page-shell.product-chart[data-mode="ziwei"] .canvas-panel {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    overflow: hidden !important;
+    padding: 4px 6px !important;
+  }
+
+  /* Single-row 40px Time Stepper */
+  html body .page-shell.product-chart .mobile-time-bar {
+    flex: 0 0 auto !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    margin: 0 0 4px !important;
+  }
+
+  html body .page-shell.product-chart .mobile-time-bar__step,
+  html body .page-shell.product-chart .mobile-time-bar__center {
+    height: 40px !important;
+    min-height: 40px !important;
+  }
+
+  /* Qimen Mobile Single-Screen Fit: 1-line strip + 9-palace grid filling remaining 100dvh */
+  html body .page-shell.product-chart[data-mode="qimen"] .qimen-board-info {
+    display: none !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="qimen"] .qimen-board-layout,
+  html body .page-shell.product-chart[data-mode="qimen"] .qimen-board-layout.has-sequence {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    overflow: hidden !important;
+    gap: 4px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="qimen"] .sequence-rail {
+    flex: 0 0 auto !important;
+    margin-bottom: 0 !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="qimen"] .palace-grid-shell {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    height: auto !important;
+    gap: 4px !important;
+    overflow: hidden !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="qimen"] .palace-grid-shell__legend {
+    flex: 0 0 auto !important;
+    padding: 2px 6px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="qimen"] .palace-grid {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    aspect-ratio: auto !important;
+    align-self: stretch !important;
+    justify-self: stretch !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    grid-template-rows: repeat(3, minmax(0, 1fr)) !important;
+    grid-auto-rows: unset !important;
+    margin: 0 !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="qimen"] .palace-card {
+    min-height: 0 !important;
+    height: 100% !important;
+    padding: 4px 5px !important;
+    gap: 2px !important;
+    overflow: hidden !important;
+    justify-content: space-between !important;
+  }
+
+  @media (max-height: 700px) {
+    html body .page-shell.product-chart[data-mode="qimen"] .palace-card {
+      padding: 3px 4px !important;
+      gap: 1px !important;
+    }
+
+    html body .page-shell.product-chart[data-mode="qimen"] .palace-card__primary-item {
+      min-height: 26px !important;
+    }
+
+    html body .page-shell.product-chart[data-mode="qimen"] .palace-card__facts {
+      padding-top: 2px !important;
+      gap: 1px 3px !important;
+    }
+
+    html body .page-shell.product-chart[data-mode="qimen"] .palace-card__fact dd {
+      font-size: 10px !important;
+      line-height: 1.15 !important;
+    }
+  }
+
+  /* Bazi & Other Chart Modes: internal scroll ONLY inside canvas-panel__content */
+  html body .page-shell.product-chart:not([data-mode="qimen"]) .canvas-panel__content {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    padding-bottom: 12px !important;
+  }
+
+  /* Bazi mobile scroll container: generous bottom scroll clearance with no clipping mask (Trinity bar lives in scroll flow) */
+  html body .page-shell.product-chart[data-mode="bazi"] .canvas-panel__content {
+    padding-bottom: 24px !important;
+    -webkit-mask-image: none !important;
+    mask-image: none !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-panel--tabbed {
+    padding: 2px 0 8px !important;
+  }
+
+  /* Compact default Bazi board fit inside 100dvh */
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-panel {
+    gap: 4px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-studio-bar {
+    padding: 4px 8px !important;
+    gap: 4px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-studio-tabs__btn {
+    min-height: 36px !important;
+    height: 36px !important;
+    padding: 0 10px !important;
+    font-size: 12px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row--hidden > div,
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row--shensha > div {
+    min-height: 28px !important;
+    padding: 2px 2px !important;
+    gap: 1.5px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row--shensha > div small {
+    padding: 0 3px !important;
+    line-height: 1.25 !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-timing-cell--split {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 1px !important;
+    line-height: 1.15 !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-timing-cell__sep {
+    display: none !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row--head > strong {
+    min-height: 26px !important;
+    padding: 2px !important;
+    font-size: 0.78rem !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-six-pillars__row--glyph > strong {
+    min-height: 22px !important;
+    font-size: 1.12rem !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-timing-rail {
+    margin-bottom: 0 !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-timing-rail__head {
+    padding: 3px 8px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-timing-track {
+    min-height: 40px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-timing-track > div {
+    padding: 2px 6px !important;
+    gap: 5px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-timing-track button {
+    min-width: 52px !important;
+    min-height: 36px !important;
+    padding: 2px 6px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-timing-track button strong {
+    font-size: 12.5px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-trinity-bar {
+    gap: 6px !important;
+    margin-top: 8px !important;
+  }
+
+  html body .page-shell.product-chart[data-mode="bazi"] .bazi-trinity-bar__cta {
+    min-height: 40px !important;
+    padding: 6px 8px !important;
+    font-size: 12px !important;
+  }
+
+  /* Above-the-fold compact single-line Trinity conversion strip pinned above TabBar (non-Bazi modes) */
+  html body .page-shell.product-chart .mobile-trinity-strip {
+    flex: 0 0 auto !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    padding: 3px 8px !important;
+    border-top: 1px solid rgba(24, 33, 47, 0.08) !important;
+    background: rgba(250, 247, 239, 0.96) !important;
+  }
+
+  html body .page-shell.product-chart .mobile-trinity-strip__cta {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    min-width: 0 !important;
+    min-height: 40px !important;
+    height: 40px !important;
+    padding: 0 8px !important;
+    border-radius: 8px !important;
+    font-family: var(--paipan-font) !important;
+    font-size: 12px !important;
+    font-weight: 650 !important;
+    line-height: 1 !important;
+    text-decoration: none !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  html body .page-shell.product-chart .mobile-trinity-strip__cta--primary {
+    border: 1px solid rgba(29, 92, 88, 0.34) !important;
+    background: #edf5f3 !important;
+    color: #164b47 !important;
+  }
+
+  html body .page-shell.product-chart .mobile-trinity-strip__cta--secondary {
+    border: 1px solid #18212f !important;
+    background: #18212f !important;
+    color: #fffef9 !important;
+  }
+
+  /* Fixed-docked Frosted Bottom TabBar inside the 100dvh flex shell (54px + safe-area) */
+  html body .page-shell.product-chart .mobile-action-bar {
+    position: relative !important;
+    right: auto !important;
+    bottom: auto !important;
+    left: auto !important;
+    flex: 0 0 auto !important;
+    min-height: calc(54px + env(safe-area-inset-bottom)) !important;
+    padding: 4px 8px calc(4px + env(safe-area-inset-bottom)) !important;
+    gap: 4px !important;
+  }
+
+  html body .page-shell.product-chart .mobile-action-bar .mobile-action,
+  html body .page-shell.product-chart .mobile-action-bar .mobile-action--materials > button {
+    min-height: 44px !important;
+    padding: 3px 2px !important;
+    gap: 2px !important;
+    font-size: 10.5px !important;
+  }
+
+  html body .page-shell.product-chart .mobile-action-bar .mobile-action--cbt {
+    color: #164b47 !important;
+  }
+
+  html body .page-shell.product-chart[data-shell] .mobile-action-bar .chart-toolbar__edit {
+    min-height: 40px !important;
+    height: 40px !important;
+    padding: 0 10px !important;
+    font-size: 12px !important;
+  }
+}
+
 
 
 

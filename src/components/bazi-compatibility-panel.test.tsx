@@ -52,9 +52,26 @@ describe("BaziCompatibilityPanel", () => {
     for (const axisLabel of ["情绪共振", "沟通节拍", "价值互补", "边界安全", "长期协作"]) {
       expect(screen.getAllByText(axisLabel).length).toBeGreaterThanOrEqual(2);
     }
+
+    // Unified V12 outbound links use from=qmdj (never legacy from=zhiji or bloated seed)
+    const assessLink = screen.getByRole("link", { name: /测亲密依恋风格/ });
+    const assessUrl = new URL(assessLink.getAttribute("href") ?? "");
+    expect(assessUrl.origin).toBe("https://assessment.singseq.com");
+    expect(assessUrl.searchParams.get("from")).toBe("qmdj");
+    expect(assessUrl.searchParams.get("test")).toBe("attachment-style");
+    expect(assessLink.getAttribute("href")).not.toContain("from=zhiji");
+
+    const shengtianLink = screen.getByRole("link", { name: /带入胜天半子推演/ });
+    const shengtianHref = shengtianLink.getAttribute("href") ?? "";
+    const shengtianUrl = new URL(shengtianHref);
+    expect(shengtianUrl.origin).toBe("https://shengtian.singseq.com");
+    expect(shengtianUrl.searchParams.get("from")).toBe("qmdj");
+    expect(shengtianUrl.searchParams.get("mode")).toBe("bazi-pair");
+    expect(shengtianUrl.searchParams.get("seed")).toBeNull();
+    expect(shengtianHref.length).toBeLessThan(500);
   });
 
-  it("shows a clear second-chart empty state before calculation", () => {
+  it("shows a clear second-chart empty state before calculation with zero misleading 0 分 links", () => {
     render(
       <BaziCompatibilityPanel
         value={null}
@@ -72,6 +89,8 @@ describe("BaziCompatibilityPanel", () => {
 
     expect(screen.getByText("等待第二张盘面")).toBeTruthy();
     expect(screen.getByText("填写出生日期与时间后，系统会生成免费规则版合盘。")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: /测亲密依恋风格/ })).toBeNull();
+    expect(screen.queryByRole("link", { name: /带入胜天半子推演/ })).toBeNull();
     expect(
       (screen.getByRole("button", { name: /解锁 Agent 深度分析/ }) as HTMLButtonElement).disabled,
     ).toBe(true);

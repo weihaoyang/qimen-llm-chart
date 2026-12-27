@@ -131,6 +131,15 @@
   box-shadow: none;
 }
 
+.loginPromptGuestTrial {
+  border-color: rgba(29, 92, 88, 0.28);
+  background: #edf5f3;
+}
+
+.loginPromptGuestTrial span {
+  color: #164b47;
+}
+
 .loginPrompt span {
   font-size: 12px;
   font-weight: 550;
@@ -153,21 +162,16 @@
   background: #253347;
 }
 
-/* Single-line hairline utility footer */
+/* Clean wrapping utility footer (no orphaned punctuation when wrapping on narrow sidebars or mobile) */
 .handoffBar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 4px 12px;
   margin: 0 12px;
-  padding: 8px 0;
+  padding: 6px 0;
   border-top: 1px solid rgba(24, 33, 47, 0.08);
-}
-
-.handoffDivider {
-  color: rgba(24, 33, 47, 0.28);
-  font-size: 12px;
-  user-select: none;
 }
 
 .handoffLink,
@@ -300,6 +304,10 @@
   background: #efebe0;
 }
 
+.modeRail[data-compact-tabs="true"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 .root .modeTab,
 .root .modeTabActive {
   padding: 4px 4px;
@@ -418,9 +426,15 @@
 }
 
 .root .calmToggleActive {
-  background: #18212f;
-  border-color: #18212f;
-  color: #fffef9;
+  background: rgba(255, 254, 249, 0.94);
+  border-color: rgba(29, 92, 88, 0.32);
+  color: #164b47;
+}
+
+.root .calmToggleActive:hover {
+  background: #e2efec;
+  border-color: #1d5c58;
+  color: #143f3c;
 }
 
 .soundLiveDot {
@@ -1002,6 +1016,116 @@
   color: #544e43;
 }
 
+/* Desktop Instant Value Preview Card (fills empty sidebar void & surfaces 1-turn free CBT entry) */
+.desktopValueCard {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border: 1px solid rgba(24, 33, 47, 0.1);
+  border-radius: 10px;
+  background: linear-gradient(180deg, #faf7ef 0%, #f5f1e7 100%);
+}
+
+.desktopValueHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.desktopValueHead strong {
+  font-family: "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #18212f;
+}
+
+.desktopValueHead span {
+  padding: 1px 7px;
+  border: 1px solid rgba(29, 92, 88, 0.24);
+  border-radius: 999px;
+  background: #edf5f3;
+  color: #164b47;
+  font-size: 10.5px;
+  font-weight: 650;
+}
+
+.desktopValueSummary {
+  margin: 0 !important;
+  padding: 6px 9px;
+  border: 1px solid rgba(158, 107, 30, 0.22);
+  border-radius: 6px;
+  background: #fffef9;
+  color: #18212f !important;
+  font-size: 12px !important;
+  font-weight: 600;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+}
+
+.desktopValueList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 5px;
+}
+
+.desktopValueList li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #544e43;
+}
+
+.desktopValueList li strong {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 700;
+  color: #1d5c58;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: rgba(29, 92, 88, 0.08);
+}
+
+.desktopValueCtaRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(24, 33, 47, 0.08);
+}
+
+.desktopValueCtaRow span {
+  font-size: 11.5px;
+  font-weight: 550;
+  color: #164b47;
+  line-height: 1.35;
+}
+
+.root .desktopValueCtaBtn {
+  flex: 0 0 auto;
+  min-height: 30px;
+  padding: 4px 10px;
+  border: 1px solid #1d5c58;
+  border-radius: 6px;
+  background: #1d5c58;
+  color: #fffef9;
+  font-size: 11.5px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.root .desktopValueCtaBtn:hover {
+  background: #164845;
+  border-color: #164845;
+}
+
 .root button {
   color: #18212f;
   cursor: pointer;
@@ -1230,6 +1354,25 @@
     padding: 8px 12px;
     font-size: 12px;
   }
+  .desktopValueCard {
+    margin-top: 10px;
+    padding: 10px 12px;
+    gap: 6px;
+  }
+  .desktopValueSummary {
+    padding: 5px 8px;
+    font-size: 11.5px !important;
+  }
+  .desktopValueList {
+    gap: 4px;
+  }
+  .desktopValueList li {
+    font-size: 11.5px;
+    line-height: 1.38;
+  }
+  .desktopValueCtaRow {
+    padding-top: 6px;
+  }
   .loginPrompt {
     margin: 4px 12px 4px;
     padding: 5px 10px;
@@ -1308,6 +1451,9 @@
     padding: 3px;
     border-radius: 10px;
   }
+  .modeRail[data-compact-tabs="true"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .root .modeTab,
   .root .modeTabActive {
     min-width: 0;
@@ -1326,6 +1472,62 @@
     gap: 5px;
     border-radius: 12px;
   }
+  .root[data-calm-focus="true"] .head {
+    min-height: 40px;
+    padding: 4px 10px 4px 14px;
+  }
+  .root[data-calm-focus="true"] .headActions button,
+  .root[data-calm-focus="true"] .closeBtn {
+    min-height: 32px;
+    height: 32px;
+  }
+  .root[data-calm-focus="true"] .closeBtn {
+    width: 32px;
+    min-width: 32px;
+  }
+  .root[data-calm-focus="true"] .modeRail {
+    margin: 4px 10px 0;
+  }
+  .root[data-calm-focus="true"] .modeTab,
+  .root[data-calm-focus="true"] .modeTabActive {
+    min-height: 32px;
+  }
+  .counselingDeckCalmFocus {
+    flex: 1 1 0;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    margin: 4px 10px 4px;
+    padding: 6px 8px;
+    gap: 4px;
+  }
+  .counselingDeckCalmFocus .trinityReceptionBanner {
+    padding: 5px 8px;
+  }
+  .counselingDeckCalmFocus .moodPill,
+  .counselingDeckCalmFocus .moodPillActive {
+    min-height: 30px;
+  }
+  .counselingDeckCalmFocus .calmPanel {
+    gap: 4px;
+    padding-top: 4px;
+  }
+  .counselingDeckCalmFocus .moodForwardCta {
+    min-height: 28px;
+    padding: 3px 10px;
+  }
+  .counselingDeckCalmFocus .crisisBar {
+    padding-top: 4px;
+    gap: 4px;
+  }
+  .counselingDeckCalmFocus .crisisSummary {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 6px;
+  }
   .sanctuaryRow {
     flex: 0 0 auto;
     flex-wrap: wrap;
@@ -1341,7 +1543,7 @@
   .root .moodPill,
   .root .moodPillActive {
     min-width: 0;
-    min-height: 36px;
+    min-height: 34px;
     padding: 0 4px;
     font-size: 12px;
   }
@@ -1349,16 +1551,17 @@
   .root .calmToggleActive {
     width: 100%;
     justify-content: center;
-    min-height: 36px;
-    padding: 0 12px;
-    font-size: 12px;
+    min-height: 30px;
+    padding: 0 10px;
+    font-size: 11.5px;
+    font-weight: 600;
   }
   .calmPanel {
-    flex: 1 1 auto;
+    flex: 1 0 auto;
     min-height: 0;
     max-height: none;
-    overflow-y: auto;
-    gap: 6px;
+    overflow: visible;
+    gap: 8px;
     padding-top: 6px;
   }
   .calmTabs {
@@ -1367,17 +1570,63 @@
     overflow-y: hidden;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
-    gap: 4px;
+    gap: 2px;
+    padding: 3px;
   }
   .calmTabs::-webkit-scrollbar {
     display: none;
   }
   .root .calmTab,
   .root .calmTabActive {
-    flex: 0 0 auto;
+    flex: 1 0 auto;
     min-height: 36px;
-    padding: 0 12px;
+    padding: 0 6px;
+    font-size: 11px;
+  }
+  .root[data-calm-focus="true"] .handoffBar,
+  .root[data-calm-focus="true"] .footnote {
+    display: none;
+  }
+  .root[data-calm-focus="true"] .loginPrompt {
+    margin: 4px 10px 4px;
+    padding: 4px 10px;
+  }
+  .root[data-calm-focus="true"] .loginPrompt span {
+    font-size: 11px;
+  }
+  .root[data-calm-focus="true"] .loginPromptButton {
+    min-height: 28px;
+    padding: 0 10px;
+    font-size: 11.5px;
+  }
+  .root[data-calm-focus="true"] .composer {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0 10px calc(6px + env(safe-area-inset-bottom));
+    padding: 4px 6px 4px 10px;
+    border-radius: 12px;
+  }
+  .root[data-calm-focus="true"] .input {
+    flex: 1 1 auto;
+    min-width: 0;
+    min-height: 38px;
+    max-height: 76px;
+    padding: 6px 2px;
+    border-radius: 0;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+  .root[data-calm-focus="true"] .composerFoot {
+    flex: 0 0 auto;
+    padding: 0;
+    border-top: 0;
+  }
+  .root[data-calm-focus="true"] .send {
+    min-height: 34px;
+    padding: 0 10px;
     font-size: 12px;
+    white-space: nowrap;
   }
   .thoughtCard input,
   .historyRenameInput {
@@ -1448,6 +1697,9 @@
     float: none;
     flex-shrink: 0;
   }
+  .desktopValueCard {
+    display: none;
+  }
   .promptTitle {
     font-size: 13px;
     font-weight: 650;
@@ -1513,4 +1765,162 @@
     padding: 0 16px calc(8px + env(safe-area-inset-bottom));
     font-size: 11px;
   }
+}
+
+/* ---- V12 TrinityContext Reception Banners & Distressed Mood Load CTA ---- */
+.trinityReceptionBanner {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(29, 92, 88, 0.28);
+  border-radius: 8px;
+  background: rgba(255, 254, 249, 0.92);
+  color: #164744;
+}
+
+.trinityReceptionBody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.trinityReceptionBody strong {
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.4;
+  color: #154542;
+}
+
+.trinityReceptionBody span {
+  font-size: 11px;
+  line-height: 1.4;
+  color: #4b5d5a;
+}
+
+.root .trinityReceptionClose {
+  flex: 0 0 auto;
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 1px solid rgba(24, 33, 47, 0.14);
+  border-radius: 6px;
+  background: transparent;
+  color: #544e43;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.root .trinityReceptionClose:hover {
+  background: rgba(24, 33, 47, 0.06);
+  color: #18212f;
+}
+
+.moodAssessCta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid rgba(29, 92, 88, 0.34);
+  border-radius: 8px;
+  background: #ffffff;
+  color: #164b47;
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.moodAssessCta:hover {
+  background: #e4f0ed;
+  border-color: #1d5c58;
+}
+
+.moodForwardCta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 5px 10px;
+  border: 1px solid rgba(24, 33, 47, 0.16);
+  border-radius: 8px;
+  background: rgba(255, 254, 249, 0.78);
+  color: #18212f;
+  font-size: 11.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.moodForwardCta:hover {
+  background: #fffef9;
+  border-color: rgba(29, 92, 88, 0.42);
+  color: #164b47;
+}
+
+.trinityTopicBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 10px 12px 0;
+  padding: 8px 10px;
+  border: 1px solid rgba(158, 107, 30, 0.32);
+  border-radius: 8px;
+  background: #fbf3dc;
+  color: #4f3206;
+  flex-shrink: 0;
+}
+
+.trinityTopicBody {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.trinityTopicBody small {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #7c5414;
+}
+
+.trinityTopicBody strong {
+  font-size: 12.5px;
+  font-weight: 650;
+  color: #18212f;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trinityTopicActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.root .trinityTopicFill {
+  min-height: 28px;
+  padding: 3px 9px;
+  border: 1px solid #18212f;
+  border-radius: 6px;
+  background: #18212f;
+  color: #fffef9;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.root .trinityTopicFill:hover {
+  background: #253347;
 }

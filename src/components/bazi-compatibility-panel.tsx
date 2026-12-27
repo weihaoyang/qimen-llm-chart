@@ -17,7 +17,10 @@ import type { Gender } from "@/lib/profile";
 import { BaziPanel } from "./bazi-panel";
 import { ProvenanceBlock } from "./provenance-block";
 import { downloadPairShareCardPng } from "@/lib/share/share-card";
-import { buildAssessmentHandoffUrl, buildShengtianHandoffUrl } from "@/lib/handoff/cross-product";
+import {
+  buildAssessmentScaleUrl,
+  buildShengtianDecisionUrl,
+} from "@/lib/trinity-context";
 import radarStyles from "./bazi-compatibility-radar.module.css";
 
 type Props = {
@@ -569,12 +572,10 @@ export function BaziCompatibilityPanel({
                 <div className="bazi-compatibility-trinity-links" aria-label="关系延伸工具">
                   <a
                     className="bazi-compatibility-trinity-link"
-                    href={buildAssessmentHandoffUrl({
-                      mode: "bazi-pair",
-                      focus: "relationship",
-                      assessmentId: "attachment-style",
-                      topic: `双人合盘 ${value?.score ?? 0} 分（${chart!.raw.dayMaster} × ${partnerChart!.raw.dayMaster}）`,
-                      summary: value?.headline,
+                    href={buildAssessmentScaleUrl({
+                      test: "attachment-style",
+                      topic: `双人合盘 ${value!.score} 分（${chart!.raw.dayMaster} × ${partnerChart!.raw.dayMaster}）`,
+                      profileNote: value!.headline,
                     })}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -584,11 +585,10 @@ export function BaziCompatibilityPanel({
                   <span className="bazi-compatibility-trinity-divider" aria-hidden="true">·</span>
                   <a
                     className="bazi-compatibility-trinity-link"
-                    href={buildShengtianHandoffUrl({
+                    href={buildShengtianDecisionUrl({
                       mode: "bazi-pair",
-                      topic: `关系互动抉择（合盘参考 ${value?.score ?? 0} 分）`,
-                      chart: `第一人 ${chart!.raw.dayMaster}日主 × 第二人 ${partnerChart!.raw.dayMaster}日主 · ${value?.headline ?? ""}`,
-                      seed: `我正在梳理一段重要关系的互动模式与未来取舍（八字合盘线索：${value?.headline ?? ""}）。请帮我从现实沟通成本、核心边界与长期匹配度推演不同选择的时间线。`,
+                      topic: `关系互动抉择（合盘参考 ${value!.score} 分）`,
+                      chart: `第一人 ${chart!.raw.dayMaster}日主 × 第二人 ${partnerChart!.raw.dayMaster}日主 · ${value!.headline}`,
                     })}
                     target="_blank"
                     rel="noopener noreferrer"

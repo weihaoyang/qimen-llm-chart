@@ -2,6 +2,7 @@
 import type { AgentAnalysisAngle, AgentConversationMessage, AgentConversationMode, AgentStreamEvent, AgentToolEvent, AgentChartUpdate } from "@/lib/agent/chat";
 import type { Position } from "3meta";
 import type { WorkbenchMode } from "@/lib/workbench/types";
+import type { TrinityContext, TrinityGender } from "@/lib/trinity-context";
 import { AgentConversation } from "./agent-conversation";
 export type InspectorPanelProps = {
   agentTitle?: string;
@@ -53,6 +54,21 @@ export type InspectorPanelProps = {
   onOpenAccount?: () => void;
   /** Optional close handler when rendered as a standalone mobile sheet (merges close button into single header). */
   onClose?: () => void;
+  /** Concise human-readable summary of the active chart for clean cross-product handoff URLs. */
+  chartSummary?: string;
+  /** True when the user explicitly cast/loaded a chart rather than viewing the default wall-clock board. */
+  hasExplicitChart?: boolean;
+  /** Optional 1-turn guest CBT grounding stream config when unauthenticated. */
+  guestCbtStreamConfig?: InspectorPanelProps["agentStreamConfig"];
+  /** V12 TrinityContext live chart metadata & inbound reception state. */
+  birthDate?: string;
+  birthTime?: string;
+  gender?: TrinityGender;
+  dayMasterSummary?: string;
+  trinityContext?: TrinityContext | null;
+  onDismissTrinityContext?: () => void;
+  /** Incrementing token to auto-expand the 4-7-8 Lotus Breathing Ring inside CBT Sanctuary. */
+  autoExpandBreathingToken?: number;
 };
 
 

@@ -2,15 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { BookOpen, Check, ClipboardCopy, Code2, Copy, Download, FileText, ImageDown, Layers, X } from "lucide-react";
+import { BookOpen, Check, ClipboardCopy, Code2, Copy, Download, FileText, ImageDown, LayoutList, Layers, X } from "lucide-react";
 import { useDialogAccessibility } from "@/lib/a11y/dialog";
 import { downloadChartShareCardPng } from "@/lib/share/share-card";
 import styles from "./chart-materials.module.css";
 
-type MaterialTab = "text" | "json" | "literature";
+type MaterialTab = "detail" | "text" | "json" | "literature";
 type TextViewMode = "formatted" | "raw";
 
-const TABS: Array<{ key: MaterialTab; label: string; icon: typeof FileText }> = [
+const TABS: Array<{ key: Exclude<MaterialTab, "detail">; label: string; icon: typeof FileText }> = [
   { key: "text", label: "结构化文本", icon: FileText },
   { key: "json", label: "JSON", icon: Code2 },
   { key: "literature", label: "文献", icon: BookOpen },
@@ -335,6 +335,10 @@ export function ChartMaterials({
   triggerTabIndex,
   triggerLabel = "复制盘面资料",
   onTriggerClick,
+  detailSlot,
+  detailTabLabel = "盘面详表",
+  defaultToDetail = false,
+  footerSlot,
 }: {
   text: string;
   json: string;
@@ -345,9 +349,13 @@ export function ChartMaterials({
   triggerTabIndex?: number;
   triggerLabel?: string;
   onTriggerClick?: () => void;
+  detailSlot?: ReactNode;
+  detailTabLabel?: string;
+  defaultToDetail?: boolean;
+  footerSlot?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const [tab, setTab] = useState<MaterialTab>("text");
+  const [tab, setTab] = useState<MaterialTab>(() => (detailSlot && defaultToDetail ? "detail" : "text"));
   const [textView, setTextView] = useState<TextViewMode>("formatted");
   const [copied, setCopied] = useState(false);
   const [notice, setNotice] = useState("");
@@ -356,6 +364,11 @@ export function ChartMaterials({
   const scrollBodyRef = useRef<HTMLDivElement | null>(null);
   const drawerRef = useRef<HTMLElement | null>(null);
   const closeDrawer = useCallback(() => setOpen(false), []);
+
+  const resolvedTab: MaterialTab = tab === "detail" && !detailSlot ? "text" : tab;
+  const availableTabs: Array<{ key: MaterialTab; label: string; icon: typeof FileText }> = detailSlot
+    ? [{ key: "detail", label: detailTabLabel, icon: LayoutList }, ...TABS]
+    : TABS;
 
   useDialogAccessibility({
     open,
@@ -378,24 +391,25 @@ export function ChartMaterials({
     }
   }, [json]);
 
-  const content = tab === "text" ? text : tab === "json" ? formattedJson : literature;
+  const content = resolvedTab === "json" ? formattedJson : resolvedTab === "literature" ? literature : text;
 
   const sections = useMemo(() => parseStructuredSections(text), [text]);
   const literatureCards = useMemo(() => parseLiteratureBlocks(literature), [literature]);
   const highlightedJson = useMemo(
-    () => (tab === "json" && formattedJson ? renderHighlightedJson(formattedJson) : null),
-    [tab, formattedJson],
+    () => (resolvedTab === "json" && formattedJson ? renderHighlightedJson(formattedJson) : null),
+    [resolvedTab, formattedJson],
   );
 
   const lineCount = useMemo(() => (content ? content.split(/\r?\n/).length : 0), [content]);
   const metaSummary = useMemo(() => {
+    if (resolvedTab === "detail") return `${modeTitle} · 详表与格局`;
     if (!content) return "暂无资料";
     const size = formatBytes(content);
-    if (tab === "text" && sections.length > 0) {
+    if (resolvedTab === "text" && sections.length > 0) {
       return `${sections.length} 区块 · ${size}`;
     }
     return `${lineCount} 行 · ${size}`;
-  }, [content, tab, sections.length, lineCount]);
+  }, [content, resolvedTab, sections.length, lineCount, modeTitle]);
 
   const jumpToSection = (sectionId: string) => {
     setActiveSectionId(sectionId);
@@ -415,6 +429,7 @@ export function ChartMaterials({
           onTriggerClick?.();
           setNotice("");
           setCopied(false);
+          setTab(detailSlot && defaultToDetail ? "detail" : "text");
           setOpen(true);
         }}
       >
@@ -445,11 +460,11 @@ export function ChartMaterials({
 
             <div className={styles.toolbar}>
               <nav className={styles.tabRail} aria-label="资料类型">
-                {TABS.map(({ key, label, icon: Icon }) => (
+                {availableTabs.map(({ key, label, icon: Icon }) => (
                   <button
                     type="button"
                     key={key}
-                    aria-pressed={tab === key}
+                    aria-pressed={resolvedTab === key}
                     onClick={() => {
                       setTab(key);
                       setNotice("");
@@ -463,7 +478,7 @@ export function ChartMaterials({
               </nav>
 
               <div className={styles.actions}>
-                {tab === "text" && sections.length > 0 ? (
+                {resolvedTab === "text" && sections.length > 0 ? (
                   <div className={styles.viewSwitch} role="group" aria-label="文本呈现方式">
                     <button
                       type="button"
@@ -555,7 +570,7 @@ export function ChartMaterials({
               </div>
             </div>
 
-            {tab === "text" && textView === "formatted" && sections.length > 1 ? (
+            {resolvedTab === "text" && textView === "formatted" && sections.length > 1 ? (
               <div className={styles.sectionNav} aria-label="快捷目录">
                 <Layers size={12} className={styles.sectionNavIcon} aria-hidden="true" />
                 {sections.map((section) => (
@@ -576,9 +591,11 @@ export function ChartMaterials({
             ) : null}
 
             <div className={styles.body} ref={scrollBodyRef}>
-              {!content ? (
+              {resolvedTab === "detail" && detailSlot ? (
+                <div className={styles.detailStage}>{detailSlot}</div>
+              ) : !content ? (
                 <div className={styles.emptyState}>当前盘面暂无此项资料。</div>
-              ) : tab === "text" && textView === "formatted" && sections.length > 0 ? (
+              ) : resolvedTab === "text" && textView === "formatted" && sections.length > 0 ? (
                 <div className={styles.dossierList}>
                   {sections.map((section) => {
                     const pillars = section.entries.filter(
@@ -653,11 +670,11 @@ export function ChartMaterials({
                     );
                   })}
                 </div>
-              ) : tab === "json" ? (
+              ) : resolvedTab === "json" ? (
                 <div className={styles.codeCanvas}>
                   <pre className={styles.jsonPre}>{highlightedJson}</pre>
                 </div>
-              ) : tab === "literature" ? (
+              ) : resolvedTab === "literature" ? (
                 <div className={styles.litList}>
                   {literatureCards.map((card, idx) => (
                     <article key={`lit-${idx}`} className={styles.litCard}>
@@ -675,6 +692,7 @@ export function ChartMaterials({
                   <pre className={styles.rawPre}>{content}</pre>
                 </div>
               )}
+              {footerSlot ? <div className={styles.trinityFooter}>{footerSlot}</div> : null}
             </div>
           </section>
         </div>,

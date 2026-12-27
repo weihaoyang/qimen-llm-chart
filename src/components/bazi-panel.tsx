@@ -41,6 +41,7 @@ type BaziPanelProps = {
   now?: Date;
   reverseSlot?: ReactNode;
   compatibilitySlot?: ReactNode;
+  trinityBar?: ReactNode;
   onPairTabToggle?: (active: boolean) => void;
   initialTab?: BaziSubTab;
 };
@@ -55,6 +56,7 @@ type CorePillar = {
   branchTenGods: string[];
   hiddenStems: string[];
   timing: string;
+  timingParts?: readonly [string, string];
   naYin: string;
   shenSha: string[];
   isDayMaster?: boolean;
@@ -178,6 +180,7 @@ export function BaziPanel({
   now = HYDRATION_SAFE_DATE,
   reverseSlot,
   compatibilitySlot,
+  trinityBar,
   onPairTabToggle,
   initialTab,
 }: BaziPanelProps) {
@@ -327,6 +330,7 @@ export function BaziPanel({
       branchTenGods: branchTenGodsOf(chart.raw.dayMaster, activeLiuNian.slice(1, 2)),
       hiddenStems: hiddenStemsOf(activeLiuNian.slice(1, 2)),
       timing: `${activeLiuNianYear}年 · ${MONTH_LABELS[activeLiuYueMonth - 1]}`,
+      timingParts: [`${activeLiuNianYear}年`, MONTH_LABELS[activeLiuYueMonth - 1]],
       naYin: "—",
       shenSha: [],
       isTiming: true,
@@ -596,7 +600,21 @@ export function BaziPanel({
             </div>
             <div className="bazi-six-pillars__row bazi-six-pillars__row--timing">
               <span>定位</span>
-              {corePillars.map((pillar) => <small key={`${pillar.id}-timing`}>{pillar.timing}</small>)}
+              {corePillars.map((pillar) =>
+                pillar.timingParts ? (
+                  <small
+                    key={`${pillar.id}-timing`}
+                    className="bazi-timing-cell bazi-timing-cell--split"
+                    aria-label={pillar.timing}
+                  >
+                    <span>{pillar.timingParts[0]}</span>
+                    <span className="bazi-timing-cell__sep" aria-hidden="true"> · </span>
+                    <span>{pillar.timingParts[1]}</span>
+                  </small>
+                ) : (
+                  <small key={`${pillar.id}-timing`}>{pillar.timing}</small>
+                ),
+              )}
             </div>
             <div className="bazi-six-pillars__row bazi-six-pillars__row--nayin">
               <span>纳音</span>
@@ -1055,6 +1073,7 @@ export function BaziPanel({
           {compatibilitySlot}
         </div>
       ) : null}
+      {trinityBar}
       </div>
     </div>
   );

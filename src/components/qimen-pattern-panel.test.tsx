@@ -103,4 +103,10 @@ describe("QimenPatternPanel", () => {
     render(<QimenPatternPanel chart={input} />);
     expect(screen.getByText(/时柱壬午不属于《奇门宝鉴》所列六时/)).toHaveTextContent("地丁与值使同宫成立");
   });
+
+  it("keeps clear whitespace separation between 奇门格局 and 成立 count in summary", () => {
+    const { container } = render(<QimenPatternPanel chart={chart} />);
+    const summary = container.querySelector("details.qimen-pattern-disclosure > summary");
+    expect(summary?.textContent).toMatch(/奇门格局\s+成立\s+\d+/);
+  });
 });

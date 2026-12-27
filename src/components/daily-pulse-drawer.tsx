@@ -30,7 +30,11 @@ import {
   subscribeActiveSoundscape,
   type SoundscapePresetId,
 } from "@/lib/wellbeing/soundscape";
-import { buildAssessmentHandoffUrl, buildShengtianHandoffUrl } from "@/lib/handoff/cross-product";
+import {
+  buildAssessmentMoodUrl,
+  buildShengtianDecisionUrl,
+  type TrinityGender,
+} from "@/lib/trinity-context";
 import { downloadOracleShareCardPng } from "@/lib/share/share-card";
 import styles from "./daily-pulse-drawer.module.css";
 
@@ -38,6 +42,10 @@ type DailyPulseDrawerProps = {
   open: boolean;
   onClose: () => void;
   dayPillar?: string;
+  birthDate?: string;
+  birthTime?: string;
+  gender?: TrinityGender;
+  dayMasterSummary?: string;
   onStartCounseling: (prompt: string) => void;
 };
 
@@ -45,6 +53,10 @@ export function DailyPulseDrawer({
   open,
   onClose,
   dayPillar,
+  birthDate,
+  birthTime,
+  gender,
+  dayMasterSummary,
   onStartCounseling,
 }: DailyPulseDrawerProps) {
   const panelRef = useRef<HTMLElement | null>(null);
@@ -121,16 +133,22 @@ export function DailyPulseDrawer({
     }
   };
 
-  const assessmentUrl = buildAssessmentHandoffUrl({
-    mode: "daily-pulse",
-    focus: activeMoodOption ? "mood" : "personality",
-    assessmentId: activeMoodOption?.recommendedAssessmentId ?? "who-5",
-    topic: `今日一签「${pulse.oracle.title}」· ${pulse.oracle.keyword}`,
-    summary: pulse.oracle.insight,
+  const isDistressedMood =
+    activeMoodOption?.id === "anxious" ||
+    activeMoodOption?.id === "tense" ||
+    activeMoodOption?.id === "low";
+
+  const assessmentUrl = buildAssessmentMoodUrl({
+    mood: activeMoodOption?.id,
   });
 
-  const shengtianUrl = buildShengtianHandoffUrl({
+  const shengtianUrl = buildShengtianDecisionUrl({
+    dayMaster: dayMasterSummary,
+    birthDate,
+    birthTime,
+    gender,
     mode: "daily-pulse",
+    mood: activeMoodOption?.id,
     topic: `今日一签「${pulse.oracle.title}」：${pulse.oracle.keyword}`,
     chart: `${pulse.dateLabel} · ${pulse.dayPillar}日 · ${pulse.rhythmTitle}`,
     seed: pulse.oracle.decisionSeed,
@@ -231,7 +249,9 @@ export function DailyPulseDrawer({
                     target="_blank"
                     rel="noopener noreferrer"
                   >
-                    做 {activeMoodOption.recommendedAssessmentLabel} ↗
+                    {isDistressedMood
+                      ? "3 分钟量化此刻负荷 (WHO-5 / GAD-7) →"
+                      : `做 ${activeMoodOption.recommendedAssessmentLabel} ↗`}
                   </a>
                 </div>
               </div>

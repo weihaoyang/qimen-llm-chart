@@ -594,4 +594,44 @@ describe("agent chat helpers", () => {
       ),
     ).rejects.toThrow("八字 Agent 返回成功，但没有可解析的结构化内容。");
   });
+
+  it("injects sanitized TrinityContext into the LLM system prompt for CBT counseling and chart analysis", () => {
+    const cbtMessages = buildAgentMessages({
+      mode: "qimen",
+      conversationMode: "counseling",
+      question: "我停不下反复想最坏结果",
+      structuredText: "奇门盘面",
+      jsonPayload: "{}",
+      trinityContext: {
+        from: "assessment",
+        mood: "anxious",
+        scale: "gad7",
+        score: "14/21",
+        profileNote: "易过度推演最坏情况，建议先设止损线",
+      },
+    });
+
+    expect(cbtMessages[0]?.role).toBe("system");
+    expect(cbtMessages[0]?.content).toContain("【跨端会话上下文 · 奇点序列三位一体】");
+    expect(cbtMessages[0]?.content).toContain("GAD-7 14/21");
+    expect(cbtMessages[0]?.content).toContain("焦虑内耗");
+    expect(cbtMessages[0]?.content).toContain("易过度推演最坏情况，建议先设止损线");
+    expect(cbtMessages[0]?.content).toContain("12356");
+
+    const chartMessages = buildAgentMessages({
+      mode: "bazi",
+      conversationMode: "free",
+      question: "帮我结合盘面看这个选择",
+      structuredText: "八字盘面",
+      jsonPayload: "{}",
+      trinityContext: {
+        from: "shengtian",
+        profileType: "INTJ",
+        topic: "3个Offer怎么选",
+      },
+    });
+    expect(chartMessages[0]?.content).toContain("胜天半子");
+    expect(chartMessages[0]?.content).toContain("INTJ");
+    expect(chartMessages[0]?.content).toContain("3个Offer怎么选");
+  });
 });

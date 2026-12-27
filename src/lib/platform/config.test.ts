@@ -46,4 +46,28 @@ describe("platform config", () => {
   it("throws when required server config is missing", () => {
     expect(() => requirePlatformServerConfig({})).toThrow(/缺少平台服务端配置/);
   });
+
+  it("heals forbidden platform hosts (api/id/app.singseq.com) and sibling product codes back to canonical QMDJ config", () => {
+    expect(
+      resolvePlatformClientConfig({
+        NEXT_PUBLIC_PLATFORM_BASE_URL: "https://api.singseq.com",
+        NEXT_PUBLIC_PLATFORM_PRODUCT_CODE: "shengtian-banzi",
+      }),
+    ).toEqual({
+      baseUrl: "https://platform.singseq.com",
+      productCode: "qimen",
+      clientId: "8766d44c460e495994ec6f2011cfcbf2",
+    });
+
+    expect(
+      resolvePlatformServerConfig({
+        PLATFORM_BASE_URL: "https://api.singseq.com/",
+        PLATFORM_PRODUCT_CODE: "shengtian-banzi",
+      }),
+    ).toEqual({
+      baseUrl: "https://platform.singseq.com",
+      productCode: "qimen",
+      clientId: "8766d44c460e495994ec6f2011cfcbf2",
+    });
+  });
 });

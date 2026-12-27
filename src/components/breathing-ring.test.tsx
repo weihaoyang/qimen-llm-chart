@@ -105,9 +105,9 @@ describe("BreathingRing & Tranquil CBT Sanctuary", () => {
     expect(container.textContent).toContain("12356");
     expect(container.textContent).toContain("400-161-9995");
 
-    // Hairline utility footer links preserved
-    expect(screen.getByRole("link", { name: /测评中心对照/ })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /带入胜天半子/ })).toBeInTheDocument();
+    // Hairline utility footer links preserved (V12 Trinity CTAs)
+    expect(screen.getByRole("link", { name: /3 分钟量化此刻负荷 \(WHO-5 \/ GAD-7\)/ })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /去胜天半子推演现实抉择/ })).toBeInTheDocument();
 
     // Open unified 4-tab calm panel -> renders BreathingRing by default
     fireEvent.click(calmToggle);

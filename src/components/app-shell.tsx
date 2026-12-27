@@ -19,6 +19,7 @@ import {
   Smartphone,
   Sparkles,
   UserRound,
+  Wind,
 } from "lucide-react";
 import { AppDownloadModal } from "./app-download-modal";
 import { DailyPulseDrawer } from "./daily-pulse-drawer";
@@ -64,11 +65,18 @@ import {
 import { mergeBirthProfiles, parseBirthLibrary, readFileText, serializeBirthLibrary, formatBirthProfileMeta, type BirthProfileEntry } from "@/lib/birth-library";
 import { getDefaultSequenceInput } from "@/lib/qimen/defaults";
 import {
-  buildAssessmentHandoffUrl,
-  buildShengtianHandoffUrl,
-  parseTrinityInboundHandoff,
-  stripInboundHandoffParams,
-} from "@/lib/handoff/cross-product";
+  buildAssessmentBaziUrl,
+  buildDayMasterSummary,
+  buildShengtianDecisionUrl,
+  clearTrinityContext,
+  clearTrinityNavigationKeys,
+  resolveInboundTrinityContext,
+  shouldOpenCbtSanctuary,
+  shouldRouteToBazi,
+  stripTrinityQueryParams,
+  type TrinityContext,
+} from "@/lib/trinity-context";
+import { formatLocalDateKey, saveMoodEntry } from "@/lib/wellbeing/daily-pulse";
 import {
   buildPairInviteUrl,
   parsePairInvite,
@@ -496,6 +504,37 @@ const EMPTY_CHART_HISTORY: ChartHistoryEntry[] = [];
 const BIRTH_LIBRARY_KEY = "qmdj-birth-library";
 const BIRTH_LIBRARY_PIN_KEY = "qmdj-birth-library-pin";
 const CHART_HISTORY_KEY = "qmdj-chart-history";
+const CBT_SHEET_CLOSED_KEY = "singseq_qmdj_cbt_closed";
+const BIRTH_CHART_MODES = new Set<WorkbenchMode>([
+  "bazi",
+  "ziwei",
+  "combined",
+  "astro",
+  "human-design",
+  "vedic",
+  "qizheng",
+  "ziwei-flying",
+  "bazi-tcm",
+]);
+
+function readCbtSheetClosed(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.sessionStorage.getItem(CBT_SHEET_CLOSED_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeCbtSheetClosed(closed: boolean): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (closed) window.sessionStorage.setItem(CBT_SHEET_CLOSED_KEY, "1");
+    else window.sessionStorage.removeItem(CBT_SHEET_CLOSED_KEY);
+  } catch {
+    /* ignore restricted storage */
+  }
+}
 const APP_STORAGE_EVENT = "qmdj-app-storage-change";
 
 let birthProfilesCacheRaw: string | null = null;
@@ -624,6 +663,10 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
     getInitialState(initialNow ?? HYDRATION_SAFE_DATE, HYDRATION_SAFE_TIME_ZONE),
   );
   const [shengtianBanner, setShengtianBanner] = useState<{ open: boolean; from: "shengtian" | "assessment"; topic: string; profile?: string } | null>(null);
+  const [trinityContext, setTrinityContext] = useState<TrinityContext | null>(null);
+  const [hasExplicitBirthChart, setHasExplicitBirthChart] = useState(false);
+  const [hasExplicitChart, setHasExplicitChart] = useState(false);
+  const [autoExpandBreathingToken, setAutoExpandBreathingToken] = useState(0);
   const [dailyPulseOpen, setDailyPulseOpen] = useState(false);
   const [mode, setMode] = useState<WorkbenchMode>("qimen");
   const [classicWorkspace, setClassicWorkspace] = useState<"daliuren" | null>(null);
@@ -663,7 +706,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
   );
   const [partnerFormState, setPartnerFormState] = useState<ProfileInput>(() => ({
     ...initialState.defaultInput,
-    datetime: initialState.defaultInput.datetime,
+    datetime: "",
     gender: initialState.defaultInput.gender === "male" ? "female" : "male",
   }));
   const [qimenSettings, setQimenSettings] = useState<QimenSettings>(
@@ -842,10 +885,11 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
     clockReconciledRef.current = true;
     const currentState = getInitialState(clock.now, clock.timeZone);
     setFormState(currentState.defaultInput);
-    setPartnerFormState({
-      ...currentState.defaultInput,
-      gender: currentState.defaultInput.gender === "male" ? "female" : "male",
-    });
+    setPartnerFormState((current) => ({
+      ...current,
+      timeZone: currentState.defaultInput.timeZone,
+      gender: current.datetime ? current.gender : (currentState.defaultInput.gender === "male" ? "female" : "male"),
+    }));
     setQimenSettings(currentState.defaultQimenSettings);
     setSequenceFormState(currentState.defaultSequenceInput);
     setNormalizedProfile(currentState.normalizedProfile);
@@ -934,6 +978,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
   }, [platformConfig]);
 
   const partnerNormalizedProfile = useMemo(() => {
+    if (!partnerFormState.datetime.trim()) return null;
     try { return normalizeProfileInput(partnerFormState); } catch { return null; }
   }, [partnerFormState]);
   const partnerBaziChart = useMemo(() => partnerNormalizedProfile ? buildBaziChartFromProfile(partnerNormalizedProfile) : null, [partnerNormalizedProfile]);
@@ -1503,7 +1548,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
     setError(null);
   };
 
-  const handleGenerate = (nextInput: ProfileInput) => {
+  const handleGenerate = (nextInput: ProfileInput, options?: { explicitBirth?: boolean }) => {
     setFormState(nextInput);
     setSequenceFormState((current) => syncSequenceWindowToStart(current, nextInput.datetime));
     setCopyState("idle");
@@ -1515,6 +1560,16 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
 
     try {
       applyWorkbenchCharts(nextInput, qimenSettings);
+      setHasExplicitChart(true);
+      const todayKey = formatLocalDateKey(clock.now);
+      const inputDateKey = nextInput.datetime.slice(0, 10);
+      const isExplicitBirth =
+        options?.explicitBirth !== undefined
+          ? options.explicitBirth
+          : BIRTH_CHART_MODES.has(mode) || inputDateKey !== todayKey;
+      if (isExplicitBirth) {
+        setHasExplicitBirthChart(true);
+      }
       const nextHistory: ChartHistoryEntry[] = [{ id: crypto.randomUUID(), mode, profile: nextInput, createdAt: Date.now() }, ...chartHistory].slice(0, 50);
       const serialized = JSON.stringify(nextHistory);
       chartHistoryCacheRaw = serialized;
@@ -1542,6 +1597,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       setMode("qimen");
       setSequenceFormState(nextInput);
       setFormState(nextProfile);
+      setHasExplicitChart(true);
       applyWorkbenchCharts(nextProfile, qimenSettings, {
         nextSequence,
         nextSelectedSequenceIndex: 0,
@@ -1572,6 +1628,8 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
     setToolsMenuOpen(false);
     if (nextMode !== "bazi") setBaziInitialTab(undefined);
     if (nextMode !== "human-design") setHdInitialTab(undefined);
+    const cleanedTrinity = clearTrinityNavigationKeys();
+    setTrinityContext(cleanedTrinity);
     syncUrlModeParam(nextMode);
   };
 
@@ -1584,6 +1642,8 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
     setClassicWorkspace(kind);
     setParametersOpen(false);
     setToolsMenuOpen(false);
+    const cleanedTrinity = clearTrinityNavigationKeys();
+    setTrinityContext(cleanedTrinity);
     syncUrlModeParam(kind);
   };
 
@@ -1741,7 +1801,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
         ?? agentState.bazi;
       if (canUseAgentState(existing)) {
         const accessToken = (await refreshPlatformAccount()).session.access_token;
-        const response = await fetch("/api/agent", { method: "POST", headers: buildAgentRequestHeaders(existing, accessToken), body: JSON.stringify({ mode: "bazi", question: "请做八字双人合盘的 AI 详细分析：分别列出两人的盘面事实，再分析互动协同、冲突、现实验证与具体建议；不要替任何一方断言想法或结果。", focus: "双人合盘", history: existing.conversation, structuredText: pairText, jsonPayload: pairJson }) });
+        const response = await fetch("/api/agent", { method: "POST", headers: buildAgentRequestHeaders(existing, accessToken), body: JSON.stringify({ mode: "bazi", question: "请做八字双人合盘的 AI 详细分析：分别列出两人的盘面事实，再分析互动协同、冲突、现实验证与具体建议；不要替任何一方断言想法或结果。", focus: "双人合盘", history: existing.conversation, structuredText: pairText, jsonPayload: pairJson, ...(trinityContext ? { trinityContext } : {}) }) });
         const result = await response.json() as { content?: string; model?: string; error?: string; usage?: { available?: number; consumed?: number } };
         if (!response.ok || !result.content) throw new Error(result.error ?? "合盘分析失败，请重试。");
         const nextConversation = [...existing.conversation, { role: "user" as const, content: "双人合盘" }, { role: "assistant" as const, content: result.content ?? "" }];
@@ -1790,6 +1850,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
           question: "请依据盘面与趋势证据生成上、中、下三条世界线；分别说明触发条件、时间窗、行动建议和验证边界，不作确定性预测。",
           structuredText: `${sourceText}\nK线趋势证据：${JSON.stringify(series)}`,
           jsonPayload: JSON.stringify({ kind, scale: scale ?? "double-hour", series }),
+          ...(trinityContext ? { trinityContext } : {}),
         }),
       });
       const result = await response.json() as { content?: string; model?: string; error?: string };
@@ -1861,57 +1922,143 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       setKlineAiContent(savedKline.content);
       setKlineAiKind(savedKline.klineKind ?? null);
     }
-    const inbound = typeof window !== "undefined" ? parseTrinityInboundHandoff(window.location.search) : null;
-    if (inbound) {
-      const requestedModeParam = new URLSearchParams(window.location.search).get("mode")?.trim();
-      const isDaliurenRequest = requestedModeParam === "daliuren";
-      const targetMode: WorkbenchMode = isDaliurenRequest
-        ? "research"
-        : requestedModeParam && Object.prototype.hasOwnProperty.call(MODE_META, requestedModeParam)
-          ? (requestedModeParam as WorkbenchMode)
-          : inbound.from === "assessment"
-            ? "bazi"
-            : "qimen";
-      setShengtianBanner({ open: true, from: inbound.from, topic: inbound.topic, profile: inbound.profile });
-      setMode(targetMode);
-      if (isDaliurenRequest) {
-        setResearchTool("daliuren");
-        setClassicWorkspace("daliuren");
-      } else {
-        setClassicWorkspace(null);
-      }
-      if (inbound.conversation) {
-        setConversationModes((current) => ({ ...current, [targetMode]: inbound.conversation! }));
-      }
-      if (inbound.topic) {
-        setAgentState((current) => ({
-          ...current,
-          [targetMode]: {
-            ...current[targetMode],
-            question: inbound.topic,
-            focus: inbound.conversation === "counseling" ? "心理倾诉" : "自定义问题",
-            error: null,
-          },
-        }));
-      }
-      const cleanedPath = stripInboundHandoffParams(
-        window.location.pathname,
-        window.location.search,
-        window.location.hash,
-      );
-      window.history.replaceState(window.history.state, document.title, cleanedPath);
-      if (isDaliurenRequest) {
-        syncUrlModeParam("daliuren");
-      } else if (targetMode !== "qimen") {
-        syncUrlModeParam(targetMode);
-      }
-      return;
-    }
     if (typeof window !== "undefined") {
       const rawParams = new URLSearchParams(window.location.search);
+      const { context: resolvedTrinity, fromUrl: trinityFromUrl } = resolveInboundTrinityContext(window.location.search);
+      if (resolvedTrinity) {
+        setTrinityContext(resolvedTrinity);
+      }
       const invite = parsePairInvite(window.location.search);
+      if (resolvedTrinity && (trinityFromUrl || !invite)) {
+        const requestedModeParam = rawParams.get("mode")?.trim();
+        const isDaliurenRequest = requestedModeParam === "daliuren";
+        const openCbt = shouldOpenCbtSanctuary(resolvedTrinity);
+        const routeToBazi = trinityFromUrl && shouldRouteToBazi(resolvedTrinity);
+        const targetMode: WorkbenchMode = isDaliurenRequest
+          ? "research"
+          : requestedModeParam && Object.prototype.hasOwnProperty.call(MODE_META, requestedModeParam)
+            ? (requestedModeParam as WorkbenchMode)
+            : routeToBazi
+              ? "bazi"
+              : "qimen";
+
+        if (trinityFromUrl && openCbt) {
+          writeCbtSheetClosed(false);
+        }
+
+        if (resolvedTrinity.birthDate) {
+          inviteAppliedRef.current = true;
+          setHasExplicitBirthChart(true);
+          setHasExplicitChart(true);
+          const inboundProfile: ProfileInput = {
+            ...initialState.defaultInput,
+            calendarMode: "solar",
+            datetime: `${resolvedTrinity.birthDate}T${resolvedTrinity.birthTime ?? "12:00"}`,
+            gender: resolvedTrinity.gender ?? initialState.defaultInput.gender,
+            timeZone: initialState.defaultInput.timeZone,
+            solar: undefined,
+            lunar: undefined,
+          };
+          try {
+            const generated = buildWorkbenchCharts(inboundProfile, initialState.defaultQimenSettings);
+            setFormState(inboundProfile);
+            setSequenceFormState((current) => syncSequenceWindowToStart(current, inboundProfile.datetime));
+            setNormalizedProfile(generated.normalizedProfile);
+            setQimenChart(generated.qimenChart);
+            setBaziChart(generated.baziChart);
+            setZiweiChart(generated.ziweiChart);
+            setSelectedPalace(generated.qimenChart.raw.palaces[0]?.position ?? null);
+          } catch {
+            setError("跨端带入的出生资料无法解析，已保留默认盘面。");
+          }
+        }
+
+        if (trinityFromUrl && resolvedTrinity.mood) {
+          saveMoodEntry({ dateKey: formatLocalDateKey(new Date()), mood: resolvedTrinity.mood });
+        }
+
+        const isPhoneViewport =
+          typeof window.matchMedia === "function" && window.matchMedia(MOBILE_VIEWPORT_QUERY).matches;
+        const shouldOpenRestoredCbt = openCbt && (trinityFromUrl || !readCbtSheetClosed());
+
+        const shouldRestoreMode = trinityFromUrl || shouldOpenRestoredCbt || Boolean(requestedModeParam);
+        if (shouldRestoreMode) {
+          setMode(targetMode);
+          if (isDaliurenRequest) {
+            setResearchTool("daliuren");
+            setClassicWorkspace("daliuren");
+          } else {
+            setClassicWorkspace(null);
+          }
+        }
+
+        if (shouldOpenRestoredCbt) {
+          setConversationModes((current) => ({ ...current, [targetMode]: "counseling" }));
+          setAutoExpandBreathingToken((token) => token + 1);
+          if (isPhoneViewport || targetMode === "combined") {
+            setChartAnalysisOpen(true);
+          }
+          if (resolvedTrinity.topic) {
+            setAgentState((current) => ({
+              ...current,
+              [targetMode]: {
+                ...current[targetMode],
+                question: resolvedTrinity.topic!,
+                focus: "心理倾诉",
+                error: null,
+              },
+            }));
+          }
+        } else if (trinityFromUrl && resolvedTrinity.from === "shengtian") {
+          if (resolvedTrinity.topic) {
+            setAgentState((current) => ({
+              ...current,
+              [targetMode]: {
+                ...current[targetMode],
+                question: resolvedTrinity.topic!,
+                focus: "自定义问题",
+                error: null,
+              },
+            }));
+          }
+          if (isPhoneViewport || targetMode === "combined") {
+            setChartAnalysisOpen(true);
+          }
+        } else if (resolvedTrinity.topic) {
+          setAgentState((current) => ({
+            ...current,
+            [targetMode]: {
+              ...current[targetMode],
+              question: resolvedTrinity.topic!,
+              focus: "自定义问题",
+              error: null,
+            },
+          }));
+        }
+
+        if (trinityFromUrl) {
+          const cleanedPath = stripTrinityQueryParams(
+            window.location.pathname,
+            window.location.search,
+            window.location.hash,
+          );
+          window.history.replaceState(window.history.state, document.title, cleanedPath);
+          if (isDaliurenRequest) {
+            syncUrlModeParam("daliuren");
+          } else if (targetMode !== "qimen") {
+            syncUrlModeParam(targetMode);
+          }
+          return;
+        }
+        if (shouldOpenRestoredCbt) {
+          return;
+        }
+      }
+
       if (invite) {
         inviteAppliedRef.current = true;
+        setHasExplicitBirthChart(true);
+        setHasExplicitChart(true);
         const inviterInput: ProfileInput = {
           ...initialState.defaultInput,
           calendarMode: "solar",
@@ -2028,6 +2175,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       researchTool: mode === "research" ? researchTool : undefined,
       structuredText: agentState[mode].sessionStructuredText || structuredText,
       jsonPayload: agentState[mode].sessionJsonPayload || jsonPayload,
+      ...(trinityContext ? { trinityContext } : {}),
     } satisfies Record<string, unknown>,
     requestHeaders: async () => {
       const accessToken = (await refreshPlatformAccount()).session.access_token;
@@ -2069,7 +2217,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       setAgentState((current) => ({ ...current, [mode]: { ...current[mode], sessionStructuredText: event.structuredText, sessionJsonPayload: event.jsonPayload, error: null } }));
       if (event.profile) {
         setFormState(event.profile);
-        void handleGenerate(event.profile);
+        void handleGenerate(event.profile, { explicitBirth: event.mode === "bazi" || event.mode === "ziwei" });
       }
     },
     onRestoreChartContext: () => {
@@ -2078,6 +2226,37 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       setFormState(previous.profile);
       void handleGenerate(previous.profile);
     },
+  } : undefined;
+
+  const guestCbtStreamConfig = !agentStreamConfig ? {
+    chatId: `qmdj-cbt-guest-${mode}`,
+    requestBody: {
+      mode,
+      focus: "心理倾诉",
+      structuredText: agentState[mode].sessionStructuredText || structuredText,
+      jsonPayload: agentState[mode].sessionJsonPayload || jsonPayload,
+      ...(trinityContext ? { trinityContext } : {}),
+    } satisfies Record<string, unknown>,
+    requestHeaders: async () => ({
+      "Content-Type": "application/json",
+      "X-CBT-Guest-Trial": "1",
+    }),
+    onStart: () => setAgentState((current) => ({ ...current, [mode]: { ...current[mode], loading: true, error: null } })),
+    onFinish: (messages: AgentConversationMessage[]) => {
+      const assistant = messages.filter((message) => message.role === "assistant").at(-1)?.content ?? "";
+      setAgentState((current) => ({
+        ...current,
+        [mode]: {
+          ...current[mode],
+          question: "",
+          content: assistant,
+          loading: false,
+          error: null,
+          conversation: messages,
+        },
+      }));
+    },
+    onError: (message: string) => setAgentState((current) => ({ ...current, [mode]: { ...current[mode], loading: false, error: message } })),
   } : undefined;
 
   // The counter next to the analysis entry has to agree with the gate above it.
@@ -2120,16 +2299,100 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       structuredText,
     });
 
+  const liveBirthDate = normalizedProfile.normalized.datetime.slice(0, 10);
+  const liveBirthTime = normalizedProfile.normalized.datetime.slice(11, 16);
+  const liveGender: "male" | "female" = formState.gender === "female" ? "female" : "male";
+  const liveDayMaster = useMemo(() => buildDayMasterSummary(baziChart), [baziChart]);
+  const outboundBirthDate = hasExplicitBirthChart ? liveBirthDate : undefined;
+  const outboundBirthTime = hasExplicitBirthChart ? liveBirthTime : undefined;
+  const outboundGender = hasExplicitBirthChart ? liveGender : undefined;
+  const outboundDayMaster = hasExplicitBirthChart ? liveDayMaster : undefined;
+  const liveCustomTopic =
+    agentState[mode].question && agentState[mode].question !== DEFAULT_AGENT_QUESTIONS[mode]
+      ? agentState[mode].question
+      : trinityContext?.topic;
+  const liveQimenChartSummary = activeQimenChart
+    ? `${activeQimenChart.raw.ju.type}${activeQimenChart.raw.ju.number}局 · ${activeQimenChart.raw.yuan} · 值符${activeQimenChart.raw.zhiFu.star}(${activeQimenChart.raw.zhiFu.position}宫) · 值使${activeQimenChart.raw.zhiShi.gate}(${activeQimenChart.raw.zhiShi.position}宫)`
+    : undefined;
+  const liveChartSummary =
+    mode === "qimen"
+      ? liveQimenChartSummary
+      : mode === "bazi"
+        ? (liveDayMaster ? `八字日主 ${liveDayMaster}` : `八字 · ${liveBirthDate} ${liveBirthTime}`)
+        : `${activeModeMeta.title} · ${liveBirthDate} ${liveBirthTime}`;
+  const liveAssessmentBaziUrl = useMemo(
+    () =>
+      hasExplicitBirthChart
+        ? buildAssessmentBaziUrl({
+            birthDate: liveBirthDate,
+            birthTime: liveBirthTime,
+            gender: liveGender,
+            dayMaster: liveDayMaster,
+          })
+        : buildAssessmentBaziUrl({}),
+    [hasExplicitBirthChart, liveBirthDate, liveBirthTime, liveGender, liveDayMaster],
+  );
+  const liveShengtianUrl = useMemo(
+    () =>
+      buildShengtianDecisionUrl({
+        dayMaster: outboundDayMaster,
+        birthDate: outboundBirthDate,
+        birthTime: outboundBirthTime,
+        gender: outboundGender,
+        topic: liveCustomTopic,
+        mode,
+        chart: liveChartSummary,
+        mood: trinityContext?.mood,
+        scale: trinityContext?.scale,
+        score: trinityContext?.score,
+        profileType: trinityContext?.profileType,
+        profileNote: trinityContext?.profileNote,
+      }),
+    [
+      outboundDayMaster,
+      outboundBirthDate,
+      outboundBirthTime,
+      outboundGender,
+      liveCustomTopic,
+      mode,
+      liveChartSummary,
+      trinityContext,
+    ],
+  );
+
+  const dismissTrinityContext = useCallback(() => {
+    setTrinityContext(null);
+    clearTrinityContext();
+    writeCbtSheetClosed(false);
+  }, []);
+
+  const closeChartAnalysis = useCallback(() => {
+    if (conversationModes[mode] === "counseling" && shouldOpenCbtSanctuary(trinityContext)) {
+      writeCbtSheetClosed(true);
+    }
+    setChartAnalysisOpen(false);
+  }, [conversationModes, mode, trinityContext]);
+
   const agentInspector = (
     <InspectorPanel
       agentTitle={
         chartAnalysisOpen && isMobile
-          ? (classicWorkspace === "daliuren" ? "大六壬解盘" : "AI 解盘")
+          ? (classicWorkspace === "daliuren" ? "大六壬解盘" : conversationModes[mode] === "counseling" ? "CBT 静室 · 心理倾诉" : "AI 解盘")
           : (classicWorkspace === "daliuren" ? "大六壬 Agent 分析" : "AI 分析")
       }
-      onClose={chartAnalysisOpen && isMobile ? () => setChartAnalysisOpen(false) : undefined}
+      onClose={chartAnalysisOpen && isMobile ? closeChartAnalysis : undefined}
+      chartSummary={liveChartSummary}
+      hasExplicitChart={hasExplicitChart}
+      guestCbtStreamConfig={guestCbtStreamConfig}
       onShareCard={handleDownloadShareCard}
       onOpenAccount={openPlatformAccount}
+      birthDate={outboundBirthDate}
+      birthTime={outboundBirthTime}
+      gender={outboundGender}
+      dayMasterSummary={outboundDayMaster}
+      trinityContext={trinityContext}
+      onDismissTrinityContext={dismissTrinityContext}
+      autoExpandBreathingToken={autoExpandBreathingToken}
       agentAngles={classicWorkspace === "daliuren" ? DALIUREN_AGENT_ANGLES : AGENT_ANALYSIS_ANGLES[mode]}
       agentError={agentState[mode].error}
       agentConversation={agentState[mode].conversation}
@@ -2176,7 +2439,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
     if (nextDatetime === formState.datetime) return;
     const nextValue = { ...formState, datetime: nextDatetime };
     setFormState(nextValue);
-    handleGenerate(nextValue);
+    handleGenerate(nextValue, { explicitBirth: false });
   };
 
   useEffect(() => {
@@ -2187,7 +2450,6 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
     };
   }, []);
 
-  const closeChartAnalysis = useCallback(() => setChartAnalysisOpen(false), []);
   const closeSourceLibrary = useCallback(() => setSourceLibraryOpen(false), []);
   const closeMobileAccount = useCallback(() => setMobileAccountOpen(false), []);
   const closeMobileBirth = useCallback(() => setBirthLibraryOpen(false), []);
@@ -2201,6 +2463,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
   useDialogAccessibility({
     open: chartAnalysisOpen,
     containerRef: chartAnalysisDialogRef,
+    initialFocusRef: chartAnalysisDialogRef,
     onClose: closeChartAnalysis,
   });
 
@@ -2386,7 +2649,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
               <div className="empty-panel">等待生成盘面。</div>
             )}
 
-            {activeQimenChart ? (
+            {activeQimenChart && !isMobile ? (
               <aside className="qimen-board-info" aria-label="奇门盘面信息">
                 <SummaryStrip
                   chart={activeQimenChart}
@@ -2396,26 +2659,8 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
                       ...current,
                       qimen: { ...current.qimen, question },
                     }));
-                    if (isMobile) setChartAnalysisOpen(true);
                   }}
                 />
-                {isMobile ? (
-                  <div className="qimen-handoff-card">
-                    <span>想把当前盘面带入现实推演？</span>
-                    <a
-                      className="qimen-handoff-card__link"
-                      href={buildShengtianHandoffUrl({
-                        mode: "qimen",
-                        topic: agentState.qimen.question || DEFAULT_AGENT_QUESTIONS.qimen,
-                        chart: `${activeQimenChart.raw.ju.type}${activeQimenChart.raw.ju.number}局 · ${activeQimenChart.raw.yuan} · 值符${activeQimenChart.raw.zhiFu.star}(${activeQimenChart.raw.zhiFu.position}宫) · 值使${activeQimenChart.raw.zhiShi.gate}(${activeQimenChart.raw.zhiShi.position}宫)`,
-                        aiSummary: agentState.qimen.content,
-                        seed: qimenStructuredText.slice(0, 600),
-                      })}
-                    >
-                      带入胜天半子 · 推演现实方案 →
-                    </a>
-                  </div>
-                ) : null}
                 <QimenPatternPanel chart={activeQimenChart} />
               </aside>
             ) : null}
@@ -2437,7 +2682,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
                 onApply={(datetime) => handleGenerate({
                   ...formState, calendarMode: "solar", datetime, timeZone: BAZI_REVERSE_TIME_ZONE,
                   timeBasis: "civil", solar: undefined, lunar: undefined,
-                })}
+                }, { explicitBirth: true })}
               />
             }
             compatibilitySlot={
@@ -2458,6 +2703,26 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
                 inviteBanner={pairInviteBanner}
                 onDismissInviteBanner={() => setPairInviteBanner(null)}
               />
+            }
+            trinityBar={
+              <div className="bazi-trinity-bar" aria-label="奇点生态跨端联动">
+                <a
+                  className="bazi-trinity-bar__cta bazi-trinity-bar__cta--primary"
+                  href={liveAssessmentBaziUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {hasExplicitBirthChart ? "用当前八字盲测 MBTI 命中率 →" : "八字盲测 MBTI 命中率 →"}
+                </a>
+                <a
+                  className="bazi-trinity-bar__cta bazi-trinity-bar__cta--secondary"
+                  href={liveShengtianUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  带此盘局去胜天半子推演现实抉择 →
+                </a>
+              </div>
             }
           />
         ) : null}
@@ -2643,10 +2908,11 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
             type="button"
             className="chart-analysis-drawer__backdrop"
             aria-label="关闭盘面分析"
-            onClick={() => setChartAnalysisOpen(false)}
+            onClick={closeChartAnalysis}
           />
           <section
             ref={chartAnalysisDialogRef}
+            tabIndex={-1}
             className="chart-analysis-drawer__panel"
             id="chart-analysis-drawer"
             data-mobile-sheet={isMobile ? "true" : undefined}
@@ -2657,7 +2923,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
             {!isMobile ? (
               <header className="chart-analysis-drawer__header">
                 <strong>AI 盘面分析</strong>
-                <button type="button" onClick={() => setChartAnalysisOpen(false)} aria-label="关闭盘面分析">×</button>
+                <button type="button" onClick={closeChartAnalysis} aria-label="关闭盘面分析">×</button>
               </header>
             ) : null}
             {/* 桌面端非三盘模式：AI 就常驻右侧对话区（agentInspector 在 workbenchSidebar 里），
@@ -2804,7 +3070,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
 
   const loadBirthProfile = (item: BirthProfileEntry) => {
     setFormState(item.profile);
-    handleGenerate(item.profile);
+    handleGenerate(item.profile, { explicitBirth: true });
     setBirthLibraryOpen(false);
     // 最近使用置顶：用过一次就移到最前，下次更好找。
     if (birthProfiles[0]?.id !== item.id) {
@@ -2904,14 +3170,69 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       <Clock size={16} strokeWidth={2} aria-hidden="true" /><span>改时间</span>
     </button>
   );
+  const mobileQimenDetailSlot =
+    isMobile && mode === "qimen" && activeQimenChart ? (
+      <div className="mobile-qimen-detail-sheet">
+        <SummaryStrip
+          chart={activeQimenChart}
+          selectedPalace={selectedPalace}
+          onAskPalace={(question) => {
+            setAgentState((current) => ({
+              ...current,
+              qimen: { ...current.qimen, question },
+            }));
+            setChartAnalysisOpen(true);
+          }}
+        />
+        <QimenPatternPanel chart={activeQimenChart} />
+      </div>
+    ) : undefined;
+
+  const mobileDetailTrinityFooter = isMobile ? (
+    <div className="mobile-sheet-trinity" aria-label="奇点生态跨端联动">
+      <a
+        className="mobile-sheet-trinity__cta mobile-sheet-trinity__cta--primary"
+        href={liveAssessmentBaziUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        {hasExplicitBirthChart ? "用当前八字盲测 MBTI 命中率 →" : "八字盲测 MBTI 命中率 →"}
+      </a>
+      <a
+        className="mobile-sheet-trinity__cta mobile-sheet-trinity__cta--secondary"
+        href={liveShengtianUrl}
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        带此盘局去胜天半子推演现实抉择 →
+      </a>
+    </div>
+  ) : undefined;
+
+  const mobileTrinityStrip =
+    isMobile && mode !== "bazi" && mode !== "combined" && !classicWorkspace ? (
+      <div className="mobile-trinity-strip" aria-label="奇点生态快捷联动">
+        <a
+          className="mobile-trinity-strip__cta mobile-trinity-strip__cta--primary"
+          href={liveAssessmentBaziUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {hasExplicitBirthChart ? "用当前八字盲测 MBTI →" : "八字盲测 MBTI →"}
+        </a>
+        <a
+          className="mobile-trinity-strip__cta mobile-trinity-strip__cta--secondary"
+          href={liveShengtianUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          带此盘去胜天半子 →
+        </a>
+      </div>
+    ) : null;
+
   const mobileActionBar = isMobile ? (
     <nav className="mobile-action-bar" aria-label="排盘操作">
-      {mode !== "research" && !classicWorkspace ? (
-        <button type="button" className="mobile-action" aria-expanded={birthLibraryOpen} onClick={() => setBirthLibraryOpen((value) => !value)}>
-          <UserRound size={17} strokeWidth={1.9} aria-hidden="true" />
-          <span>出生档案</span>
-        </button>
-      ) : null}
       <div className="mobile-action mobile-action--materials" data-tour="materials">
         <ChartMaterials
           text={structuredText}
@@ -2919,12 +3240,45 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
           literature={agentLiteratureContext}
           modeTitle={classicWorkspace === "daliuren" ? "大六壬" : activeModeMeta.title}
           datetimeLabel={normalizedProfile.normalized.datetime.replace("T", " ").slice(0, 16)}
-          triggerLabel="盘面资料"
+          triggerLabel="盘面详表"
+          detailSlot={mobileQimenDetailSlot}
+          detailTabLabel="盘面详表"
+          defaultToDetail={mode === "qimen"}
+          footerSlot={mobileDetailTrinityFooter}
         />
       </div>
       {mode !== "combined" && !classicWorkspace ? (
-        <button type="button" className="mobile-action mobile-action--analysis" data-tour="ai" onClick={() => setChartAnalysisOpen(true)} title="在底部「AI 盘面分析」里提问，或把分析台展开">
-          <span>AI</span>盘面分析
+        <button
+          type="button"
+          className="mobile-action mobile-action--cbt"
+          onClick={() => {
+            writeCbtSheetClosed(false);
+            setConversationModes((current) => ({ ...current, [mode]: "counseling" }));
+            setAutoExpandBreathingToken((token) => token + 1);
+            setChartAnalysisOpen(true);
+          }}
+          title="打开 CBT 心理倾诉室与 4-7-8 呼吸引导"
+        >
+          <Wind size={16} strokeWidth={1.9} aria-hidden="true" />
+          <span>CBT静室</span>
+        </button>
+      ) : null}
+      {mode !== "combined" && !classicWorkspace ? (
+        <button
+          type="button"
+          className="mobile-action mobile-action--analysis"
+          data-tour="ai"
+          aria-label="AI 解盘（盘面分析）"
+          onClick={() => {
+            setConversationModes((current) => ({
+              ...current,
+              [mode]: current[mode] === "counseling" ? "free" : current[mode],
+            }));
+            setChartAnalysisOpen(true);
+          }}
+          title="在底部「AI 盘面分析」里提问，或把分析台展开"
+        >
+          <span>AI</span>AI解盘
         </button>
       ) : null}
       {canEditChartTime ? chartTimeAction(true) : null}
@@ -2986,7 +3340,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
                   aria-controls="hero-tools-menu"
                   onClick={() => setToolsMenuOpen((open) => !open)}
                 >
-                  <span>工具</span>
+                  <span>生态/工具</span>
                   <ChevronDown size={12} className="hero-tools__chevron" aria-hidden="true" />
                 </button>
                 <div
@@ -2997,7 +3351,23 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
                   onKeyDown={handleToolsMenuKeyDown}
                 >
                   <div className="hero-tools__group">
-                    <span className="hero-tools__group-label">参考与客户端</span>
+                    <span className="hero-tools__group-label">盘面与参考</span>
+                    {mode !== "research" && !classicWorkspace ? (
+                      <button
+                        type="button"
+                        className="hero-tools__item"
+                        aria-label="出生档案"
+                        tabIndex={toolsMenuOpen ? 0 : -1}
+                        onClick={() => {
+                          setToolsMenuOpen(false);
+                          setBirthLibraryOpen(true);
+                        }}
+                      >
+                        <UserRound size={14} aria-hidden="true" />
+                        <span>出生档案</span>
+                        {birthProfiles.length > 0 ? <em className="hero-tools__badge">{birthProfiles.length}</em> : null}
+                      </button>
+                    ) : null}
                     <button
                       type="button"
                       className="hero-tools__item"
@@ -3040,36 +3410,60 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
                       <span>手机 App</span>
                     </button>
                   </div>
-                  <div className="hero-tools__group">
+                  <div className="hero-tools__group" aria-label="奇点生态切换">
                     <span className="hero-tools__group-label">奇点生态</span>
+                    <div className="hero-tools__item hero-tools__item--current" aria-current="page">
+                      <Sparkles size={14} aria-hidden="true" />
+                      <div className="hero-tools__trinity-copy">
+                        <strong>知几 · 当前</strong>
+                        <small>排盘观象与 CBT 静心调频</small>
+                      </div>
+                    </div>
                     <a
                       className="hero-tools__item hero-tools__link"
-                      href={buildAssessmentHandoffUrl({ mode })}
+                      href={liveAssessmentBaziUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       tabIndex={toolsMenuOpen ? 0 : -1}
                       onClick={() => setToolsMenuOpen(false)}
                     >
                       <Compass size={14} aria-hidden="true" />
-                      <span>测评中心</span>
+                      <div className="hero-tools__trinity-copy">
+                        <strong>测评中心</strong>
+                        <small>带当前八字盲测 MBTI / 科学量表</small>
+                      </div>
                       <ExternalLink size={12} className="hero-tools__ext" aria-hidden="true" />
                     </a>
                     <a
                       className="hero-tools__item hero-tools__link"
-                      href={buildShengtianHandoffUrl({
-                        mode,
-                        topic: agentState[mode].question || DEFAULT_AGENT_QUESTIONS[mode],
-                        seed: structuredText.slice(0, 480),
-                      })}
+                      href={liveShengtianUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       tabIndex={toolsMenuOpen ? 0 : -1}
                       onClick={() => setToolsMenuOpen(false)}
                     >
                       <Sparkles size={14} aria-hidden="true" />
-                      <span>胜天半子</span>
+                      <div className="hero-tools__trinity-copy">
+                        <strong>胜天半子</strong>
+                        <small>带此盘局推演现实抉择</small>
+                      </div>
                       <ExternalLink size={12} className="hero-tools__ext" aria-hidden="true" />
                     </a>
+                  </div>
+                  <div className="mobile-tools-colophon" aria-label="关于与备案信息">
+                    <div className="mobile-tools-colophon__row">
+                      <span>奇点序列</span>
+                      <span aria-hidden="true">·</span>
+                      <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer" tabIndex={toolsMenuOpen ? 0 : -1}>
+                        鄂ICP备2026026686号-1
+                      </a>
+                    </div>
+                    <div className="mobile-tools-colophon__row">
+                      <a href="mailto:contact@singseq.com" tabIndex={toolsMenuOpen ? 0 : -1}>contact@singseq.com</a>
+                    </div>
+                    <div className="mobile-tools-colophon__safety">
+                      自我觉察工具非医疗诊断 · 24h 援助 12356 / 400-161-9995
+                    </div>
                   </div>
                 </div>
               </div>
@@ -3284,7 +3678,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
                   <span className="hero-tools__group-label">奇点生态</span>
                   <a
                     className="hero-tools__item hero-tools__link"
-                    href={buildAssessmentHandoffUrl({ mode })}
+                    href={liveAssessmentBaziUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     tabIndex={toolsMenuOpen ? 0 : -1}
@@ -3296,11 +3690,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
                   </a>
                   <a
                     className="hero-tools__item hero-tools__link"
-                    href={buildShengtianHandoffUrl({
-                      mode,
-                      topic: agentState[mode].question || DEFAULT_AGENT_QUESTIONS[mode],
-                      seed: structuredText.slice(0, 480),
-                    })}
+                    href={liveShengtianUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     tabIndex={toolsMenuOpen ? 0 : -1}
@@ -3420,6 +3810,10 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
         open={dailyPulseOpen}
         onClose={() => setDailyPulseOpen(false)}
         dayPillar={baziChart?.raw.pillars.find((p) => p.key === "day")?.pillar}
+        birthDate={outboundBirthDate}
+        birthTime={outboundBirthTime}
+        gender={outboundGender}
+        dayMasterSummary={outboundDayMaster}
         onStartCounseling={(prompt) => {
           setConversationModes((current) => ({ ...current, [mode]: "counseling" }));
           setAgentState((current) => ({
@@ -3429,6 +3823,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
           if (isMobile) setChartAnalysisOpen(true);
         }}
       />
+      {mobileTrinityStrip}
       {mobileActionBar}
       {mobileSheets}
       {parametersOverlay}
@@ -3436,13 +3831,9 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       <footer className="qmdj-footer">
         <div className="qmdj-footer__compact">
           <span>奇点序列 · 知几</span><span>© 2026 知几排盘</span>
-          <a href={buildAssessmentHandoffUrl({ mode })} target="_blank" rel="noopener noreferrer">测评中心 · 科学量表</a>
+          <a href={liveAssessmentBaziUrl} target="_blank" rel="noopener noreferrer">测评中心 · 科学量表</a>
           <a
-            href={buildShengtianHandoffUrl({
-              mode,
-              topic: agentState[mode].question || DEFAULT_AGENT_QUESTIONS[mode],
-              seed: structuredText.slice(0, 480),
-            })}
+            href={liveShengtianUrl}
             target="_blank"
             rel="noopener noreferrer"
           >

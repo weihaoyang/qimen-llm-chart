@@ -12,6 +12,7 @@ import { buildQimenChartFromProfile } from "@/lib/qimen/chart";
 import { serializeChartToCompactJson, serializeChartToStructuredText } from "@/lib/qimen/serializer";
 import { buildZiweiChartFromProfile } from "@/lib/ziwei/chart";
 import { serializeZiweiToCompactJson, serializeZiweiToStructuredText } from "@/lib/ziwei/serializer";
+import { buildTrinityAiSystemContext, type TrinityContext } from "@/lib/trinity-context";
 
 /**
  * Upper bound for a single non-streaming model call. The streaming workbench
@@ -43,6 +44,7 @@ export type AgentRequestPayload = {
   history?: readonly AgentConversationMessage[];
   structuredText: string;
   jsonPayload: string;
+  trinityContext?: TrinityContext;
 };
 
 export type AgentConversationMessage = {
@@ -856,8 +858,11 @@ const COUNSELING_SYSTEM_PROMPT = [
   "严格医疗与危机安全红线：绝不冒充医生或执业心理治疗师，绝不做抑郁症/焦虑症等医学诊断，绝不推荐药物或停药。一旦用户表达自伤、轻生、活不下去等急性危机信号，必须第一时间暂停一切术数与常规分析，以真诚简洁的语气表达关切，并明确提供免费 24 小时危机援助渠道：全国心理援助热线 12356、希望24热线 400-161-9995，或联系身边信任的人及 120/110 紧急救助。",
 ].join("\n");
 
-export const buildAgentSystemPrompt = (mode: WorkbenchMode, context?: { question?: string; focus?: string; researchTool?: string; analysisProduct?: "agent" | "kline"; conversationMode?: AgentConversationMode }): string => {
+export const buildAgentSystemPrompt = (mode: WorkbenchMode, context?: { question?: string; focus?: string; researchTool?: string; analysisProduct?: "agent" | "kline"; conversationMode?: AgentConversationMode; trinityContext?: TrinityContext }): string => {
   const skills = selectAgentSkills({ mode, question: context?.question, focus: context?.focus, tool: context?.researchTool });
+  const trinitySystemContext = buildTrinityAiSystemContext(context?.trinityContext, {
+    conversationMode: context?.conversationMode,
+  });
   return [
     BASE_SYSTEM_PROMPT,
     COMMON_ANALYSIS_PROTOCOL,
@@ -868,6 +873,7 @@ export const buildAgentSystemPrompt = (mode: WorkbenchMode, context?: { question
         : mode === "bazi"
           ? BAZI_SYSTEM_PROMPT
           : MODE_SYSTEM_PROMPTS[mode],
+    ...(trinitySystemContext ? [trinitySystemContext] : []),
     formatAgentSkillsPrompt(skills),
   ].join("\n\n");
 };
@@ -980,6 +986,7 @@ export const buildAgentMessages = ({
   history,
   structuredText,
   jsonPayload,
+  trinityContext,
 }: AgentRequestPayload): ChatMessage[] => {
   const resolvedQuestion = question?.trim() || DEFAULT_AGENT_QUESTIONS[mode];
   const modeLabel = MODE_LABELS[mode];
@@ -1024,7 +1031,7 @@ export const buildAgentMessages = ({
       role: "system",
       content: outputContract === "choice_json" || outputContract === "choice_json_forced"
         ? buildChoiceSystemPrompt(mode, outputContract)
-        : buildAgentSystemPrompt(mode, { question: resolvedQuestion, focus, researchTool, analysisProduct, conversationMode }),
+        : buildAgentSystemPrompt(mode, { question: resolvedQuestion, focus, researchTool, analysisProduct, conversationMode, trinityContext }),
     },
     {
       role: "user",

@@ -22,6 +22,34 @@ const PUBLIC_PRODUCT_CONTRACT: PublicProductContract = {
 
 const trimTrailingSlash = (value: string) => value.replace(/\/+$/, "");
 
+// Redline guard: never route QMDJ billing/OAuth to the AI gateway (api.singseq.com),
+// direct Casdoor origin (id.singseq.com), retired app.singseq.com, or a leaked sibling product code.
+const FORBIDDEN_PLATFORM_HOSTS = new Set(["api.singseq.com", "id.singseq.com", "app.singseq.com"]);
+const FOREIGN_PRODUCT_CODES = new Set(["shengtian-banzi"]);
+
+const sanitizePlatformBaseUrl = (candidate: string | undefined, fallback: string): string => {
+  const trimmed = candidate?.trim();
+  if (!trimmed) return fallback;
+  try {
+    const parsed = new URL(trimmed);
+    if (FORBIDDEN_PLATFORM_HOSTS.has(parsed.hostname.toLowerCase())) {
+      return fallback;
+    }
+    return trimTrailingSlash(trimmed);
+  } catch {
+    return trimTrailingSlash(trimmed);
+  }
+};
+
+const sanitizePlatformProductCode = (candidate: string | undefined, fallback: string): string => {
+  const trimmed = candidate?.trim();
+  if (!trimmed) return fallback;
+  if (FOREIGN_PRODUCT_CODES.has(trimmed.toLowerCase())) {
+    return fallback;
+  }
+  return trimmed;
+};
+
 const readPublicPlatformEnv = (): Record<string, string | undefined> => ({
   NEXT_PUBLIC_PLATFORM_BASE_URL: process.env.NEXT_PUBLIC_PLATFORM_BASE_URL,
   NEXT_PUBLIC_PLATFORM_PRODUCT_CODE: process.env.NEXT_PUBLIC_PLATFORM_PRODUCT_CODE,
@@ -38,8 +66,14 @@ const readServerPlatformEnv = (): Record<string, string | undefined> => ({
 export const resolvePlatformClientConfig = (
   env: Record<string, string | undefined> = readPublicPlatformEnv(),
 ): PlatformClientConfig | null => {
-  const baseUrl = env.NEXT_PUBLIC_PLATFORM_BASE_URL?.trim() || PUBLIC_PRODUCT_CONTRACT.platform_api_origin;
-  const productCode = env.NEXT_PUBLIC_PLATFORM_PRODUCT_CODE?.trim() || PUBLIC_PRODUCT_CONTRACT.product_code;
+  const baseUrl = sanitizePlatformBaseUrl(
+    env.NEXT_PUBLIC_PLATFORM_BASE_URL,
+    PUBLIC_PRODUCT_CONTRACT.platform_api_origin,
+  );
+  const productCode = sanitizePlatformProductCode(
+    env.NEXT_PUBLIC_PLATFORM_PRODUCT_CODE,
+    PUBLIC_PRODUCT_CONTRACT.product_code,
+  );
 
   if (!baseUrl || !productCode) {
     return null;
@@ -69,14 +103,17 @@ export const requirePlatformClientConfig = (
 export const resolvePlatformServerConfig = (
   env: Record<string, string | undefined> = readServerPlatformEnv(),
 ): PlatformClientConfig | null => {
-  const baseUrl =
+  const rawBaseUrl =
     env.PLATFORM_BASE_URL?.trim() ?? env.NEXT_PUBLIC_PLATFORM_BASE_URL?.trim();
-  const productCode =
+  const rawProductCode =
     env.PLATFORM_PRODUCT_CODE?.trim() ?? env.NEXT_PUBLIC_PLATFORM_PRODUCT_CODE?.trim();
 
-  if (!baseUrl || !productCode) {
+  if (!rawBaseUrl || !rawProductCode) {
     return null;
   }
+
+  const baseUrl = sanitizePlatformBaseUrl(rawBaseUrl, PUBLIC_PRODUCT_CONTRACT.platform_api_origin);
+  const productCode = sanitizePlatformProductCode(rawProductCode, PUBLIC_PRODUCT_CONTRACT.product_code);
 
   return {
     baseUrl: trimTrailingSlash(baseUrl),

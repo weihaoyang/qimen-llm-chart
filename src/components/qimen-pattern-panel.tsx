@@ -44,7 +44,7 @@ export function QimenPatternPanel({
       onToggle={(event) => onOpenChange?.(event.currentTarget.open)}
     >
       <summary>
-        <strong>奇门格局</strong>
+        <strong>奇门格局</strong>{" "}
         <span className="qimen-pattern-disclosure__hint">
           {report ? (
             <>成立 <b className="is-good">{report.formed.length}</b> · 未成立 {report.failed.length}</>

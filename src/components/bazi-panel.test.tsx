@@ -71,7 +71,11 @@ describe("BaziPanel", () => {
     expect(activeIn("流年")).toBe("1998");
     // 流月 follows the injected month while the active year is the current year.
     expect(activeIn("流月")).toBe("七月");
-    expect(screen.getByText("1998年 · 七月")).toBeTruthy();
+    const timingCell = screen.getByLabelText("1998年 · 七月");
+    expect(timingCell).toBeTruthy();
+    expect(timingCell.textContent).toBe("1998年 · 七月");
+    expect(timingCell.classList.contains("bazi-timing-cell--split")).toBe(true);
+    expect(timingCell.querySelector(".bazi-timing-cell__sep")?.textContent).toBe(" · ");
   });
 
   it("derives the year and the month from one instant", () => {
@@ -83,7 +87,7 @@ describe("BaziPanel", () => {
 
     expect(activeIn("流年")).toBe("2000");
     expect(activeIn("流月")).toBe("一月");
-    expect(screen.getByText("2000年 · 一月")).toBeTruthy();
+    expect(screen.getByLabelText("2000年 · 一月").textContent).toBe("2000年 · 一月");
   });
 
   it("uses the chart time zone for the civil month selection", () => {

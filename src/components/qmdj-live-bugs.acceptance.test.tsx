@@ -174,10 +174,10 @@ describe("Zhiji live bug regressions and R3 cross-product handoff", () => {
     fireEvent.click(loginButtons[0]);
     expect(onLogin).toHaveBeenCalled();
 
-    const handoffLink = screen.getByRole("link", { name: /带入胜天半子/ }) as HTMLAnchorElement;
+    const handoffLink = screen.getByRole("link", { name: /去胜天半子推演现实抉择/ }) as HTMLAnchorElement;
     const url = new URL(handoffLink.href);
     expect(url.origin).toBe("https://shengtian.singseq.com");
-    expect(url.searchParams.get("from")).toBe("zhiji");
+    expect(url.searchParams.get("from")).toBe("qmdj");
     expect(url.searchParams.get("mode")).toBe("qimen");
     expect(url.searchParams.get("seed") || url.searchParams.get("topic")).toBeTruthy();
   });
@@ -251,8 +251,8 @@ describe("Zhiji live bug regressions and R3 cross-product handoff", () => {
 
     await waitFor(
       () => {
-        expect(container.textContent).toContain("胜天半子");
-        expect(container.textContent).toContain("传统文化");
+        expect(container.textContent).toContain("已承接胜天半子抉择议题");
+        expect(container.textContent).toContain("是否应该接受B轮创业公司Offer");
       },
       { timeout: 30000 },
     );
@@ -283,7 +283,7 @@ describe("Zhiji live bug regressions and R3 cross-product handoff", () => {
     await waitFor(
       () => {
         expect(container.querySelector('.page-shell[data-mode="astro"]')).not.toBeNull();
-        expect(container.textContent).toContain("奇点序列测评中心");
+        expect(container.textContent).toContain("已承接你在测评中心的 [INTJ] 状态");
         expect(container.textContent).toContain("INTJ");
       },
       { timeout: 30000 },

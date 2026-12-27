@@ -760,14 +760,21 @@
   }
   .tabRail {
     width: 100%;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabRail::-webkit-scrollbar {
+    display: none;
   }
   .tabRail button {
+    flex: 1 0 auto;
     min-height: 38px;
     justify-content: center;
     padding: 6px 8px;
-    font-size: 12.5px;
+    font-size: 12px;
+    white-space: nowrap;
   }
   .actions {
     width: 100%;
@@ -808,4 +815,16 @@
   .kvRowWide {
     grid-template-columns: 84px minmax(0, 1fr);
   }
+}
+
+.detailStage {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.trinityFooter {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(24, 33, 47, 0.12);
 }

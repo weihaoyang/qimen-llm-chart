@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   readBearerTokenMock,
+  readCookieValueMock,
   reservePlatformUsageMock,
   commitPlatformUsageMock,
   releasePlatformUsageMock,
@@ -14,8 +15,10 @@ const {
   const reservePlatformUsageMock = vi.fn();
   const commitPlatformUsageMock = vi.fn();
   const releasePlatformUsageMock = vi.fn();
+  const readCookieValueMock = vi.fn<(header: string | null, name: string) => string>(() => "");
   return {
   readBearerTokenMock: vi.fn(),
+  readCookieValueMock,
   reservePlatformUsageMock,
   commitPlatformUsageMock,
   releasePlatformUsageMock,
@@ -36,7 +39,7 @@ vi.mock("@/lib/platform/server", async () => {
   return {
   PlatformServerRequestError: actual.PlatformServerRequestError,
   readBearerToken: readBearerTokenMock,
-  readCookieValue: vi.fn(() => ""),
+  readCookieValue: readCookieValueMock,
   reservePlatformUsage: reservePlatformUsageMock,
   commitPlatformUsage: commitPlatformUsageMock,
   releasePlatformUsage: releasePlatformUsageMock,
@@ -73,6 +76,8 @@ describe("POST /api/agent", () => {
   beforeEach(() => {
     readBearerTokenMock.mockReset();
     readBearerTokenMock.mockReturnValue("token-1");
+    readCookieValueMock.mockReset();
+    readCookieValueMock.mockReturnValue("");
     reservePlatformUsageMock.mockReset();
     commitPlatformUsageMock.mockReset();
     releasePlatformUsageMock.mockReset();
@@ -359,6 +364,8 @@ describe("POST /api/agent (streaming settle)", () => {
     readBearerTokenMock.mockReset();
     readBearerTokenMock.mockReset();
     readBearerTokenMock.mockReturnValue("token-1");
+    readCookieValueMock.mockReset();
+    readCookieValueMock.mockReturnValue("");
     reservePlatformUsageMock.mockReset();
     commitPlatformUsageMock.mockReset();
     releasePlatformUsageMock.mockReset();
@@ -449,5 +456,133 @@ describe("POST /api/agent (streaming settle)", () => {
     } finally {
       errorSpy.mockRestore();
     }
+  });
+
+  it("allows 1 free guest CBT grounding reflection turn without auth and sets the guest-used cookie", async () => {
+    readBearerTokenMock.mockReturnValue(null);
+    readCookieValueMock.mockReturnValue("");
+    requestAgentAnalysisMock.mockResolvedValue({ content: "先陪你慢下来，做一次深呼吸。", model: "mock-model" });
+
+    const response = await POST(
+      new Request("http://localhost/api/agent", {
+        method: "POST",
+        headers: { "x-forwarded-for": "203.0.113.10" },
+        body: JSON.stringify({
+          mode: "qimen",
+          conversationMode: "counseling",
+          question: "今天有点焦虑",
+          structuredText: "structured",
+          jsonPayload: "{}",
+        }),
+      }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(reservePlatformUsageMock).not.toHaveBeenCalled();
+    expect(commitPlatformUsageMock).not.toHaveBeenCalled();
+    expect(response.headers.get("set-cookie")).toContain("qmdj_cbt_guest_used=1");
+    await expect(response.json()).resolves.toMatchObject({
+      content: "先陪你慢下来，做一次深呼吸。",
+      guestTrial: true,
+    });
+  });
+
+  it("rejects a second guest CBT turn once the guest-used cookie is set or history is non-empty", async () => {
+    readBearerTokenMock.mockReturnValue(null);
+    readCookieValueMock.mockImplementation((_header: string | null, name: string) =>
+      name === "qmdj_cbt_guest_used" ? "1" : "",
+    );
+
+    const exhausted = await POST(
+      new Request("http://localhost/api/agent", {
+        method: "POST",
+        headers: { Cookie: "qmdj_cbt_guest_used=1" },
+        body: JSON.stringify({
+          mode: "qimen",
+          conversationMode: "counseling",
+          question: "再来一轮",
+          structuredText: "structured",
+          jsonPayload: "{}",
+        }),
+      }),
+    );
+    expect(exhausted.status).toBe(401);
+    await expect(exhausted.json()).resolves.toMatchObject({
+      reasonCode: "guest_cbt_trial_exhausted",
+    });
+
+    readCookieValueMock.mockReturnValue("");
+    const multiTurn = await POST(
+      new Request("http://localhost/api/agent", {
+        method: "POST",
+        body: JSON.stringify({
+          mode: "qimen",
+          conversationMode: "counseling",
+          question: "追问",
+          history: [{ role: "user", content: "第一轮" }],
+          structuredText: "structured",
+          jsonPayload: "{}",
+        }),
+      }),
+    );
+    expect(multiTurn.status).toBe(401);
+    expect(reservePlatformUsageMock).not.toHaveBeenCalled();
+  });
+
+  it("validates, sanitizes, and forwards trinityContext to the agent for guest CBT and authenticated requests", async () => {
+    readBearerTokenMock.mockReturnValue(null);
+    readCookieValueMock.mockReturnValue("");
+    requestAgentAnalysisMock.mockResolvedValue({ content: "已了解你的状态，先一起慢下来。", model: "mock-model" });
+
+    const guestResponse = await POST(
+      new Request("http://localhost/api/agent", {
+        method: "POST",
+        headers: { "x-forwarded-for": "203.0.113.55" },
+        body: JSON.stringify({
+          mode: "qimen",
+          conversationMode: "counseling",
+          question: "我很焦虑",
+          structuredText: "structured",
+          jsonPayload: "{}",
+          trinityContext: {
+            from: "assessment",
+            mood: "anxious",
+            scale: "gad7",
+            score: "14/21",
+            profileNote: "<script>evil()</script>易过度推演最坏情况",
+          },
+        }),
+      }),
+    );
+
+    expect(guestResponse.status).toBe(200);
+    expect(requestAgentAnalysisMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        conversationMode: "counseling",
+        trinityContext: {
+          from: "assessment",
+          mood: "anxious",
+          scale: "gad7",
+          score: "14/21",
+          profileNote: "易过度推演最坏情况",
+        },
+      }),
+    );
+
+    readBearerTokenMock.mockReturnValue("token-1");
+    const malformed = await POST(
+      new Request("http://localhost/api/agent", {
+        method: "POST",
+        headers: { Authorization: "Bearer token-1" },
+        body: JSON.stringify({
+          mode: "qimen",
+          structuredText: "structured",
+          jsonPayload: "{}",
+          trinityContext: ["not-an-object"],
+        }),
+      }),
+    );
+    expect(malformed.status).toBe(400);
+    expect(reservePlatformUsageMock).not.toHaveBeenCalled();
   });
 });

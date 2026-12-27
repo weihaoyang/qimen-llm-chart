@@ -6,7 +6,12 @@ import { BreathingRing } from "./breathing-ring";
 import type { InspectorPanelProps } from "./inspector-panel";
 import { hasActiveDialog } from "@/lib/a11y/dialog";
 import type { AgentConversationMessage, AgentConversationMode, AgentStreamEvent, AgentToolEvent } from "@/lib/agent/chat";
-import { buildAssessmentHandoffUrl, buildShengtianHandoffUrl } from "@/lib/handoff/cross-product";
+import {
+  buildAssessmentBaziUrl,
+  buildAssessmentMoodUrl,
+  buildCbtReceptionBanner,
+  buildShengtianDecisionUrl,
+} from "@/lib/trinity-context";
 import {
   CRISIS_HOTLINES,
   GROUNDING_54321_STEPS,
@@ -61,7 +66,34 @@ type SavedAgentSession = {
 
 const EMPTY_SAVED_SESSIONS: SavedAgentSession[] = [];
 const AGENT_SESSIONS_EVENT = "qmdj-agent-sessions-change";
+const GUEST_CBT_TRIAL_STORAGE_KEY = "zhiji.cbt.guest-trial-used.v1";
+const GUEST_CBT_TRIAL_EVENT = "zhiji-cbt-guest-trial-change";
 const sessionSnapshotCache = new Map<string, { raw: string | null; value: SavedAgentSession[] }>();
+
+function getGuestCbtTrialUsedSnapshot(): boolean {
+  return safeStorageGet(GUEST_CBT_TRIAL_STORAGE_KEY) === "1";
+}
+
+function markGuestCbtTrialUsed(): void {
+  safeStorageSet(GUEST_CBT_TRIAL_STORAGE_KEY, "1");
+  if (typeof window !== "undefined") {
+    try {
+      window.dispatchEvent(new Event(GUEST_CBT_TRIAL_EVENT));
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+function subscribeGuestCbtTrial(onChange: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener(GUEST_CBT_TRIAL_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(GUEST_CBT_TRIAL_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
 
 function safeStorageGet(key: string): string | null {
   if (typeof window === "undefined") return null;
@@ -215,9 +247,22 @@ export function AgentConversation(props: InspectorPanelProps) {
   const todayDateKey = formatLocalDateKey(new Date());
   const selectedMood: MoodLevel | null =
     moodHistory.find((entry) => entry.dateKey === todayDateKey)?.mood ?? null;
+  const selectedMoodRef = useRef<MoodLevel | null>(selectedMood);
+  useEffect(() => { selectedMoodRef.current = selectedMood; }, [selectedMood]);
   const thoughtRecordCount = thoughtRecords.length;
-  const [calmToolsOpen, setCalmToolsOpen] = useState(false);
+  const [calmToolsOpen, setCalmToolsOpen] = useState(
+    () => Boolean(props.autoExpandBreathingToken && props.autoExpandBreathingToken > 0),
+  );
   const [calmTab, setCalmTab] = useState<CalmToolTab>("breathing");
+  const lastBreathingTokenRef = useRef<number>(props.autoExpandBreathingToken ?? 0);
+  useEffect(() => {
+    const token = props.autoExpandBreathingToken ?? 0;
+    if (token > 0 && token !== lastBreathingTokenRef.current) {
+      lastBreathingTokenRef.current = token;
+      setCalmToolsOpen(true);
+      setCalmTab("breathing");
+    }
+  }, [props.autoExpandBreathingToken]);
   const [crisisGuideOpen, setCrisisGuideOpen] = useState(false);
   const [groundingStep, setGroundingStep] = useState(0);
   const [groundingDone, setGroundingDone] = useState(false);
@@ -240,6 +285,11 @@ export function AgentConversation(props: InspectorPanelProps) {
     subscribeActiveSoundscape,
     getActiveSoundscapePreset,
     () => null,
+  );
+  const guestCbtTrialUsed = useSyncExternalStore(
+    subscribeGuestCbtTrial,
+    getGuestCbtTrialUsedSnapshot,
+    () => false,
   );
 
   useEffect(() => {
@@ -439,7 +489,12 @@ export function AgentConversation(props: InspectorPanelProps) {
   const [adapter] = useState<ChatModelAdapter>(() => ({
     async *run({ messages, abortSignal }) {
       const current = latest.current;
-      const config = current.agentStreamConfig;
+      const isGuestCbtEligible =
+        !current.agentStreamConfig &&
+        conversationModeRef.current === "counseling" &&
+        !getGuestCbtTrialUsedSnapshot() &&
+        Boolean(current.guestCbtStreamConfig);
+      const config = current.agentStreamConfig ?? (isGuestCbtEligible ? current.guestCbtStreamConfig : undefined);
       const history = messages.filter(m => m.role === "user" || m.role === "assistant").map(m => ({ role: m.role as "user" | "assistant", content: m.content.filter(p => p.type === "text").map(p => p.text).join("") })).filter(m => m.content);
       const question = history.at(-1)?.content ?? "";
       setComposerDraftState({ mode: current.mode, text: "" });
@@ -447,8 +502,40 @@ export function AgentConversation(props: InspectorPanelProps) {
       config.onStart();
       let text = "";
       try {
-        const response = await fetch("/api/agent", { method: "POST", signal: abortSignal, headers: { ...(await config.requestHeaders()), "Content-Type": "application/json", "X-Agent-Stream": "1" }, body: JSON.stringify({ ...config.requestBody, conversationMode: conversationModeRef.current, question, history: history.slice(0, -1).slice(-16).map(m => ({ ...m, content: m.content.slice(-4000) })) }) });
-        if (!response.ok) { const body = await response.json().catch(() => ({})); throw new Error(body.error || "对话请求失败，请重试。"); }
+        const requestHistory = isGuestCbtEligible
+          ? []
+          : history.slice(0, -1).slice(-16).map(m => ({ ...m, content: m.content.slice(-4000) }));
+        const outboundTrinityContext = current.trinityContext
+          ? {
+              ...current.trinityContext,
+              ...(conversationModeRef.current === "counseling" && selectedMoodRef.current
+                ? { mood: selectedMoodRef.current }
+                : {}),
+            }
+          : undefined;
+        const response = await fetch("/api/agent", {
+          method: "POST",
+          signal: abortSignal,
+          headers: {
+            ...(await config.requestHeaders()),
+            "Content-Type": "application/json",
+            "X-Agent-Stream": "1",
+          },
+          body: JSON.stringify({
+            ...config.requestBody,
+            ...(outboundTrinityContext ? { trinityContext: outboundTrinityContext } : {}),
+            conversationMode: conversationModeRef.current,
+            question,
+            history: requestHistory,
+          }),
+        });
+        if (!response.ok) {
+          const body = await response.json().catch(() => ({})) as { error?: string; reasonCode?: string };
+          if (body.reasonCode === "guest_cbt_trial_exhausted") {
+            markGuestCbtTrialUsed();
+          }
+          throw new Error(body.error || "对话请求失败，请重试。");
+        }
         if (!response.body) throw new Error("未收到回答流。");
         const reader = response.body.getReader(); const decoder = new TextDecoder(); let pending = "";
         try {
@@ -481,6 +568,9 @@ export function AgentConversation(props: InspectorPanelProps) {
         } finally { reader.releaseLock(); }
         if (abortSignal.aborted) return;
         if (!text.trim()) throw new Error("未收到有效回答，请重试。");
+        if (isGuestCbtEligible) {
+          markGuestCbtTrialUsed();
+        }
         yield { content: [{ type: "text", text }] };
         const completed = [...history, { role: "assistant", content: text }] as AgentConversationMessage[];
         config.onFinish(completed);
@@ -579,33 +669,81 @@ export function AgentConversation(props: InspectorPanelProps) {
       runtime.thread.composer.setText(props.agentQuestion);
     }
   }), [props.agentConversation, props.agentQuestion, props.defaultAgentQuestion, runtime]);
-  const latestAssistantContent =
-    props.agentResult ||
-    [...props.agentConversation].reverse().find((message) => message.role === "assistant")?.content ||
-    "";
   const isUnauthenticated =
     props.platformStatus === "unauthenticated" || props.platformStatus === "error";
-  const shengtianHandoffUrl = buildShengtianHandoffUrl({
-    mode: props.mode,
-    topic: props.agentQuestion || props.defaultAgentQuestion,
-    chart: props.structuredText.split("\n").map((line) => line.trim()).filter(Boolean).slice(0, 3).join(" · "),
-    aiSummary: latestAssistantContent,
-    seed: [
-      props.agentQuestion ? `问题：${props.agentQuestion}` : "",
-      props.structuredText ? `盘面摘要：\n${props.structuredText.slice(0, 600)}` : "",
-      latestAssistantContent ? `知几参考：\n${latestAssistantContent.slice(0, 600)}` : "",
-    ]
-      .filter(Boolean)
-      .join("\n\n"),
+  const canUseGuestCbtTrial =
+    isUnauthenticated &&
+    conversationMode === "counseling" &&
+    !guestCbtTrialUsed &&
+    Boolean(props.guestCbtStreamConfig);
+  const liveTopic =
+    props.agentQuestion && props.agentQuestion !== props.defaultAgentQuestion
+      ? props.agentQuestion
+      : props.trinityContext?.topic;
+  const arrivedFromAssessment = props.trinityContext?.from === "assessment";
+  const omitUnchartedAssessmentChart =
+    conversationMode === "counseling" &&
+    arrivedFromAssessment &&
+    !props.hasExplicitChart &&
+    !props.birthDate;
+  const shengtianHandoffUrl = buildShengtianDecisionUrl({
+    dayMaster: props.dayMasterSummary,
+    birthDate: props.birthDate,
+    birthTime: props.birthTime,
+    gender: props.gender,
+    topic: liveTopic,
+    mode: omitUnchartedAssessmentChart ? undefined : props.mode,
+    chart: omitUnchartedAssessmentChart ? undefined : props.chartSummary,
+    mood: selectedMood,
+    scale: props.trinityContext?.scale,
+    score: props.trinityContext?.score,
+    profileType: props.trinityContext?.profileType,
+    profileNote: props.trinityContext?.profileNote,
   });
 
-  const assessmentHandoffUrl = buildAssessmentHandoffUrl({
-    mode: props.mode,
-    focus: conversationMode === "counseling" ? "mood" : props.mode === "bazi" ? "bazi" : "personality",
-    assessmentId: conversationMode === "counseling" ? currentMoodOption?.recommendedAssessmentId ?? "gad-7" : undefined,
-    topic: props.agentQuestion && props.agentQuestion !== props.defaultAgentQuestion ? props.agentQuestion : undefined,
-    summary: props.structuredText.split("\n").map((line) => line.trim()).filter(Boolean).slice(0, 2).join(" · "),
+  const assessmentMoodUrl = buildAssessmentMoodUrl({
+    mood: selectedMood,
   });
+
+  const assessmentBaziUrl =
+    props.birthDate && props.birthTime && props.gender
+      ? buildAssessmentBaziUrl({
+          birthDate: props.birthDate,
+          birthTime: props.birthTime,
+          gender: props.gender,
+          dayMaster: props.dayMasterSummary,
+        })
+      : buildAssessmentBaziUrl({});
+
+  const assessmentHandoffUrl =
+    conversationMode === "counseling" ? assessmentMoodUrl : assessmentBaziUrl;
+
+  const isDistressedMood =
+    selectedMood === "anxious" || selectedMood === "tense" || selectedMood === "low";
+  const isCalmFocusActive = conversationMode === "counseling" && calmToolsOpen;
+  const showHandoffAssessment = !(
+    conversationMode === "counseling" && (arrivedFromAssessment || isDistressedMood)
+  );
+  const showHandoffShengtian = !(conversationMode === "counseling" && arrivedFromAssessment);
+  const showHandoffBar = showHandoffAssessment || showHandoffShengtian;
+
+  const showCbtReceptionBanner = Boolean(
+    props.trinityContext &&
+      (props.trinityContext.from === "assessment" ||
+        props.trinityContext.tab === "cbt" ||
+        props.trinityContext.view === "cbt" ||
+        props.trinityContext.mood ||
+        props.trinityContext.scale),
+  );
+  const isFocusedCbtIntake =
+    conversationMode === "counseling" && (arrivedFromAssessment || isDistressedMood || showCbtReceptionBanner);
+  const visibleModeTabs = isFocusedCbtIntake
+    ? CONVERSATION_MODE_TABS.filter(([value]) => value !== "calibration" && value !== "recalculate")
+    : CONVERSATION_MODE_TABS;
+
+  const showShengtianTopicBanner = Boolean(
+    props.trinityContext?.from === "shengtian" && props.trinityContext.topic,
+  );
 
   const latestUserText =
     [...props.agentConversation].reverse().find((message) => message.role === "user")?.content || "";
@@ -636,11 +774,11 @@ export function AgentConversation(props: InspectorPanelProps) {
     };
   }, [conversationMode, props.agentConversation.length, props.mode, runtime]);
 
-  return <AssistantRuntimeProvider runtime={runtime}><ThreadPrimitive.Root className={styles.root} data-agent-conversation="root">
+  return <AssistantRuntimeProvider runtime={runtime}><ThreadPrimitive.Root className={styles.root} data-agent-conversation="root" data-calm-focus={isCalmFocusActive ? "true" : undefined}>
     <header className={styles.head} data-merged-header={props.onClose ? "true" : undefined}>
       <div><h3>{props.agentTitle ?? "盘面解读"}</h3></div>
       <div className={styles.headActions}>
-        {props.onShareCard ? (
+        {props.onShareCard && conversationMode !== "counseling" ? (
           <button
             type="button"
             disabled={shareState === "busy"}
@@ -679,19 +817,20 @@ export function AgentConversation(props: InspectorPanelProps) {
     {historyOpen ? <aside className={styles.history}><div className={styles.historyHead}><strong>历史会话</strong><button type="button" onClick={() => { activeSessionRef.current = null; setActiveSessionState(null); setComposerDraft(""); cancelRenameSession(); runtime.thread.reset([]); setHistoryOpen(false); }}>新建</button></div>{savedSessions.length ? savedSessions.map((session) => <div className={`${styles.historyRow} ${activeSessionIdState === session.id ? styles.historyCurrent : ""}`} key={session.id}>{renamingSessionId === session.id ? <div className={styles.historyRenameRow}><input className={styles.historyRenameInput} value={renameSessionDraft} autoFocus aria-label="重命名会话名称" onChange={(event) => setRenameSessionDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); commitRenameSession(session); } if (event.key === "Escape") { event.preventDefault(); cancelRenameSession(); } }} /><button type="button" disabled={!renameSessionDraft.trim()} onClick={() => commitRenameSession(session)}>保存</button><button type="button" onClick={cancelRenameSession}>取消</button></div> : <><button type="button" className={styles.historyItem} onClick={() => { activeSessionRef.current = { mode: props.mode, id: session.id }; setActiveSessionState({ mode: props.mode, id: session.id }); runtime.thread.reset(session.messages.map((m) => ({ role: m.role, content: m.content }))); setHistoryOpen(false); }}><strong>{session.title}</strong><small>{activeSessionIdState === session.id ? "当前会话 · " : ""}{session.status === "archived" ? "已归档 · " : ""}{new Date(session.updatedAt).toLocaleString("zh-CN")}</small></button><div className={styles.historyActions}><button type="button" aria-label="重命名会话" onClick={() => startRenameSession(session)}>改名</button><button type="button" aria-label="归档会话" onClick={() => archiveSession(session)}>归档</button><button type="button" aria-label="删除会话" onClick={() => void deleteSession(session)}>删除</button></div></>}</div>) : <small className={styles.historyEmpty}>暂无历史会话</small>}</aside> : null}
     <div
       className={styles.modeRail}
+      data-compact-tabs={visibleModeTabs.length === 3 ? "true" : undefined}
       role="tablist"
       aria-label="对话方式"
       onKeyDown={(event) => {
-        const currentIdx = CONVERSATION_MODE_TABS.findIndex(([v]) => v === conversationMode);
+        const currentIdx = visibleModeTabs.findIndex(([v]) => v === conversationMode);
         if (currentIdx < 0) return;
         let nextIdx = -1;
-        if (event.key === "ArrowRight") nextIdx = (currentIdx + 1) % CONVERSATION_MODE_TABS.length;
-        else if (event.key === "ArrowLeft") nextIdx = (currentIdx - 1 + CONVERSATION_MODE_TABS.length) % CONVERSATION_MODE_TABS.length;
+        if (event.key === "ArrowRight") nextIdx = (currentIdx + 1) % visibleModeTabs.length;
+        else if (event.key === "ArrowLeft") nextIdx = (currentIdx - 1 + visibleModeTabs.length) % visibleModeTabs.length;
         else if (event.key === "Home") nextIdx = 0;
-        else if (event.key === "End") nextIdx = CONVERSATION_MODE_TABS.length - 1;
+        else if (event.key === "End") nextIdx = visibleModeTabs.length - 1;
         if (nextIdx >= 0) {
           event.preventDefault();
-          const nextMode = CONVERSATION_MODE_TABS[nextIdx][0];
+          const nextMode = visibleModeTabs[nextIdx][0];
           setLocalConversationMode(nextMode);
           props.onConversationModeChange?.(nextMode);
           const tabs = event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]');
@@ -699,7 +838,7 @@ export function AgentConversation(props: InspectorPanelProps) {
         }
       }}
     >
-      {CONVERSATION_MODE_TABS.map(([value, label]) => (
+      {visibleModeTabs.map(([value, label]) => (
         <button
           key={value}
           type="button"
@@ -717,7 +856,30 @@ export function AgentConversation(props: InspectorPanelProps) {
       ))}
     </div>
     {conversationMode === "counseling" ? (
-      <section className={styles.counselingDeck} aria-label="静谧疗愈与情绪支持">
+      <section
+        className={`${styles.counselingDeck}${calmToolsOpen ? ` ${styles.counselingDeckCalmFocus}` : ""}`}
+        aria-label="静谧疗愈与情绪支持"
+      >
+        {showCbtReceptionBanner && props.trinityContext ? (
+          <div className={styles.trinityReceptionBanner} role="status" aria-label="测评中心状态承接">
+            <div className={styles.trinityReceptionBody}>
+              <strong>{buildCbtReceptionBanner(props.trinityContext)}</strong>
+              {props.trinityContext.profileNote ? (
+                <span>{props.trinityContext.profileNote}</span>
+              ) : null}
+            </div>
+            {props.onDismissTrinityContext ? (
+              <button
+                type="button"
+                className={styles.trinityReceptionClose}
+                aria-label="关闭状态承接提示"
+                onClick={props.onDismissTrinityContext}
+              >
+                ×
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         <div className={styles.sanctuaryRow}>
           <div className={styles.moodPills} role="group" aria-label="选择今日心境">
             {MOOD_OPTIONS.map((option) => (
@@ -740,9 +902,20 @@ export function AgentConversation(props: InspectorPanelProps) {
             onClick={() => setCalmToolsOpen((open) => !open)}
           >
             {activeSound ? <span className={styles.soundLiveDot} aria-hidden="true" /> : null}
-            <span>静心工具 ✦</span>
+            <span>{calmToolsOpen ? "收起静心工具 · 回到倾诉 ▴" : "静心工具 ✦"}</span>
           </button>
         </div>
+
+        {!arrivedFromAssessment && isDistressedMood ? (
+          <a
+            className={styles.moodAssessCta}
+            href={assessmentMoodUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span>3 分钟量化此刻负荷 (WHO-5 / GAD-7) →</span>
+          </a>
+        ) : null}
 
         {calmToolsOpen ? (
           <div
@@ -958,6 +1131,17 @@ export function AgentConversation(props: InspectorPanelProps) {
           <p className={styles.sanctuaryNotice} role="status">{sanctuaryNotice}</p>
         ) : null}
 
+        {arrivedFromAssessment ? (
+          <a
+            className={styles.moodForwardCta}
+            href={shengtianHandoffUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span>呼吸稳住后 · 带着平稳状态去胜天半子理清现实抉择 →</span>
+          </a>
+        ) : null}
+
         <div className={styles.crisisBar} role="note" aria-label="非医疗边界与心理援助热线">
           <button
             type="button"
@@ -994,6 +1178,38 @@ export function AgentConversation(props: InspectorPanelProps) {
         </div>
       </section>
     ) : null}
+    {conversationMode !== "counseling" && showShengtianTopicBanner && props.trinityContext?.topic ? (
+      <div className={styles.trinityTopicBanner} role="region" aria-label="来自胜天半子的现实抉择议题">
+        <div className={styles.trinityTopicBody}>
+          <small>已承接胜天半子抉择议题</small>
+          <strong>「{props.trinityContext.topic}」</strong>
+        </div>
+        <div className={styles.trinityTopicActions}>
+          <button
+            type="button"
+            className={styles.trinityTopicFill}
+            onClick={() => {
+              const seeded = props.trinityContext?.topic ?? "";
+              if (!seeded) return;
+              runtime.thread.composer.setText(seeded);
+              setComposerDraft(seeded);
+            }}
+          >
+            带入提问
+          </button>
+          {props.onDismissTrinityContext ? (
+            <button
+              type="button"
+              className={styles.trinityReceptionClose}
+              aria-label="关闭胜天半子议题提示"
+              onClick={props.onDismissTrinityContext}
+            >
+              ×
+            </button>
+          ) : null}
+        </div>
+      </div>
+    ) : null}
     {toolEvents.some((event) => event.type === "tool_start" || event.type === "tool_result" || event.type === "chart_update") ? <div className={styles.toolCards} aria-label="工具调用记录">{toolEvents.filter((event) => event.type === "tool_start" || event.type === "tool_result" || event.type === "chart_update").slice(-4).map((event, index) => <div className={styles.toolCard} key={`${event.type}-${index}`}><strong>{event.type === "tool_start" ? `调用 ${event.toolName}` : event.type === "tool_result" ? `${event.toolName} · ${event.status === "success" ? "完成" : "失败"}` : "盘面已更新"}</strong><span>{event.type === "tool_start" ? `关键参数：${event.inputSummary ?? "参数已校验"}` : event.summary}</span>{event.type === "chart_update" && event.calibration ? <><small>候选时辰：{event.calibration.candidates.map((candidate: { time: string }) => candidate.time).join("、")}。{event.calibration.evidence ? `已确认：${event.calibration.evidence}。` : ""}{event.calibration.instruction}</small><div className={styles.toolCardActions}>{event.calibration.candidates.map((candidate) => <button type="button" key={candidate.time} onClick={() => props.onChartContextUpdate?.({ ...event, profile: candidate.profile, structuredText: candidate.structuredText, jsonPayload: candidate.jsonPayload })}>应用 {candidate.time}</button>)}</div></> : null}{event.type === "chart_update" ? <div className={styles.toolCardActions}><button type="button" onClick={() => props.onChartContextUpdate?.(event)}>应用到当前盘面</button><button type="button" onClick={() => props.agentStreamConfig?.onRestoreChartContext?.()}>恢复上一盘面</button></div> : null}</div>)}</div> : null}
     <ThreadPrimitive.Viewport
       ref={viewportRef}
@@ -1017,6 +1233,41 @@ export function AgentConversation(props: InspectorPanelProps) {
                 </button>
               ))}
             </div>
+            {conversationMode !== "counseling" ? (
+              <section className={styles.desktopValueCard} aria-label="盘面速览与免费静心体验">
+                <div className={styles.desktopValueHead}>
+                  <strong>当前盘面速览</strong>
+                  <span>{props.chartSummary ? "实时同步" : "即刻可用"}</span>
+                </div>
+                {props.chartSummary ? (
+                  <p className={styles.desktopValueSummary}>{props.chartSummary}</p>
+                ) : null}
+                <ul className={styles.desktopValueList}>
+                  <li><strong>先列事实</strong><span>逐项对齐当前盘面结构与关键落宫</span></li>
+                  <li><strong>可验证窗</strong><span>区分客观依据、待核假设与行动边界</span></li>
+                  <li><strong>静心调频</strong><span>内置 4-7-8 呼吸与 CBT 情绪整理室</span></li>
+                </ul>
+                <div className={styles.desktopValueCtaRow}>
+                  <span>
+                    {isUnauthenticated && !guestCbtTrialUsed
+                      ? "先免登录体验 1 轮 CBT 情绪降噪引导"
+                      : "情绪紧绷或拿不定主意？先做 19 秒呼吸稳态"}
+                  </span>
+                  <button
+                    type="button"
+                    className={styles.desktopValueCtaBtn}
+                    onClick={() => {
+                      setLocalConversationMode("counseling");
+                      props.onConversationModeChange?.("counseling");
+                      setCalmToolsOpen(true);
+                      setCalmTab("breathing");
+                    }}
+                  >
+                    {isUnauthenticated && !guestCbtTrialUsed ? "免费体验 CBT →" : "进入 CBT 静室 →"}
+                  </button>
+                </div>
+              </section>
+            ) : null}
           </div>
         ) : null}
       </ThreadPrimitive.If>
@@ -1037,11 +1288,21 @@ export function AgentConversation(props: InspectorPanelProps) {
       </div>
     ) : null}
     {isUnauthenticated ? (
-      <div className={styles.loginPrompt} role="region" aria-label="AI 登录提示">
-        <span>登录后开启 AI 解读</span>
+      <div
+        className={`${styles.loginPrompt}${canUseGuestCbtTrial ? ` ${styles.loginPromptGuestTrial}` : ""}`}
+        role="region"
+        aria-label="AI 登录提示"
+      >
+        <span>
+          {canUseGuestCbtTrial
+            ? "免登录可免费体验 1 轮 CBT 情绪降噪引导"
+            : conversationMode === "counseling" && guestCbtTrialUsed
+              ? "免费 1 轮 CBT 引导已体验 · 登录后继续深度对话"
+              : "登录后开启 AI 解读"}
+        </span>
         {props.onLogin ? (
           <button type="button" className={styles.loginPromptButton} onClick={props.onLogin}>
-            登录
+            {canUseGuestCbtTrial ? "登录保存" : "登录"}
           </button>
         ) : null}
       </div>
@@ -1064,17 +1325,26 @@ export function AgentConversation(props: InspectorPanelProps) {
         maxLength={2000}
         onChange={(event) => setComposerDraft(event.currentTarget.value)}
       />
-      <div className={styles.composerFoot}><small title="Shift + Enter 换行">Enter 发送</small><ThreadPrimitive.If running={false}><ComposerPrimitive.Send disabled={!props.structuredText} className={styles.send}>提交分析 ↑</ComposerPrimitive.Send></ThreadPrimitive.If><ThreadPrimitive.If running><ComposerPrimitive.Cancel className={styles.send}>停止 ■</ComposerPrimitive.Cancel></ThreadPrimitive.If></div>
+      <div className={styles.composerFoot}><small title="Shift + Enter 换行">Enter 发送</small><ThreadPrimitive.If running={false}><ComposerPrimitive.Send disabled={!props.structuredText} className={styles.send}>{canUseGuestCbtTrial ? "免费体验 CBT ↑" : "提交分析 ↑"}</ComposerPrimitive.Send></ThreadPrimitive.If><ThreadPrimitive.If running><ComposerPrimitive.Cancel className={styles.send}>停止 ■</ComposerPrimitive.Cancel></ThreadPrimitive.If></div>
     </ComposerPrimitive.Root>
-    <div className={styles.handoffBar} aria-label="奇点序列三位一体联动">
-      <a className={styles.handoffLinkSecondary} href={assessmentHandoffUrl} target="_blank" rel="noopener noreferrer">
-        测评中心对照 ↗
-      </a>
-      <span className={styles.handoffDivider} aria-hidden="true">·</span>
-      <a className={styles.handoffLink} href={shengtianHandoffUrl} target="_blank" rel="noopener noreferrer">
-        带入胜天半子 →
-      </a>
-    </div>
+    {showHandoffBar ? (
+      <div className={styles.handoffBar} aria-label="奇点序列三位一体联动">
+        {showHandoffAssessment ? (
+          <a className={styles.handoffLinkSecondary} href={assessmentHandoffUrl} target="_blank" rel="noopener noreferrer">
+            {conversationMode === "counseling"
+              ? "3 分钟量化此刻负荷 (WHO-5 / GAD-7) →"
+              : props.birthDate
+                ? "用当前八字盲测 MBTI 命中率 →"
+                : "八字盲测 MBTI 命中率 →"}
+          </a>
+        ) : null}
+        {showHandoffShengtian ? (
+          <a className={styles.handoffLink} href={shengtianHandoffUrl} target="_blank" rel="noopener noreferrer">
+            带此盘局去胜天半子推演现实抉择 →
+          </a>
+        ) : null}
+      </div>
+    ) : null}
     <p className={styles.footnote}>
       {conversationMode === "counseling"
         ? "AI 情绪陪伴仅供自我觉察，不替代执业心理咨询或医疗诊断"

@@ -11,6 +11,7 @@ import {
   KLINE_USAGE_METRIC,
 } from "@/lib/platform/server";
 import { settledCommit, type SettledUsage } from "@/lib/platform/settled-commit";
+import { sanitizeTrinityContextPayload } from "@/lib/trinity-context";
 import type { WorkbenchMode } from "@/lib/workbench/types";
 
 const WORKBENCH_MODES: WorkbenchMode[] = ["qimen", "bazi", "ziwei", "combined", "research", "astro", "human-design", "tarot", "fourth-way", "harmonic", "huangji", "qizheng", "sacred-geometry", "runes", "uranian", "maya", "vedic", "qabalah", "taiyi-shenshu", "akasha", "ziwei-flying", "bazi-tcm"];
@@ -24,6 +25,34 @@ const MAX_HISTORY_MESSAGES = 18;
 const MAX_STRUCTURED_TEXT_LENGTH = 60_000;
 const MAX_JSON_LENGTH = 80_000;
 const MAX_TOTAL_PAYLOAD_LENGTH = 120_000;
+const GUEST_CBT_COOKIE_NAME = "qmdj_cbt_guest_used";
+const GUEST_CBT_COOKIE_HEADER = `${GUEST_CBT_COOKIE_NAME}=1; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400`;
+const GUEST_CBT_WINDOW_MS = 15 * 60_000;
+const GUEST_CBT_MAX_PER_IP = 5;
+const guestCbtIpTimestamps = new Map<string, number[]>();
+
+const allowGuestCbtByIp = (request: Request): boolean => {
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  const key = forwarded || realIp || "local";
+  const now = Date.now();
+  const recent = (guestCbtIpTimestamps.get(key) ?? []).filter((ts) => now - ts < GUEST_CBT_WINDOW_MS);
+  if (recent.length >= GUEST_CBT_MAX_PER_IP) {
+    guestCbtIpTimestamps.set(key, recent);
+    return false;
+  }
+  recent.push(now);
+  guestCbtIpTimestamps.set(key, recent);
+  if (guestCbtIpTimestamps.size > 500) {
+    for (const [ip, times] of guestCbtIpTimestamps) {
+      const kept = times.filter((ts) => now - ts < GUEST_CBT_WINDOW_MS);
+      if (kept.length === 0) guestCbtIpTimestamps.delete(ip);
+      else guestCbtIpTimestamps.set(ip, kept);
+    }
+  }
+  return true;
+};
+
 const isWorkbenchMode = (value: unknown): value is WorkbenchMode =>
   typeof value === "string" && WORKBENCH_MODES.includes(value as WorkbenchMode);
 
@@ -31,6 +60,7 @@ export async function POST(request: Request) {
   let reservationId = "";
   let accessToken = "";
   let reservationMetric = AGENT_USAGE_METRIC;
+  let isGuestCbtTrial = false;
   // Set once the model has produced output. From that moment the reservation
   // must never be released: releasing refunds a user who already holds the
   // analysis, so a platform hiccup would become a free analysis.
@@ -38,12 +68,6 @@ export async function POST(request: Request) {
   try {
     accessToken = readBearerToken(request.headers.get("authorization")) ?? "";
     if (!accessToken) accessToken = readCookieValue(request.headers.get("cookie"), "qmdj_platform_access");
-    if (!accessToken) {
-      return noStore(
-        { error: "请先登录平台账户并开通 AI 分析。", reasonCode: "analysis_access_required" },
-        { status: 401 },
-      );
-    }
 
     let body: {
       mode?: unknown;
@@ -56,14 +80,54 @@ export async function POST(request: Request) {
       jsonPayload?: unknown;
       analysisProduct?: unknown;
       conversationMode?: unknown;
+      trinityContext?: unknown;
     };
     try {
       body = (await request.json()) as typeof body;
     } catch {
+      if (!accessToken) {
+        return noStore(
+          { error: "请先登录平台账户并开通 AI 分析。", reasonCode: "analysis_access_required" },
+          { status: 401 },
+        );
+      }
       return noStore({ error: "请求体格式无效。" }, { status: 400 });
     }
     if (!body || typeof body !== "object" || Array.isArray(body)) {
+      if (!accessToken) {
+        return noStore(
+          { error: "请先登录平台账户并开通 AI 分析。", reasonCode: "analysis_access_required" },
+          { status: 401 },
+        );
+      }
       return noStore({ error: "请求体格式无效。" }, { status: 400 });
+    }
+
+    if (!accessToken) {
+      const isCounselingAgent =
+        body.conversationMode === "counseling" &&
+        (body.analysisProduct === undefined || body.analysisProduct === "agent");
+      const hasPriorHistory =
+        (Array.isArray(body.history) && body.history.length > 0) ||
+        (Array.isArray(body.messages) && body.messages.length > 1);
+      if (!isCounselingAgent || hasPriorHistory) {
+        return noStore(
+          { error: "请先登录平台账户并开通 AI 分析。", reasonCode: "analysis_access_required" },
+          { status: 401 },
+        );
+      }
+      const guestCookieUsed =
+        readCookieValue(request.headers.get("cookie"), GUEST_CBT_COOKIE_NAME) === "1";
+      if (guestCookieUsed || !allowGuestCbtByIp(request)) {
+        return noStore(
+          {
+            error: "免费 1 轮 CBT 情绪引导已体验，登录后可继续深度对话并保存记录。",
+            reasonCode: "guest_cbt_trial_exhausted",
+          },
+          { status: 401 },
+        );
+      }
+      isGuestCbtTrial = true;
     }
 
     const analysisProduct = body.analysisProduct === undefined || body.analysisProduct === "agent"
@@ -125,6 +189,13 @@ export async function POST(request: Request) {
       return noStore({ error: "研究工具无效。" }, { status: 400 });
     }
 
+    if (body.trinityContext !== undefined && body.trinityContext !== null) {
+      if (typeof body.trinityContext !== "object" || Array.isArray(body.trinityContext)) {
+        return noStore({ error: "跨端上下文格式无效。" }, { status: 400 });
+      }
+    }
+    const sanitizedTrinityContext = sanitizeTrinityContextPayload(body.trinityContext);
+
     if (body.history !== undefined) {
       if (!Array.isArray(body.history) || body.history.length > MAX_HISTORY_MESSAGES) {
         return noStore({ error: "对话上下文过长，请从当前问题重新开始。" }, { status: 400 });
@@ -164,22 +235,27 @@ export async function POST(request: Request) {
     }
 
     reservationMetric = analysisProduct === "kline" ? KLINE_USAGE_METRIC : AGENT_USAGE_METRIC;
-    const reservation: { reservation_id: string } = await reservePlatformUsage(accessToken, { metric: reservationMetric });
-    reservationId = reservation.reservation_id;
-    if (!reservationId) {
-      throw new UserFacingError("无法预留本次分析。请刷新后重试。");
+    if (!isGuestCbtTrial) {
+      const reservation: { reservation_id: string } = await reservePlatformUsage(accessToken, { metric: reservationMetric });
+      reservationId = reservation.reservation_id;
+      if (!reservationId) {
+        throw new UserFacingError("无法预留本次分析。请刷新后重试。");
+      }
     }
 
-    const normalizedHistory = transportHistory ?? (Array.isArray(body.history)
-      ? body.history.map((item) => ({
-          role: (item as { role: "user" | "assistant" }).role,
-          content: (item as { content: string }).content,
-        }))
-      : undefined);
-    const latestUserQuestion = normalizedHistory?.filter((item) => item.role === "user").at(-1)?.content;
+    const normalizedHistory = isGuestCbtTrial
+      ? undefined
+      : transportHistory ?? (Array.isArray(body.history)
+        ? body.history.map((item) => ({
+            role: (item as { role: "user" | "assistant" }).role,
+            content: (item as { content: string }).content,
+          }))
+        : undefined);
+    const latestUserQuestion = (transportHistory ?? normalizedHistory)?.filter((item) => item.role === "user").at(-1)?.content;
+    const rawQuestion = typeof body.question === "string" ? body.question : latestUserQuestion;
     const analysisPayload = {
       mode: body.mode,
-      question: typeof body.question === "string" ? body.question : latestUserQuestion,
+      question: isGuestCbtTrial && rawQuestion ? rawQuestion.slice(0, 1000) : rawQuestion,
       focus: typeof body.focus === "string" ? body.focus : undefined,
       researchTool: typeof body.researchTool === "string" ? body.researchTool : undefined,
       history: normalizedHistory,
@@ -187,6 +263,7 @@ export async function POST(request: Request) {
       jsonPayload: body.jsonPayload,
       analysisProduct,
       conversationMode,
+      ...(sanitizedTrinityContext ? { trinityContext: sanitizedTrinityContext } : {}),
     } as const;
 
     if (request.headers.get("x-agent-stream") === "1" && analysisProduct === "agent") {
@@ -227,14 +304,24 @@ export async function POST(request: Request) {
         onError: async () => { await settle(); },
         onAbort: async () => { await settle(); },
       });
-      return createAgentEventStreamResponse(result as { fullStream: AsyncIterable<unknown> });
+      const streamResponse = createAgentEventStreamResponse(result as { fullStream: AsyncIterable<unknown> });
+      if (isGuestCbtTrial) {
+        streamResponse.headers.append("Set-Cookie", GUEST_CBT_COOKIE_HEADER);
+      }
+      return streamResponse;
     }
-
-    const commitUsage = () => commitPlatformUsage(accessToken, reservationId, { metric: reservationMetric });
 
     const result = await requestAgentAnalysis(analysisPayload);
     // The analysis now exists, so the reservation is no longer releasable.
     delivered = true;
+
+    if (isGuestCbtTrial) {
+      const response = noStore({ ...result, usage: null, guestTrial: true });
+      response.headers.append("Set-Cookie", GUEST_CBT_COOKIE_HEADER);
+      return response;
+    }
+
+    const commitUsage = () => commitPlatformUsage(accessToken, reservationId, { metric: reservationMetric });
 
     // A transient commit failure must not be converted into a refund. Retry
     // briefly, and if it still fails let the error surface while leaving the
