@@ -2,6 +2,11 @@ import { noStore } from "@/lib/http";
 import { errorResponse, UserFacingError } from "@/lib/api-error";
 import { createAgentEventStreamResponse, requestAgentAnalysis, streamAgentAnalysis } from "@/lib/agent/chat";
 import {
+  GUEST_CBT_COOKIE_NAME,
+  allowGuestCbtByIp,
+  buildGuestCbtCookieHeader,
+} from "@/lib/agent/guest-cbt";
+import {
   commitPlatformUsage,
   readBearerToken,
   releasePlatformUsage,
@@ -12,6 +17,7 @@ import {
 } from "@/lib/platform/server";
 import { settledCommit, type SettledUsage } from "@/lib/platform/settled-commit";
 import { sanitizeTrinityContextPayload } from "@/lib/trinity-context";
+import { buildCrisisSupportMessage, detectCrisisSignal } from "@/lib/wellbeing/daily-pulse";
 import type { WorkbenchMode } from "@/lib/workbench/types";
 
 const WORKBENCH_MODES: WorkbenchMode[] = ["qimen", "bazi", "ziwei", "combined", "research", "astro", "human-design", "tarot", "fourth-way", "harmonic", "huangji", "qizheng", "sacred-geometry", "runes", "uranian", "maya", "vedic", "qabalah", "taiyi-shenshu", "akasha", "ziwei-flying", "bazi-tcm"];
@@ -25,32 +31,73 @@ const MAX_HISTORY_MESSAGES = 18;
 const MAX_STRUCTURED_TEXT_LENGTH = 60_000;
 const MAX_JSON_LENGTH = 80_000;
 const MAX_TOTAL_PAYLOAD_LENGTH = 120_000;
-const GUEST_CBT_COOKIE_NAME = "qmdj_cbt_guest_used";
-const GUEST_CBT_COOKIE_HEADER = `${GUEST_CBT_COOKIE_NAME}=1; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400`;
-const GUEST_CBT_WINDOW_MS = 15 * 60_000;
-const GUEST_CBT_MAX_PER_IP = 5;
-const guestCbtIpTimestamps = new Map<string, number[]>();
 
-const allowGuestCbtByIp = (request: Request): boolean => {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  const realIp = request.headers.get("x-real-ip")?.trim();
-  const key = forwarded || realIp || "local";
-  const now = Date.now();
-  const recent = (guestCbtIpTimestamps.get(key) ?? []).filter((ts) => now - ts < GUEST_CBT_WINDOW_MS);
-  if (recent.length >= GUEST_CBT_MAX_PER_IP) {
-    guestCbtIpTimestamps.set(key, recent);
-    return false;
+const extractIncomingUserText = (body: {
+  question?: unknown;
+  messages?: unknown;
+  history?: unknown;
+}): string => {
+  if (typeof body.question === "string" && body.question.trim()) {
+    return body.question.trim().slice(0, 2000);
   }
-  recent.push(now);
-  guestCbtIpTimestamps.set(key, recent);
-  if (guestCbtIpTimestamps.size > 500) {
-    for (const [ip, times] of guestCbtIpTimestamps) {
-      const kept = times.filter((ts) => now - ts < GUEST_CBT_WINDOW_MS);
-      if (kept.length === 0) guestCbtIpTimestamps.delete(ip);
-      else guestCbtIpTimestamps.set(ip, kept);
+  const readLastUser = (list: unknown): string => {
+    if (!Array.isArray(list)) return "";
+    for (let i = list.length - 1; i >= 0; i -= 1) {
+      const item = list[i];
+      if (!item || typeof item !== "object" || (item as { role?: unknown }).role !== "user") {
+        continue;
+      }
+      const parts = (item as { parts?: unknown }).parts;
+      if (Array.isArray(parts)) {
+        const joined = parts
+          .filter(
+            (part): part is { type: "text"; text: string } =>
+              Boolean(part) &&
+              typeof part === "object" &&
+              (part as { type?: unknown }).type === "text" &&
+              typeof (part as { text?: unknown }).text === "string",
+          )
+          .map((part) => part.text)
+          .join("")
+          .trim();
+        if (joined) return joined.slice(0, 2000);
+      }
+      if (typeof (item as { content?: unknown }).content === "string") {
+        const text = (item as { content: string }).content.trim();
+        if (text) return text.slice(0, 2000);
+      }
     }
+    return "";
+  };
+  return readLastUser(body.messages) || readLastUser(body.history);
+};
+
+const createDeterministicCrisisResponse = (request: Request): Response => {
+  const crisisMessage = buildCrisisSupportMessage();
+  if (request.headers.get("x-agent-stream") === "1") {
+    async function* crisisParts() {
+      yield {
+        type: "tool_start",
+        toolName: "cbt_safety_triage",
+        inputSummary: "急性危机安全分诊",
+      };
+      yield {
+        type: "tool_result",
+        toolName: "cbt_safety_triage",
+        inputSummary: "急性危机安全分诊",
+        status: "success",
+        summary: "已触发危机安全分诊 · 置顶 12356 / 400-161-9995 援助热线",
+      };
+      yield { type: "text-delta", textDelta: crisisMessage };
+    }
+    return createAgentEventStreamResponse({ fullStream: crisisParts() });
   }
-  return true;
+  return noStore({
+    content: crisisMessage,
+    model: "safety-guard",
+    usage: null,
+    crisisGuard: true,
+  });
 };
 
 const isWorkbenchMode = (value: unknown): value is WorkbenchMode =>
@@ -101,6 +148,13 @@ export async function POST(request: Request) {
         );
       }
       return noStore({ error: "请求体格式无效。" }, { status: 400 });
+    }
+
+    // Clinical safety short-circuit: acute crisis messages must ALWAYS receive
+    // immediate 24h hotline guidance without being blocked by auth/guest-trial
+    // 401 gates, without consuming guest or paid quota, and without relying on an LLM.
+    if (detectCrisisSignal(extractIncomingUserText(body))) {
+      return createDeterministicCrisisResponse(request);
     }
 
     if (!accessToken) {
@@ -299,14 +353,16 @@ export async function POST(request: Request) {
       };
       const result = streamAgentAnalysis(analysisPayload, {
         abortSignal: request.signal,
+        ...(isGuestCbtTrial ? { maxSteps: 2 } : {}),
         onChunk: () => { delivered = true; },
+        onResetDelivery: () => { delivered = false; },
         onFinish: async () => settle(),
         onError: async () => { await settle(); },
         onAbort: async () => { await settle(); },
       });
       const streamResponse = createAgentEventStreamResponse(result as { fullStream: AsyncIterable<unknown> });
       if (isGuestCbtTrial) {
-        streamResponse.headers.append("Set-Cookie", GUEST_CBT_COOKIE_HEADER);
+        streamResponse.headers.append("Set-Cookie", buildGuestCbtCookieHeader(request));
       }
       return streamResponse;
     }
@@ -317,7 +373,7 @@ export async function POST(request: Request) {
 
     if (isGuestCbtTrial) {
       const response = noStore({ ...result, usage: null, guestTrial: true });
-      response.headers.append("Set-Cookie", GUEST_CBT_COOKIE_HEADER);
+      response.headers.append("Set-Cookie", buildGuestCbtCookieHeader(request));
       return response;
     }
 

@@ -51,9 +51,28 @@ describe("wellbeing daily pulse & CBT counseling", () => {
     expect(thoughtPrompt).toContain("替代视角：他可能正在开会");
   });
 
-  it("detects acute crisis signals without flagging normal anxiety", () => {
+  it("detects acute crisis signals (CN + EN) with clause-aware negation filtering", () => {
     expect(detectCrisisSignal("最近工作压力很大有点焦虑")).toBe(false);
     expect(detectCrisisSignal("我活不下去了想轻生")).toBe(true);
+    // Expanded Chinese crisis triggers
+    expect(detectCrisisSignal("今天真的好想死")).toBe(true);
+    expect(detectCrisisSignal("不如死了算了")).toBe(true);
+    expect(detectCrisisSignal("想烧炭了断")).toBe(true);
+    expect(detectCrisisSignal("想去服毒结束这一切")).toBe(true);
+    expect(detectCrisisSignal("感觉活着不如死")).toBe(true);
+    // English crisis triggers
+    expect(detectCrisisSignal("I am thinking about suicide lately")).toBe(true);
+    expect(detectCrisisSignal("Having urges for self-harm tonight")).toBe(true);
+    expect(detectCrisisSignal("I want to kill myself")).toBe(true);
+    // Negation awareness — no false positives on clinical denials
+    expect(detectCrisisSignal("我没有任何自杀念头")).toBe(false);
+    expect(detectCrisisSignal("我没有自杀或自残念头，只是最近很疲惫")).toBe(false);
+    expect(detectCrisisSignal("我不想死，只是工作太累了")).toBe(false);
+    expect(detectCrisisSignal("I have no suicidal thoughts")).toBe(false);
+    expect(detectCrisisSignal("I am not suicidal and don't want to kill myself")).toBe(false);
+    // Mixed clause safety: past negation must NOT mask an active crisis clause
+    expect(detectCrisisSignal("我以前没有自杀念头，但今天真的活不下去了")).toBe(true);
+    expect(detectCrisisSignal("我无时无刻不想死")).toBe(true);
   });
 
   it("computes consecutive mood streaks and 7-day sparkline windows", () => {

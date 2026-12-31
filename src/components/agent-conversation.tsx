@@ -5,7 +5,7 @@ import { AgentMarkdown } from "./agent-markdown";
 import { BreathingRing } from "./breathing-ring";
 import type { InspectorPanelProps } from "./inspector-panel";
 import { hasActiveDialog } from "@/lib/a11y/dialog";
-import type { AgentConversationMessage, AgentConversationMode, AgentStreamEvent, AgentToolEvent } from "@/lib/agent/chat";
+import type { AgentChartUpdate, AgentConversationMessage, AgentConversationMode, AgentStreamEvent, AgentToolEvent } from "@/lib/agent/chat";
 import {
   buildAssessmentBaziUrl,
   buildAssessmentMoodUrl,
@@ -55,6 +55,87 @@ const CONVERSATION_MODE_TABS: ReadonlyArray<readonly [AgentConversationMode, str
   ["calibration", "出生校时"],
   ["recalculate", "重新排盘"],
 ];
+
+const TOOL_DISPLAY_LABELS: Record<string, string> = {
+  cross_verify_systems: "跨体系校核 · 八字×紫微×奇门",
+  search_classical_canons: "五部典籍检索",
+  analyze_timeline_window: "7年流年时间窗精算",
+  cbt_safety_triage: "CBT 认知重构与安全分诊",
+  recalculate_chart: "重新排盘",
+  calibrate_birth_time: "多时辰校时",
+  calculate_chart: "重新排盘",
+};
+
+function getToolDisplayLabel(toolName: string): string {
+  return TOOL_DISPLAY_LABELS[toolName] ?? toolName;
+}
+
+type ToolTraceStep = {
+  key: string;
+  toolName: string;
+  label: string;
+  status: "running" | "success" | "error";
+  summary: string;
+  chartUpdate?: AgentChartUpdate;
+};
+
+function buildToolTraceSteps(events: readonly AgentToolEvent[]): ToolTraceStep[] {
+  const steps: ToolTraceStep[] = [];
+  for (let i = 0; i < events.length; i += 1) {
+    const event = events[i];
+    if (event.type === "tool_start") {
+      steps.push({
+        key: `${event.toolName}-${i}`,
+        toolName: event.toolName,
+        label: getToolDisplayLabel(event.toolName),
+        status: "running",
+        summary: event.inputSummary ? `已校验参数（${event.inputSummary}）` : "正在推演…",
+      });
+    } else if (event.type === "tool_result") {
+      const matchIdx = [...steps]
+        .reverse()
+        .findIndex((s) => s.toolName === event.toolName && s.status === "running");
+      if (matchIdx >= 0) {
+        const target = steps[steps.length - 1 - matchIdx];
+        target.status = event.status;
+        target.summary = event.summary;
+      } else {
+        steps.push({
+          key: `${event.toolName}-${i}`,
+          toolName: event.toolName,
+          label: getToolDisplayLabel(event.toolName),
+          status: event.status,
+          summary: event.summary,
+        });
+      }
+    } else if (event.type === "chart_update") {
+      const targetName = event.calibration ? "calibrate_birth_time" : "recalculate_chart";
+      const matchIdx = [...steps]
+        .reverse()
+        .findIndex(
+          (s) =>
+            (s.toolName === targetName || s.toolName === "calculate_chart") &&
+            !s.chartUpdate,
+        );
+      if (matchIdx >= 0) {
+        const target = steps[steps.length - 1 - matchIdx];
+        target.status = "success";
+        target.summary = event.summary;
+        target.chartUpdate = event;
+      } else {
+        steps.push({
+          key: `chart-update-${i}`,
+          toolName: targetName,
+          label: event.calibration ? "多时辰校时" : "盘面已更新",
+          status: "success",
+          summary: event.summary,
+          chartUpdate: event,
+        });
+      }
+    }
+  }
+  return steps.slice(-8);
+}
 
 type SavedAgentSession = {
   id: string;
@@ -187,6 +268,23 @@ function subscribeSavedSessions(onChange: () => void): () => void {
 function TextPart({ text }: TextMessagePartProps) { return <AgentMarkdown content={text} />; }
 function UserMessage() { return <MessagePrimitive.Root className={styles.user}><small>你</small><MessagePrimitive.Parts components={{Text:TextPart}} /></MessagePrimitive.Root>; }
 function AssistantMessage() { return <MessagePrimitive.Root className={styles.answer}><small>知几</small><MessagePrimitive.Parts components={{Text:TextPart}} /><MessagePrimitive.Error><ErrorPrimitive.Root className={styles.error}><ErrorPrimitive.Message /></ErrorPrimitive.Root></MessagePrimitive.Error><ActionBarPrimitive.Root className={styles.messageActions}><ActionBarPrimitive.Copy>复制</ActionBarPrimitive.Copy><ActionBarPrimitive.Reload>重新生成 ↻</ActionBarPrimitive.Reload></ActionBarPrimitive.Root></MessagePrimitive.Root>; }
+
+export function parseAgentNdjsonLines(raw: string): AgentStreamEvent[] {
+  const events: AgentStreamEvent[] = [];
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    try {
+      const parsed = JSON.parse(trimmed) as unknown;
+      if (parsed && typeof parsed === "object" && typeof (parsed as { type?: unknown }).type === "string") {
+        events.push(parsed as AgentStreamEvent);
+      }
+    } catch {
+      // Ignore malformed/partial NDJSON lines rather than aborting a healthy stream.
+    }
+  }
+  return events;
+}
 
 export function runWhenThreadReady(runtime: AssistantRuntime, callback: () => void) {
   let active = true;
@@ -364,6 +462,24 @@ export function AgentConversation(props: InspectorPanelProps) {
   };
   const [toolStatus, setToolStatus] = useState("");
   const [toolEvents, setToolEvents] = useState<AgentToolEvent[]>(() => [...(props.toolEvents ?? [])]);
+  const [traceOpen, setTraceOpen] = useState<boolean>(() =>
+    Boolean(props.toolEvents?.some((e) => e.type === "tool_start" || e.type === "chart_update")),
+  );
+  const prevModePairRef = useRef<{ mode: string; conversationMode: AgentConversationMode }>({
+    mode: props.mode,
+    conversationMode,
+  });
+  useEffect(() => {
+    if (
+      prevModePairRef.current.mode !== props.mode ||
+      prevModePairRef.current.conversationMode !== conversationMode
+    ) {
+      prevModePairRef.current = { mode: props.mode, conversationMode };
+      setToolEvents([]);
+      setToolStatus("");
+      setTraceOpen(false);
+    }
+  }, [props.mode, conversationMode]);
   const loadedCloudKeys = useRef(new Set<string>());
   useEffect(() => {
     if (props.platformStatus !== "authenticated" || !props.agentStreamConfig || loadedCloudKeys.current.has(storageKey)) return;
@@ -500,7 +616,10 @@ export function AgentConversation(props: InspectorPanelProps) {
       setComposerDraftState({ mode: current.mode, text: "" });
       if (!config) { current.onAgentQuestionChange(question); current.onAgentAnalyze(question); return; }
       config.onStart();
+      setToolEvents([]);
+      setToolStatus("");
       let text = "";
+      let turnHasChartUpdate = false;
       try {
         const requestHistory = isGuestCbtEligible
           ? []
@@ -538,34 +657,72 @@ export function AgentConversation(props: InspectorPanelProps) {
         }
         if (!response.body) throw new Error("未收到回答流。");
         const reader = response.body.getReader(); const decoder = new TextDecoder(); let pending = "";
+        const handleStreamEvent = (event: AgentStreamEvent): boolean => {
+          if (event.type === "tool_start" || event.type === "tool_result" || event.type === "chart_update") {
+            setToolEvents((prev) => [...prev, event].slice(-16));
+            config.onToolEvent?.(event);
+            current.onToolEvent?.(event);
+          }
+          if (event.type === "text_delta") {
+            text += event.text;
+            return true;
+          }
+          if (event.type === "tool_start") {
+            setTraceOpen(true);
+            setToolStatus(`正在执行 ${getToolDisplayLabel(event.toolName)}…`);
+          }
+          if (event.type === "tool_result") {
+            setToolStatus(
+              event.status === "error"
+                ? `${getToolDisplayLabel(event.toolName)}已降级：${event.summary}`
+                : `${getToolDisplayLabel(event.toolName)} · ${event.summary}`,
+            );
+          }
+          if (event.type === "chart_update") {
+            turnHasChartUpdate = true;
+            setTraceOpen(true);
+            setToolStatus(event.summary);
+            config.onChartContextUpdate?.(event);
+          }
+          if (event.type === "message_done") {
+            setToolStatus("");
+            if (!turnHasChartUpdate) {
+              setTraceOpen(false);
+            }
+          }
+          if (event.type === "error") throw new Error(event.message);
+          return false;
+        };
+        let streamCompleted = false;
         try {
           while (true) {
             const chunk = await reader.read();
-            if (chunk.done) break;
+            if (chunk.done) {
+              streamCompleted = true;
+              break;
+            }
             pending += decoder.decode(chunk.value, { stream: true });
-            const lines = pending.split("\n"); pending = lines.pop() ?? "";
-            for (const line of lines) {
-              if (!line.trim()) continue;
-              const event = JSON.parse(line) as AgentStreamEvent;
-              if (event.type === "tool_start" || event.type === "tool_result" || event.type === "chart_update") {
-                setToolEvents((current) => [...current, event].slice(-8));
-                config.onToolEvent?.(event);
-                current.onToolEvent?.(event);
+            const lines = pending.split(/\r?\n/); pending = lines.pop() ?? "";
+            for (const event of parseAgentNdjsonLines(lines.join("\n"))) {
+              if (handleStreamEvent(event)) {
+                yield { content: [{ type: "text", text }] };
               }
-              if (event.type === "text_delta") { text += event.text; yield { content: [{ type: "text", text }] }; }
-              if (event.type === "tool_start") setToolStatus(`正在调用 ${event.toolName}…`);
-              if (event.type === "tool_result") setToolStatus(event.status === "error" ? `工具失败：${event.summary}` : event.summary);
-              if (event.type === "chart_update") { setToolStatus(event.summary); config.onChartContextUpdate?.(event); }
-              if (event.type === "message_done") setToolStatus("");
-              if (event.type === "error") throw new Error(event.message);
             }
           }
           pending += decoder.decode();
           if (pending.trim()) {
-            const event = JSON.parse(pending) as AgentStreamEvent;
-            if (event.type === "text_delta") { text += event.text; yield { content: [{ type: "text", text }] }; }
+            for (const event of parseAgentNdjsonLines(pending)) {
+              if (handleStreamEvent(event)) {
+                yield { content: [{ type: "text", text }] };
+              }
+            }
           }
-        } finally { reader.releaseLock(); }
+        } finally {
+          if (!streamCompleted) {
+            await reader.cancel().catch(() => {});
+          }
+          reader.releaseLock();
+        }
         if (abortSignal.aborted) return;
         if (!text.trim()) throw new Error("未收到有效回答，请重试。");
         if (isGuestCbtEligible) {
@@ -774,6 +931,10 @@ export function AgentConversation(props: InspectorPanelProps) {
     };
   }, [conversationMode, props.agentConversation.length, props.mode, runtime]);
 
+  const traceSteps = buildToolTraceSteps(toolEvents);
+  const traceRunningStep = [...traceSteps].reverse().find((step) => step.status === "running") ?? null;
+  const traceHasError = traceSteps.some((step) => step.status === "error");
+
   return <AssistantRuntimeProvider runtime={runtime}><ThreadPrimitive.Root className={styles.root} data-agent-conversation="root" data-calm-focus={isCalmFocusActive ? "true" : undefined}>
     <header className={styles.head} data-merged-header={props.onClose ? "true" : undefined}>
       <div><h3>{props.agentTitle ?? "盘面解读"}</h3></div>
@@ -814,7 +975,7 @@ export function AgentConversation(props: InspectorPanelProps) {
         ) : null}
       </div>
     </header>
-    {historyOpen ? <aside className={styles.history}><div className={styles.historyHead}><strong>历史会话</strong><button type="button" onClick={() => { activeSessionRef.current = null; setActiveSessionState(null); setComposerDraft(""); cancelRenameSession(); runtime.thread.reset([]); setHistoryOpen(false); }}>新建</button></div>{savedSessions.length ? savedSessions.map((session) => <div className={`${styles.historyRow} ${activeSessionIdState === session.id ? styles.historyCurrent : ""}`} key={session.id}>{renamingSessionId === session.id ? <div className={styles.historyRenameRow}><input className={styles.historyRenameInput} value={renameSessionDraft} autoFocus aria-label="重命名会话名称" onChange={(event) => setRenameSessionDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); commitRenameSession(session); } if (event.key === "Escape") { event.preventDefault(); cancelRenameSession(); } }} /><button type="button" disabled={!renameSessionDraft.trim()} onClick={() => commitRenameSession(session)}>保存</button><button type="button" onClick={cancelRenameSession}>取消</button></div> : <><button type="button" className={styles.historyItem} onClick={() => { activeSessionRef.current = { mode: props.mode, id: session.id }; setActiveSessionState({ mode: props.mode, id: session.id }); runtime.thread.reset(session.messages.map((m) => ({ role: m.role, content: m.content }))); setHistoryOpen(false); }}><strong>{session.title}</strong><small>{activeSessionIdState === session.id ? "当前会话 · " : ""}{session.status === "archived" ? "已归档 · " : ""}{new Date(session.updatedAt).toLocaleString("zh-CN")}</small></button><div className={styles.historyActions}><button type="button" aria-label="重命名会话" onClick={() => startRenameSession(session)}>改名</button><button type="button" aria-label="归档会话" onClick={() => archiveSession(session)}>归档</button><button type="button" aria-label="删除会话" onClick={() => void deleteSession(session)}>删除</button></div></>}</div>) : <small className={styles.historyEmpty}>暂无历史会话</small>}</aside> : null}
+    {historyOpen ? <aside className={styles.history}><div className={styles.historyHead}><strong>历史会话</strong><button type="button" onClick={() => { activeSessionRef.current = null; setActiveSessionState(null); setComposerDraft(""); cancelRenameSession(); setToolEvents([]); setToolStatus(""); setTraceOpen(false); runtime.thread.reset([]); setHistoryOpen(false); }}>新建</button></div>{savedSessions.length ? savedSessions.map((session) => <div className={`${styles.historyRow} ${activeSessionIdState === session.id ? styles.historyCurrent : ""}`} key={session.id}>{renamingSessionId === session.id ? <div className={styles.historyRenameRow}><input className={styles.historyRenameInput} value={renameSessionDraft} autoFocus aria-label="重命名会话名称" onChange={(event) => setRenameSessionDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); commitRenameSession(session); } if (event.key === "Escape") { event.preventDefault(); cancelRenameSession(); } }} /><button type="button" disabled={!renameSessionDraft.trim()} onClick={() => commitRenameSession(session)}>保存</button><button type="button" onClick={cancelRenameSession}>取消</button></div> : <><button type="button" className={styles.historyItem} onClick={() => { activeSessionRef.current = { mode: props.mode, id: session.id }; setActiveSessionState({ mode: props.mode, id: session.id }); setToolEvents([]); setToolStatus(""); setTraceOpen(false); runtime.thread.reset(session.messages.map((m) => ({ role: m.role, content: m.content }))); setHistoryOpen(false); }}><strong>{session.title}</strong><small>{activeSessionIdState === session.id ? "当前会话 · " : ""}{session.status === "archived" ? "已归档 · " : ""}{new Date(session.updatedAt).toLocaleString("zh-CN")}</small></button><div className={styles.historyActions}><button type="button" aria-label="重命名会话" onClick={() => startRenameSession(session)}>改名</button><button type="button" aria-label="归档会话" onClick={() => archiveSession(session)}>归档</button><button type="button" aria-label="删除会话" onClick={() => void deleteSession(session)}>删除</button></div></>}</div>) : <small className={styles.historyEmpty}>暂无历史会话</small>}</aside> : null}
     <div
       className={styles.modeRail}
       data-compact-tabs={visibleModeTabs.length === 3 ? "true" : undefined}
@@ -1210,7 +1371,97 @@ export function AgentConversation(props: InspectorPanelProps) {
         </div>
       </div>
     ) : null}
-    {toolEvents.some((event) => event.type === "tool_start" || event.type === "tool_result" || event.type === "chart_update") ? <div className={styles.toolCards} aria-label="工具调用记录">{toolEvents.filter((event) => event.type === "tool_start" || event.type === "tool_result" || event.type === "chart_update").slice(-4).map((event, index) => <div className={styles.toolCard} key={`${event.type}-${index}`}><strong>{event.type === "tool_start" ? `调用 ${event.toolName}` : event.type === "tool_result" ? `${event.toolName} · ${event.status === "success" ? "完成" : "失败"}` : "盘面已更新"}</strong><span>{event.type === "tool_start" ? `关键参数：${event.inputSummary ?? "参数已校验"}` : event.summary}</span>{event.type === "chart_update" && event.calibration ? <><small>候选时辰：{event.calibration.candidates.map((candidate: { time: string }) => candidate.time).join("、")}。{event.calibration.evidence ? `已确认：${event.calibration.evidence}。` : ""}{event.calibration.instruction}</small><div className={styles.toolCardActions}>{event.calibration.candidates.map((candidate) => <button type="button" key={candidate.time} onClick={() => props.onChartContextUpdate?.({ ...event, profile: candidate.profile, structuredText: candidate.structuredText, jsonPayload: candidate.jsonPayload })}>应用 {candidate.time}</button>)}</div></> : null}{event.type === "chart_update" ? <div className={styles.toolCardActions}><button type="button" onClick={() => props.onChartContextUpdate?.(event)}>应用到当前盘面</button><button type="button" onClick={() => props.agentStreamConfig?.onRestoreChartContext?.()}>恢复上一盘面</button></div> : null}</div>)}</div> : null}
+    {traceSteps.length > 0 ? (
+      <section className={styles.toolCards} aria-label="Agent 推演轨迹">
+        <button
+          type="button"
+          className={styles.traceHeader}
+          aria-expanded={traceOpen}
+          onClick={() => setTraceOpen((open) => !open)}
+        >
+          <span className={styles.traceHeaderMain}>
+            <span
+              className={
+                traceRunningStep
+                  ? styles.traceDotRunning
+                  : traceHasError
+                    ? styles.traceDotError
+                    : styles.traceDotDone
+              }
+              aria-hidden="true"
+            />
+            <strong>Agent 推演轨迹 · {traceSteps.length} 步</strong>
+            <span className={styles.traceHeaderHint}>
+              {traceRunningStep
+                ? `正在执行：${traceRunningStep.label}`
+                : traceSteps.at(-1)?.label ?? "已完成"}
+            </span>
+          </span>
+          <span className={styles.traceChevron}>{traceOpen ? "收起 ▴" : "展开 ▾"}</span>
+        </button>
+        {traceOpen ? (
+          <div className={styles.traceList}>
+            {traceSteps.map((step) => (
+              <div className={styles.toolCard} key={step.key} data-status={step.status}>
+                <div className={styles.toolCardHead}>
+                  <strong>{step.label}</strong>
+                  <span
+                    className={
+                      step.status === "running"
+                        ? styles.traceBadgeRunning
+                        : step.status === "error"
+                          ? styles.traceBadgeError
+                          : styles.traceBadgeSuccess
+                    }
+                  >
+                    {step.status === "running" ? "推演中" : step.status === "error" ? "已降级" : "已完成"}
+                  </span>
+                </div>
+                <span className={styles.toolCardSummary}>{step.summary}</span>
+                {step.chartUpdate?.calibration ? (
+                  <>
+                    <small>
+                      候选时辰：{step.chartUpdate.calibration.candidates.map((candidate) => candidate.time).join("、")}。
+                      {step.chartUpdate.calibration.evidence ? `已确认：${step.chartUpdate.calibration.evidence}。` : ""}
+                      {step.chartUpdate.calibration.instruction}
+                    </small>
+                    <div className={styles.toolCardActions}>
+                      {step.chartUpdate.calibration.candidates.map((candidate) => (
+                        <button
+                          type="button"
+                          key={candidate.time}
+                          onClick={() =>
+                            step.chartUpdate &&
+                            props.onChartContextUpdate?.({
+                              ...step.chartUpdate,
+                              profile: candidate.profile,
+                              structuredText: candidate.structuredText,
+                              jsonPayload: candidate.jsonPayload,
+                            })
+                          }
+                        >
+                          应用 {candidate.time}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : null}
+                {step.chartUpdate ? (
+                  <div className={styles.toolCardActions}>
+                    <button type="button" onClick={() => step.chartUpdate && props.onChartContextUpdate?.(step.chartUpdate)}>
+                      应用到当前盘面
+                    </button>
+                    <button type="button" onClick={() => props.agentStreamConfig?.onRestoreChartContext?.()}>
+                      恢复上一盘面
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            ))}
+          </div>
+        ) : null}
+      </section>
+    ) : null}
     <ThreadPrimitive.Viewport
       ref={viewportRef}
       autoScroll={props.agentConversation.length > 0 || Boolean(props.agentLoading) || Boolean(toolStatus)}

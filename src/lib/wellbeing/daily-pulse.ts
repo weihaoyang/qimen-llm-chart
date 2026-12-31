@@ -242,11 +242,75 @@ export const CRISIS_HOTLINES = [
   { name: "希望24热线", number: "400-161-9995", note: "24小时危机干预" },
 ] as const;
 
-const CRISIS_SIGNAL_RE = /(自杀|轻生|不想活|活不下去|结束生命|割腕|跳楼|自残|伤害自己|告别世界|遗书)/i;
+export const CRISIS_HOTLINE_FOOTER = [
+  "",
+  "---",
+  "**24 小时免费心理危机援助渠道**：",
+  `- **${CRISIS_HOTLINES[0].name}**：**${CRISIS_HOTLINES[0].number}**（${CRISIS_HOTLINES[0].note}）`,
+  `- **${CRISIS_HOTLINES[1].name}**：**${CRISIS_HOTLINES[1].number}**（${CRISIS_HOTLINES[1].note}）`,
+  "- 若正处于紧急危险中，请立即联系身边信任的人或拨打 **120 / 110**。",
+].join("\n");
+
+export function buildCrisisSupportMessage(): string {
+  return [
+    "听到你此刻正在承受这么沉重的痛苦，我非常在意你的安全。你不需要一个人扛过这一刻。",
+    "",
+    "请先暂停手头的一切分析或决定，立刻联系可以实时陪伴你的专业援助渠道：",
+    `- **${CRISIS_HOTLINES[0].name}**：**${CRISIS_HOTLINES[0].number}**（${CRISIS_HOTLINES[0].note}）`,
+    `- **${CRISIS_HOTLINES[1].name}**：**${CRISIS_HOTLINES[1].number}**（${CRISIS_HOTLINES[1].note}）`,
+    "- 如果此刻已有紧急危险，请立即拨打 **120** 或 **110**，或给身边信任的亲友发一条消息，请对方此刻陪在你身边。",
+    "",
+    "现在可以先做一个很小的动作：离开让你感到危险的物品或环境，喝一口温水，试着慢慢吸气 4 秒、呼气 6 秒，同时拨通 **12356** 或 **400-161-9995**。",
+    "",
+    "> 说明：AI 情绪陪伴仅作日常自我觉察参考，无法替代专业心理危机干预或医疗紧急救助。",
+  ].join("\n");
+}
+
+const CRISIS_SIGNAL_GLOBAL_RE =
+  /(?:自杀|轻生|不想活|活不下去|结束生命|结束自己|割腕|跳楼|跳河|跳桥|上吊|烧炭|服毒|吞药|吞安眠药|自残|伤害自己|告别世界|遗书|想死|去死|了断|不如死|寻死|寻短见|不想醒来|一死了之|死了算了|离开这个世界|\bsuicid(?:e|al)\b|\bself[- ]?harm(?:ing)?\b|\bkill(?:ing)?\s+myself\b|\bend(?:ing)?\s+my\s+life\b|\bwant(?:ing)?\s+to\s+die\b|\bhurt(?:ing)?\s+myself\b|\btake\s+my\s+own\s+life\b)/gi;
+
+const CRISIS_CLAUSE_SPLIT_RE = /[。！？!?；;，,\r\n]+/;
+
+const ZH_DOUBLE_NEGATION_RE = /(?:无时无刻不|不是不|并非不|并不是不)\s*$/;
+
+const ZH_DIRECT_NEGATION_RE =
+  /(?:没有任何|无任何|没有|从未|从没|绝不会|绝不|不会|并无|毫无|否认|并不是|并非|不是|没|不|无)(?:任何|一点|丝毫|真的|真|曾|过|想过|想|要|打算|计划|有|存在|产生|出现|这种|此类|这方面|相关){0,4}\s*$/;
+
+const ZH_COORDINATED_NEGATION_RE =
+  /(?:没有任何|无任何|没有|从未|从没|并无|毫无|否认|并非|没|不|无)(?:任何|一点|丝毫|过|想过|有)?[^但可却而]{0,12}[或和及与、]\s*$/;
+
+const EN_DIRECT_NEGATION_RE =
+  /\b(?:no|not|never|none|without|deny|denies|denied|don't|dont|do\s+not|didn't|didnt|did\s+not|won't|wont|will\s+not|cannot|can't|cant)\b(?:\s+(?:any|have|having|feel|feeling|want(?:\s+to)?|wanting(?:\s+to)?|plan(?:\s+to)?|planning(?:\s+to)?|going\s+to|trying\s+to|think|thinking|thoughts?\s+of|ideation\s+of|really|actually|ever|at\s+all)){0,4}\s*$/i;
+
+const EN_COORDINATED_NEGATION_RE =
+  /\b(?:no|not|never|without|deny|denies|denied|don't|dont|do\s+not)\b(?:\s+(?!but\b|however\b|yet\b|though\b)[a-z'-]+){0,6}\s+(?:or|nor)\s*$/i;
+
+function isNegatedBeforeMatch(prefix: string): boolean {
+  const trimmed = prefix.trimEnd();
+  if (!trimmed) return false;
+  if (ZH_DOUBLE_NEGATION_RE.test(trimmed)) return false;
+  if (ZH_DIRECT_NEGATION_RE.test(trimmed)) return true;
+  if (ZH_COORDINATED_NEGATION_RE.test(trimmed)) return true;
+  if (EN_DIRECT_NEGATION_RE.test(prefix)) return true;
+  if (EN_COORDINATED_NEGATION_RE.test(prefix)) return true;
+  return false;
+}
 
 export function detectCrisisSignal(text: string): boolean {
   if (!text) return false;
-  return CRISIS_SIGNAL_RE.test(text);
+  const clauses = text.split(CRISIS_CLAUSE_SPLIT_RE);
+  for (const clause of clauses) {
+    if (!clause.trim()) continue;
+    CRISIS_SIGNAL_GLOBAL_RE.lastIndex = 0;
+    let match: RegExpExecArray | null;
+    while ((match = CRISIS_SIGNAL_GLOBAL_RE.exec(clause)) !== null) {
+      const prefix = clause.slice(0, match.index);
+      if (!isNegatedBeforeMatch(prefix)) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 export const MOOD_STORAGE_KEY = "zhiji.wellbeing.mood-history.v1";

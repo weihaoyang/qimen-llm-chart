@@ -882,6 +882,17 @@
   outline-offset: 2px;
 }
 
+@keyframes tracePulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.42;
+    transform: scale(0.84);
+  }
+}
+
 .toolStatus {
   margin: 4px 0 12px;
   padding: 8px 12px;
@@ -893,26 +904,166 @@
 }
 
 .toolCards {
+  flex: 0 0 auto;
   display: grid;
-  gap: 8px;
+  gap: 6px;
   margin: 8px 12px 0;
-  padding: 8px;
-  border: 1px solid rgba(24, 33, 47, 0.12);
-  border-radius: 10px;
+  padding: 6px 8px;
+  border: 1px solid rgba(24, 33, 47, 0.14);
+  border-left: 3px solid #18212f;
+  border-radius: 8px;
   background: #f5f1e7;
+}
+
+.root .traceHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 2px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+  font-size: 12px;
+  color: #18212f;
+}
+
+.root .traceHeader:hover {
+  background: rgba(24, 33, 47, 0.04);
+}
+
+.traceHeaderMain {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.traceHeaderMain strong {
+  flex: 0 0 auto;
+  font-family: "Noto Serif SC", "Songti SC", Georgia, serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: #18212f;
+  font-variant-numeric: tabular-nums;
+}
+
+.traceHeaderHint {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  color: #544e43;
+}
+
+.traceChevron {
+  flex: 0 0 auto;
+  font-size: 11px;
+  font-weight: 600;
+  color: #1d5c58;
+  white-space: nowrap;
+}
+
+.traceDotRunning,
+.traceDotDone,
+.traceDotError {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+}
+
+.traceDotRunning {
+  background: #d4a23c;
+  box-shadow: 0 0 0 2px rgba(212, 162, 60, 0.24);
+  animation: tracePulse 1.3s ease-in-out infinite;
+}
+
+.traceDotDone {
+  background: #1d5c58;
+}
+
+.traceDotError {
+  background: #b43b2b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .traceDotRunning {
+    animation: none;
+  }
+}
+
+.traceList {
+  display: grid;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding-top: 4px;
+  border-top: 1px solid rgba(24, 33, 47, 0.08);
 }
 
 .toolCard {
   display: grid;
   gap: 4px;
-  padding: 8px 12px;
+  padding: 7px 10px;
+  border: 1px solid rgba(24, 33, 47, 0.08);
   border-radius: 6px;
   background: #fffef9;
   font-size: 12px;
 }
 
-.toolCard span {
+.toolCardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.toolCardHead strong {
+  font-size: 12px;
+  font-weight: 650;
+  color: #18212f;
+}
+
+.traceBadgeRunning,
+.traceBadgeSuccess,
+.traceBadgeError {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.traceBadgeRunning {
+  background: #fbf3dc;
+  color: #7a5410;
+  border: 1px solid rgba(212, 162, 60, 0.36);
+}
+
+.traceBadgeSuccess {
+  background: #edf5f3;
+  color: #164b47;
+  border: 1px solid rgba(29, 92, 88, 0.24);
+}
+
+.traceBadgeError {
+  background: #fdf2f0;
+  color: #8f2a1d;
+  border: 1px solid rgba(180, 59, 43, 0.3);
+}
+
+.toolCardSummary {
   color: #544e43;
+  font-size: 11.5px;
+  line-height: 1.45;
 }
 
 .toolCard small {
@@ -922,7 +1073,8 @@
 
 .toolCardActions {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 6px;
   margin-top: 4px;
 }
 
@@ -1749,6 +1901,13 @@
     padding: 0 14px;
     border-radius: 8px;
     font-size: 13px;
+  }
+  .toolCards {
+    margin: 6px 12px 0;
+    padding: 5px 8px;
+  }
+  .traceList {
+    max-height: 152px;
   }
   .handoffBar {
     flex: 0 0 auto;

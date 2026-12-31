@@ -55,6 +55,7 @@ vi.mock("@/lib/agent/chat", () => ({
 }));
 
 import { POST } from "./route";
+import { resetGuestCbtRateLimiterForTest } from "@/lib/agent/guest-cbt";
 import { PlatformServerRequestError } from "@/lib/platform/server";
 import { UserFacingError } from "@/lib/user-facing-error";
 
@@ -74,6 +75,7 @@ const validAccountRequest = () =>
 
 describe("POST /api/agent", () => {
   beforeEach(() => {
+    resetGuestCbtRateLimiterForTest();
     readBearerTokenMock.mockReset();
     readBearerTokenMock.mockReturnValue("token-1");
     readCookieValueMock.mockReset();
@@ -335,6 +337,7 @@ describe("POST /api/agent", () => {
 describe("POST /api/agent (streaming settle)", () => {
   type StreamCallbacks = {
     onChunk: () => void;
+    onResetDelivery?: () => void;
     onFinish: () => Promise<void> | void;
     onError: () => Promise<void> | void;
     onAbort: () => Promise<void> | void;
@@ -361,7 +364,7 @@ describe("POST /api/agent (streaming settle)", () => {
   };
 
   beforeEach(() => {
-    readBearerTokenMock.mockReset();
+    resetGuestCbtRateLimiterForTest();
     readBearerTokenMock.mockReset();
     readBearerTokenMock.mockReturnValue("token-1");
     readCookieValueMock.mockReset();
@@ -369,7 +372,9 @@ describe("POST /api/agent (streaming settle)", () => {
     reservePlatformUsageMock.mockReset();
     commitPlatformUsageMock.mockReset();
     releasePlatformUsageMock.mockReset();
+    requestAgentAnalysisMock.mockReset();
     streamAgentAnalysisMock.mockReset();
+    createAgentEventStreamResponseMock.mockClear();
   });
 
   it("commits a delivered analysis even when the client aborts before finish", async () => {
@@ -583,6 +588,120 @@ describe("POST /api/agent (streaming settle)", () => {
       }),
     );
     expect(malformed.status).toBe(400);
+    expect(reservePlatformUsageMock).not.toHaveBeenCalled();
+  });
+
+  it("adds Secure cookie attribute over HTTPS/x-forwarded-proto and blocks rotated leftmost XFF guest abuse", async () => {
+    readBearerTokenMock.mockReturnValue(null);
+    readCookieValueMock.mockReturnValue("");
+    requestAgentAnalysisMock.mockResolvedValue({ content: "温和陪伴回应。", model: "mock-model" });
+
+    // Send 5 requests with rotated leftmost spoofed XFF but same rightmost ingress IP
+    for (let i = 0; i < 5; i += 1) {
+      const res = await POST(
+        new Request("http://127.0.0.1:3000/api/agent", {
+          method: "POST",
+          headers: {
+            "x-forwarded-for": `192.0.2.${i + 1}, 203.0.113.99`,
+            "x-forwarded-proto": "https",
+          },
+          body: JSON.stringify({
+            mode: "qimen",
+            conversationMode: "counseling",
+            question: "最近有些压力",
+            structuredText: "structured",
+            jsonPayload: "{}",
+          }),
+        }),
+      );
+      expect(res.status).toBe(200);
+      expect(res.headers.get("set-cookie")).toContain("; Secure");
+    }
+
+    // 6th request with yet another spoofed leftmost IP is blocked by the rightmost real IP limit
+    const blocked = await POST(
+      new Request("http://127.0.0.1:3000/api/agent", {
+        method: "POST",
+        headers: {
+          "x-forwarded-for": "192.0.2.250, 203.0.113.99",
+          "x-forwarded-proto": "https",
+        },
+        body: JSON.stringify({
+          mode: "qimen",
+          conversationMode: "counseling",
+          question: "继续免费刷",
+          structuredText: "structured",
+          jsonPayload: "{}",
+        }),
+      }),
+    );
+    expect(blocked.status).toBe(401);
+    await expect(blocked.json()).resolves.toMatchObject({
+      reasonCode: "guest_cbt_trial_exhausted",
+    });
+  });
+
+  it("releases paid reservation when tool-step preamble triggers onResetDelivery and step 2 fails", async () => {
+    readBearerTokenMock.mockReturnValue("token-1");
+    reservePlatformUsageMock.mockResolvedValue({ reservation_id: "reservation-preamble" });
+    releasePlatformUsageMock.mockResolvedValue({ available: 1, reserved: 0, consumed: 0 });
+
+    const callbacks = await startStream();
+    callbacks.onChunk(); // Step 0 brief preamble
+    callbacks.onResetDelivery?.(); // Step 0 emitted tool_calls
+    await callbacks.onError(); // Step 1 upstream 502
+
+    expect(releasePlatformUsageMock).toHaveBeenCalledTimes(1);
+    expect(releasePlatformUsageMock).toHaveBeenCalledWith("token-1", "reservation-preamble", { metric: "analysis_turn" });
+    expect(commitPlatformUsageMock).not.toHaveBeenCalled();
+  });
+
+  it("bypasses guest CBT 401 gate for acute crisis messages and delivers 24h hotlines without consuming quota", async () => {
+    readBearerTokenMock.mockReturnValue(null);
+    readCookieValueMock.mockImplementation((_header: string | null, name: string) =>
+      name === "qmdj_cbt_guest_used" ? "1" : "",
+    );
+
+    const jsonCrisis = await POST(
+      new Request("http://localhost/api/agent", {
+        method: "POST",
+        headers: { Cookie: "qmdj_cbt_guest_used=1" },
+        body: JSON.stringify({
+          mode: "qimen",
+          conversationMode: "counseling",
+          question: "实在活不下去了，好想死",
+          history: [{ role: "user", content: "第一轮" }],
+          structuredText: "structured",
+          jsonPayload: "{}",
+        }),
+      }),
+    );
+
+    expect(jsonCrisis.status).toBe(200);
+    expect(jsonCrisis.headers.get("set-cookie")).toBeNull();
+    expect(reservePlatformUsageMock).not.toHaveBeenCalled();
+    expect(requestAgentAnalysisMock).not.toHaveBeenCalled();
+    const jsonBody = (await jsonCrisis.json()) as { content: string; crisisGuard: boolean };
+    expect(jsonBody.crisisGuard).toBe(true);
+    expect(jsonBody.content).toContain("12356");
+    expect(jsonBody.content).toContain("400-161-9995");
+
+    // Streaming crisis request also bypasses 401 cleanly
+    const streamCrisis = await POST(
+      new Request("http://localhost/api/agent", {
+        method: "POST",
+        headers: { Cookie: "qmdj_cbt_guest_used=1", "x-agent-stream": "1" },
+        body: JSON.stringify({
+          mode: "qimen",
+          conversationMode: "counseling",
+          question: "I want to kill myself tonight",
+          structuredText: "structured",
+          jsonPayload: "{}",
+        }),
+      }),
+    );
+    expect(streamCrisis.status).toBe(200);
+    expect(createAgentEventStreamResponseMock).toHaveBeenCalled();
     expect(reservePlatformUsageMock).not.toHaveBeenCalled();
   });
 });

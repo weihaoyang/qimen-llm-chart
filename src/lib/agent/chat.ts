@@ -1,18 +1,14 @@
 import type { WorkbenchMode } from "@/lib/workbench/types";
+import { reportSwallowedError } from "@/lib/internal-log";
 import { UserFacingError } from "@/lib/user-facing-error";
+import { buildCrisisSupportMessage, detectCrisisSignal } from "@/lib/wellbeing/daily-pulse";
 import { selectBaziClassicsContext } from "./bazi-classics";
 import { BAZI_SYSTEM_PROMPT } from "./bazi-guidance";
 import { formatAgentSkillsPrompt, selectAgentSkills } from "./skills";
 import { isolateUntrustedPayload, UNTRUSTED_PAYLOAD_PROTOCOL } from "./prompt-isolation";
-import { jsonSchema, tool } from "ai";
-import { normalizeProfileInput, type ProfileInput } from "@/lib/profile";
-import { buildBaziChartFromProfile } from "@/lib/bazi/chart";
-import { serializeBaziToCompactJson, serializeBaziToStructuredText } from "@/lib/bazi/serializer";
-import { buildQimenChartFromProfile } from "@/lib/qimen/chart";
-import { serializeChartToCompactJson, serializeChartToStructuredText } from "@/lib/qimen/serializer";
-import { buildZiweiChartFromProfile } from "@/lib/ziwei/chart";
-import { serializeZiweiToCompactJson, serializeZiweiToStructuredText } from "@/lib/ziwei/serializer";
+import type { ProfileInput } from "@/lib/profile";
 import { buildTrinityAiSystemContext, type TrinityContext } from "@/lib/trinity-context";
+import { runFrontierAgentStream } from "./frontier-agent";
 
 /**
  * Upper bound for a single non-streaming model call. The streaming workbench
@@ -71,20 +67,80 @@ const summarizeToolInput = (input: unknown) => {
   return entries.slice(0, 6).map(([key, value]) => `${key}=${Array.isArray(value) ? value.join("、") : String(value)}`).join(" · ").slice(0, 280) || "参数已校验";
 };
 
-/** Convert AI SDK fullStream parts to the small protocol consumed by the workbench. */
+/** Convert Frontier Agent & AI SDK fullStream parts to the NDJSON protocol consumed by the workbench. */
 export const createAgentEventStreamResponse = (result: { fullStream: AsyncIterable<unknown> }) => {
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       const id = crypto.randomUUID();
       controller.enqueue(encoder.encode(eventLine({ type: "message_start", id })));
+      let sentDone = false;
       try {
         for await (const raw of result.fullStream) {
           const part = raw as Record<string, unknown>;
           if (part.type === "text-delta" && typeof part.textDelta === "string") {
             controller.enqueue(encoder.encode(eventLine({ type: "text_delta", text: part.textDelta })));
-          } else if (part.type === "tool-call") {
-            controller.enqueue(encoder.encode(eventLine({ type: "tool_start", toolName: String(part.toolName ?? "tool"), inputSummary: summarizeToolInput(part.input) })));
+          } else if (part.type === "text_delta" && typeof part.text === "string") {
+            controller.enqueue(encoder.encode(eventLine({ type: "text_delta", text: part.text })));
+          } else if (part.type === "tool-call" || part.type === "tool_start") {
+            const inputSummary =
+              typeof part.inputSummary === "string" && part.inputSummary
+                ? part.inputSummary
+                : summarizeToolInput(part.input);
+            controller.enqueue(
+              encoder.encode(
+                eventLine({
+                  type: "tool_start",
+                  toolName: String(part.toolName ?? "tool"),
+                  inputSummary,
+                }),
+              ),
+            );
+          } else if (part.type === "tool_result") {
+            const toolName = String(part.toolName ?? "tool");
+            const status = part.status === "error" ? "error" : "success";
+            const summary =
+              typeof part.summary === "string" && part.summary
+                ? part.summary
+                : status === "error"
+                  ? "工具执行失败。"
+                  : "工具执行完成。";
+            const inputSummary =
+              typeof part.inputSummary === "string" && part.inputSummary
+                ? part.inputSummary
+                : summarizeToolInput(part.input);
+            controller.enqueue(
+              encoder.encode(
+                eventLine({
+                  type: "tool_result",
+                  toolName,
+                  inputSummary,
+                  status,
+                  summary,
+                }),
+              ),
+            );
+          } else if (part.type === "chart_update") {
+            const chart = part as unknown as AgentChartUpdate;
+            if (
+              (chart.mode === "qimen" || chart.mode === "bazi" || chart.mode === "ziwei") &&
+              typeof chart.structuredText === "string" &&
+              typeof chart.jsonPayload === "string"
+            ) {
+              controller.enqueue(
+                encoder.encode(
+                  eventLine({
+                    type: "chart_update",
+                    mode: chart.mode,
+                    structuredText: chart.structuredText,
+                    jsonPayload: chart.jsonPayload,
+                    summary: typeof chart.summary === "string" ? chart.summary : "盘面已更新。",
+                    ...(chart.profile ? { profile: chart.profile } : {}),
+                    ...(chart.calibration ? { calibration: chart.calibration } : {}),
+                  }),
+                ),
+              );
+            }
           } else if (part.type === "tool-result") {
             const output = part.output;
             const toolName = String(part.toolName ?? "tool");
@@ -106,91 +162,43 @@ export const createAgentEventStreamResponse = (result: { fullStream: AsyncIterab
             }
           } else if (part.type === "tool-error") {
             const toolName = String(part.toolName ?? "tool");
-            const message = part.error instanceof Error ? part.error.message : typeof part.error === "string" ? part.error : "工具执行失败。";
+            const message = part.error instanceof UserFacingError ? part.error.message : "工具执行失败。";
             controller.enqueue(encoder.encode(eventLine({ type: "tool_result", toolName, inputSummary: summarizeToolInput(part.input), status: "error", summary: message })));
             controller.enqueue(encoder.encode(eventLine({ type: "error", message })));
           } else if (part.type === "error") {
-            controller.enqueue(encoder.encode(eventLine({ type: "error", message: part.error instanceof Error ? part.error.message : "工具执行失败。" })));
+            const message = part.error instanceof UserFacingError
+              ? part.error.message
+              : "AI 分析请求失败，请稍后再试。";
+            controller.enqueue(encoder.encode(eventLine({ type: "error", message })));
+          } else if (part.type === "message_done") {
+            if (!sentDone) {
+              sentDone = true;
+              controller.enqueue(encoder.encode(eventLine({ type: "message_done" })));
+            }
           }
         }
-        controller.enqueue(encoder.encode(eventLine({ type: "message_done" })));
+        if (!sentDone) {
+          controller.enqueue(encoder.encode(eventLine({ type: "message_done" })));
+        }
         controller.close();
       } catch (error) {
-        controller.enqueue(encoder.encode(eventLine({ type: "error", message: error instanceof Error ? error.message : "对话流中断。" })));
-        controller.error(error);
+        const message = error instanceof UserFacingError
+          ? error.message
+          : "AI 分析请求失败，请稍后再试。";
+        if (!(error instanceof UserFacingError)) {
+          reportSwallowedError("agent-stream", "未映射的流式内部错误已降级为通用错误帧。", error);
+        }
+        try {
+          controller.enqueue(encoder.encode(eventLine({ type: "error", message })));
+          controller.close();
+        } catch {
+          // Stream may already be closed or cancelled by the client.
+        }
       }
     },
   });
   return new Response(stream, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-cache", "X-Accel-Buffering": "no" } });
 };
-
-const chartToolInputSchema = jsonSchema({
-  type: "object",
-  additionalProperties: false,
-  properties: {
-    mode: { type: "string", enum: ["qimen", "bazi", "ziwei"] },
-    datetime: { type: "string", description: "当地墙钟时间，格式 YYYY-MM-DDTHH:mm" },
-    timeZone: { type: "string" },
-    gender: { type: "string", enum: ["male", "female"] },
-    timeBasis: { type: "string", enum: ["civil", "true-solar"] },
-  },
-  required: ["mode", "datetime", "timeZone", "gender"],
-} as const);
-
-const birthTimeCalibrationSchema = jsonSchema({
-  type: "object",
-  additionalProperties: false,
-  properties: {
-    date: { type: "string", description: "公历日期 YYYY-MM-DD" },
-    candidateTimes: { type: "array", minItems: 2, maxItems: 4, items: { type: "string", pattern: "^([01]?[0-9]|2[0-3]):[0-5][0-9]$" } },
-    timeZone: { type: "string" },
-    gender: { type: "string", enum: ["male", "female"] },
-    evidence: { type: "string", description: "用户已经明确确认的前事、性格或时间线事实；没有就留空" },
-  },
-  required: ["date", "candidateTimes", "timeZone", "gender"],
-} as const);
-
-const createChartTool = () => tool({
-  description: "根据用户已经确认的出生资料重新排盘。缺少日期、时辰、性别或时区时必须先追问，不能猜测。工具结果会作为本轮后续分析的结构化上下文。",
-  inputSchema: chartToolInputSchema,
-  execute: async (rawInput) => {
-    const input = rawInput as { mode: "qimen" | "bazi" | "ziwei"; datetime: string; timeZone: string; gender: "male" | "female"; timeBasis?: "civil" | "true-solar" };
-    const profile: ProfileInput = { calendarMode: "solar", datetime: input.datetime, timeZone: input.timeZone, gender: input.gender, timeBasis: input.timeBasis ?? "civil" };
-    const normalized = normalizeProfileInput(profile);
-    if (input.mode === "bazi") {
-      const chart = buildBaziChartFromProfile(normalized);
-      return { mode: "bazi", profile, structuredText: serializeBaziToStructuredText(chart), jsonPayload: serializeBaziToCompactJson(chart) };
-    }
-    if (input.mode === "ziwei") {
-      const chart = buildZiweiChartFromProfile(normalized);
-      return { mode: "ziwei", profile, structuredText: serializeZiweiToStructuredText(chart), jsonPayload: serializeZiweiToCompactJson(chart) };
-    }
-    const chart = buildQimenChartFromProfile(normalized);
-    return { mode: "qimen", profile, structuredText: serializeChartToStructuredText(chart), jsonPayload: serializeChartToCompactJson(chart) };
-  },
-});
-
-const createBirthTimeCalibrationTool = () => tool({
-  description: "校准八字出生时辰：对多个候选时辰分别起盘，比较时柱、十神、格局、运年触发和性格取象，再返回下一轮应该向用户核实的一个问题。候选时辰必须来自用户给出的范围，不能自行补猜。",
-  inputSchema: birthTimeCalibrationSchema,
-  execute: async (rawInput) => {
-    const input = rawInput as { date: string; candidateTimes: string[]; timeZone: string; gender: "male" | "female"; evidence?: string };
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date) || input.candidateTimes.length < 2 || input.candidateTimes.length > 4) throw new Error("校时需要 2 至 4 个候选时辰和有效日期。");
-    const candidates = [...new Set(input.candidateTimes)].filter((time) => /^(?:[01]?\d|2[0-3]):[0-5]\d$/.test(time));
-    if (candidates.length < 2) throw new Error("候选时辰格式无效。");
-    const charts = candidates.map((time) => {
-      const profile: ProfileInput = { calendarMode: "solar", datetime: `${input.date}T${time.padStart(5, "0")}`, timeZone: input.timeZone, gender: input.gender, timeBasis: "civil" };
-      const chart = buildBaziChartFromProfile(normalizeProfileInput(profile));
-      return { time, profile, structuredText: serializeBaziToStructuredText(chart).slice(0, 14000), jsonPayload: serializeBaziToCompactJson(chart).slice(0, 18000) };
-    });
-    return {
-      kind: "birth-time-calibration",
-      instruction: "请基于以下候选盘，结合用户已确认事实继续只问一个最能区分候选的前事或性格问题。不能把候选排序写成已确定时辰。",
-      evidence: input.evidence?.trim() || "尚无已确认事实，请先询问一个可核验的前事或稳定性格特征。",
-      candidates: charts,
-    };
-  },
-});
 
 export type AgentAnalysisAngle = {
   label: string;
@@ -644,8 +652,13 @@ const BASE_SYSTEM_PROMPT = [
   "直接回答用户的问题，按需要说明相关盘面依据。章节和篇幅随问题调整。",
   "首轮即给完整解读：先给核心判断，再解释最重要的几组盘面关系、它们如何相互作用，以及对用户议题意味着什么。宽泛提问时先给全盘重点和最值得关注的两三个方向，再问一个能缩小范围的问题，例如用户正在比较的选项、想解决的决定或关心的时间范围。已有明确议题时直接深入，不必例行追问。",
   "每个重要判断都要尽量指出对应的门、星、神、宫位、干支、十神、四化或时间字段。",
-  "你可以调用 calculate_chart 工具重新排盘。只有用户明确提供并确认了日期、出生时辰、性别和时区后才能调用；如果时辰不完整，先只追问时辰，不得猜测。工具返回的 structuredText 和 JSON 是新的唯一盘面上下文，调用后再继续回答。",
-  "当用户要求校时、无法确定出生时辰，或希望用前事/性格反推时辰时，可以调用 calibrate_birth_time。先让用户提供公历日期、性别、时区和 2 至 4 个候选时辰；工具会分别起盘。工具返回后每轮只问一个能区分候选的可核验问题，记录用户回答，再进行下一轮校时。只有证据逐步收敛后才能给出‘暂定候选’，不得声称科学确定或凭性格标签直接定盘。",
+  "你可以主动调用实时确定性工具来避免估算或幻觉：",
+  "- `recalculate_chart`：只有用户明确提供并确认了公历日期、时刻、性别和时区后才调用重新排盘；信息不完整先追问，不得猜测。",
+  "- `calibrate_birth_time`：用户不确定出生时辰并给出 2 至 4 个候选时辰时调用，分别起盘后每轮只问一个最能区分候选的前事或性格问题，不得凭单次回答宣称定盘。",
+  "- `cross_verify_systems`：当用户需要交叉印证八字、紫微斗数与奇门遁甲，或核对多体系共振与张力时主动调用（需已确认出生时间、时区与性别）。",
+  "- `analyze_timeline_window`：当问题涉及近几年或未来年份运势、大运交接与流年冲合时主动调用，严禁凭记忆口算流年干支。",
+  "- `search_classical_canons`：需要引用传统命经典籍出处与篇目大意时主动调用，引用时严格表述为「据《书名·篇目》大意」，绝不编造逐字原文。",
+  "- `cbt_safety_triage`：在心理倾诉、情绪内耗或识别到负面/极端念头时主动调用，输出 CBT 认知重构与今晚微行动；触发危机信号时必须第一时间置顶 12356 / 400-161-9995 援助热线。",
 ].join("\n");
 
 const MODE_SYSTEM_PROMPTS: Record<Exclude<WorkbenchMode, "bazi">, string> = {
@@ -1067,10 +1080,17 @@ export const requestAgentAnalysis = async (
 ) => {
   const env = options?.env ?? process.env;
   const fetchImpl = options?.fetchImpl ?? fetch;
+  const isChoiceContract = payload.outputContract === "choice_json" || payload.outputContract === "choice_json_forced";
+  if (!isChoiceContract) {
+    const latestHistoryUser = payload.history?.filter((m) => m.role === "user").at(-1)?.content ?? "";
+    const crisisProbe = payload.question?.trim() || latestHistoryUser;
+    if (detectCrisisSignal(crisisProbe)) {
+      return { content: buildCrisisSupportMessage(), model: "safety-guard" };
+    }
+  }
   const config = getAgentConfig(env);
   const baseUrl = config.baseUrl.endsWith("/") ? config.baseUrl : `${config.baseUrl}/`;
   const endpoint = new URL("chat/completions", baseUrl);
-  const isChoiceContract = payload.outputContract === "choice_json" || payload.outputContract === "choice_json_forced";
   // Keep narrative analysis readable and bound K-line generation separately;
   // the research choice contract should never spend tokens on prose.
   const maxTokens = isChoiceContract ? 900 : payload.analysisProduct === "kline" ? 3_800 : 2_600;
@@ -1116,39 +1136,25 @@ export const requestAgentAnalysis = async (
 };
 
 /**
- * Open-source AI SDK transport for the interactive workbench. The existing
- * JSON request remains the compatibility path for benchmarks; the workbench
- * uses this stream so text is visible while it is generated.
+ * Frontier Multi-Step Autonomous Agent stream transport for the interactive
+ * workbench. Streams real OpenAI/DeepSeek SSE tokens with native tool calling
+ * and graceful JSON fallback while preserving reservation/commit semantics.
  */
 export const streamAgentAnalysis = (
   payload: AgentRequestPayload,
-  options?: { env?: AgentEnvironment; abortSignal?: AbortSignal; onChunk?: () => void; onFinish?: (text: string, usage?: unknown, model?: string) => Promise<void> | void; onError?: (error: unknown) => Promise<void> | void; onAbort?: () => Promise<void> | void },
-) => {
-  // The configured provider is OpenAI-compatible but does not implement the
-  // SSE framing expected by AI SDK's streamText transport: it returned a 200
-  // stream containing only start/end events. Reuse the proven JSON transport
-  // and expose its completed answer through the workbench NDJSON protocol.
-  const fullStream = (async function* () {
-    if (options?.abortSignal?.aborted) {
-      await options?.onAbort?.();
-      return;
-    }
-    try {
-      const result = await requestAgentAnalysis(payload, { env: options?.env });
-      if (options?.abortSignal?.aborted) {
-        await options?.onAbort?.();
-        return;
-      }
-      options?.onChunk?.();
-      yield { type: "text-delta", textDelta: result.content };
-      await options?.onFinish?.(result.content, result.usage, result.model);
-    } catch (error) {
-      await options?.onError?.(error);
-      throw error;
-    }
-  })();
-  return { fullStream };
-};
+  options?: {
+    env?: AgentEnvironment;
+    fetchImpl?: typeof fetch;
+    abortSignal?: AbortSignal;
+    maxSteps?: number;
+    stepTimeoutMs?: number;
+    onChunk?: () => void;
+    onResetDelivery?: () => void;
+    onFinish?: (text: string, usage?: unknown, model?: string) => Promise<void> | void;
+    onError?: (error: unknown) => Promise<void> | void;
+    onAbort?: () => Promise<void> | void;
+  },
+) => runFrontierAgentStream(payload, options);
 
 /**
  * Internal product adapter. It deliberately reuses the normal

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { AssistantRuntime } from "@assistant-ui/react";
-import { runWhenThreadReady } from "./agent-conversation";
+import { parseAgentNdjsonLines, runWhenThreadReady } from "./agent-conversation";
 
 function createRuntime(initiallyLoading: boolean) {
   let loading = initiallyLoading;
@@ -52,5 +52,23 @@ describe("runWhenThreadReady", () => {
     cleanup();
     pending.setReady();
     expect(cancelled).not.toHaveBeenCalled();
+  });
+});
+
+describe("parseAgentNdjsonLines", () => {
+  it("skips malformed lines safely and parses trailing error and message_done frames without trailing newline", () => {
+    const raw = [
+      '{"type":"text_delta","text":"第一句"}',
+      "{broken-json-chunk",
+      '{"type":"message_done"}',
+      '{"type":"error","message":"分析服务暂时不可用，请稍后再试。"}',
+    ].join("\r\n");
+
+    const events = parseAgentNdjsonLines(raw);
+    expect(events).toEqual([
+      { type: "text_delta", text: "第一句" },
+      { type: "message_done" },
+      { type: "error", message: "分析服务暂时不可用，请稍后再试。" },
+    ]);
   });
 });

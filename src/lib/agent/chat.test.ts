@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { UserFacingError } from "@/lib/user-facing-error";
 import { selectBaziClassicsContext } from "./bazi-classics";
 import { UNTRUSTED_PAYLOAD_BEGIN, UNTRUSTED_PAYLOAD_END } from "./prompt-isolation";
 import {
@@ -633,5 +634,59 @@ describe("agent chat helpers", () => {
     expect(chartMessages[0]?.content).toContain("胜天半子");
     expect(chartMessages[0]?.content).toContain("INTJ");
     expect(chartMessages[0]?.content).toContain("3个Offer怎么选");
+  });
+
+  it("sanitizes raw internal errors in createAgentEventStreamResponse and closes cleanly without stream reset", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      async function* internalFailure() {
+        yield { type: "text-delta", textDelta: "开场" };
+        throw new Error("未配置 OPENAI_API_KEY、AI_API_KEY 或内部数据库连接串 postgres://secret");
+      }
+
+      const response = createAgentEventStreamResponse({ fullStream: internalFailure() });
+      const rawText = await response.text();
+      const events = rawText
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line) as { type: string; message?: string; text?: string });
+
+      expect(events.map((e) => e.type)).toEqual(["message_start", "text_delta", "error"]);
+      expect(events[2]?.message).toBe("AI 分析请求失败，请稍后再试。");
+      expect(rawText).not.toContain("OPENAI_API_KEY");
+      expect(rawText).not.toContain("postgres://secret");
+
+      async function* userFacingFailure() {
+        throw new UserFacingError("分析响应超时，请稍后再试。");
+      }
+      const ufResponse = createAgentEventStreamResponse({ fullStream: userFacingFailure() });
+      const ufEvents = (await ufResponse.text())
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line) as { type: string; message?: string });
+      expect(ufEvents.map((e) => e.type)).toEqual(["message_start", "error"]);
+      expect(ufEvents[1]?.message).toBe("分析响应超时，请稍后再试。");
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  it("short-circuits crisis messages deterministically in requestAgentAnalysis without calling upstream fetch", async () => {
+    const fetchImpl = vi.fn();
+    const result = await requestAgentAnalysis(
+      {
+        mode: "qimen",
+        conversationMode: "counseling",
+        question: "我不想活了，好想死",
+        structuredText: "structured",
+        jsonPayload: "{}",
+      },
+      { env: {}, fetchImpl },
+    );
+
+    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(result.model).toBe("safety-guard");
+    expect(result.content).toContain("12356");
+    expect(result.content).toContain("400-161-9995");
   });
 });
