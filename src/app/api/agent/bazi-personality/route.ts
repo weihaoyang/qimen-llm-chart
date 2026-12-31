@@ -3,11 +3,23 @@ import { noStore } from "@/lib/http";
 import { errorResponse, UserFacingError } from "@/lib/api-error";
 import { createBoundedTtlCache } from "@/lib/bounded-ttl-cache";
 import { requestBaziPersonalityPrediction } from "@/lib/agent/bazi-personality";
+import {
+  fuseBaziAndZiweiPredictions,
+  requestZiweiPersonalityPrediction,
+  type AxisEvidenceItem,
+  type CrossSystemVerification,
+  type ZiweiPersonalityResult,
+} from "@/lib/agent/ziwei-cross-verifier";
 import { buildBaziChartFromProfile } from "@/lib/bazi/chart";
 import {
   serializeBaziToCompactJson,
   serializeBaziToStructuredText,
 } from "@/lib/bazi/serializer";
+import { buildZiweiChartFromProfile } from "@/lib/ziwei/chart";
+import {
+  serializeZiweiToCompactJson,
+  serializeZiweiToStructuredText,
+} from "@/lib/ziwei/serializer";
 import { normalizeProfileInput, type ProfileInput } from "@/lib/profile";
 import { formatDateTimeInZone } from "@/lib/qimen/timezone";
 import { buildResearchFeatureSnapshot } from "@/lib/bazi/research-feature-snapshot";
@@ -296,7 +308,7 @@ const parsePredictionJson = (content: string) => {
         contradictions: parseEvidence(record.contradictions, "MBTI 轴反证"),
       }];
     }),
-  );
+  ) as Record<(typeof MBTI_AXIS_IDS)[number], AxisEvidenceItem>;
   const rawScores = parsed.trait_scores;
   if (!rawScores || typeof rawScores !== "object") {
     throw new UserFacingError("Agent 没有返回五维性格分数。");
@@ -397,7 +409,21 @@ export async function POST(request: Request) {
       ...(longitude === undefined ? {} : { location: { longitude } }),
       solar: { year, month, day, hour, minute },
     };
-    const chart = buildBaziChartFromProfile(normalizeProfileInput(profile));
+    const normalizedProfile = normalizeProfileInput(profile);
+    const chart = buildBaziChartFromProfile(normalizedProfile);
+    let ziweiPayload: { structuredText: string; jsonPayload: string } | null = null;
+    if (process.env.OPENAI_API_KEY?.trim()) {
+      try {
+        const ziweiChart = buildZiweiChartFromProfile(normalizedProfile);
+        ziweiPayload = {
+          structuredText: serializeZiweiToStructuredText(ziweiChart),
+          jsonPayload: serializeZiweiToCompactJson(ziweiChart),
+        };
+      } catch (ziweiBuildError) {
+        reportSwallowedError("bazi-personality", "紫微斗数辅助排盘失败，本次降级为单八字系统。", ziweiBuildError);
+        ziweiPayload = null;
+      }
+    }
     let activeRelease = null;
     try {
       activeRelease = await getActiveResearchRuleRelease();
@@ -418,7 +444,7 @@ export async function POST(request: Request) {
     const referenceDate = civilDateInZone(new Date(), timezone);
     const referenceDay = formatCivilDate(referenceDate);
     const cacheKey = createHmac("sha256", process.env.BAZI_AGENT_INTERNAL_SECRET ?? "")
-      .update(JSON.stringify({ birthDate, birthTime, timezone, gender, timeBasis, longitude, researchRuleHash: activeRelease?.ruleHash ?? "" }))
+      .update(JSON.stringify({ birthDate, birthTime, timezone, gender, timeBasis, longitude, researchRuleHash: activeRelease?.ruleHash ?? "", ensemble: ziweiPayload ? "bazi+ziwei-v1" : "bazi-only" }))
       .digest("hex");
     // The chart fingerprint stays time-independent (clients compare it), but the
     // cache entry must not: a prediction generated while the payload said 丙午
@@ -429,11 +455,68 @@ export async function POST(request: Request) {
       return noStore({ ...cached, cache_hit: true });
     }
     if (!consumeRequestSlot()) return jsonError("八字 Agent 请求过于频繁，请稍后再试。", 429);
-    const analysis = await requestBaziPersonalityPrediction({
-      structuredText: serializeBaziToStructuredText(chart, { referenceDate }),
-      jsonPayload: serializeBaziToCompactJson(chart, { referenceDate }),
-    });
-    const prediction = parsePredictionJson(analysis.content);
+
+    const baziStructuredText = serializeBaziToStructuredText(chart, { referenceDate });
+    const baziJsonPayload = serializeBaziToCompactJson(chart, { referenceDate });
+
+    const runBaziAgentWithRetry = async () => {
+      const first = await requestBaziPersonalityPrediction({
+        structuredText: baziStructuredText,
+        jsonPayload: baziJsonPayload,
+      });
+      try {
+        return { analysis: first, prediction: parsePredictionJson(first.content) };
+      } catch (firstError) {
+        if (!process.env.OPENAI_API_KEY?.trim() || (!(firstError instanceof SyntaxError) && !(firstError instanceof UserFacingError))) {
+          throw firstError;
+        }
+        const repairHint = `上次返回未能通过结构化校验（${firstError.message}）。请严格输出合法纯 JSON 对象，所有分数为 0-100 整数，45-55 分方向必须为 X，且每轴提供至少 2 条独立盘面证据。`;
+        const second = await requestBaziPersonalityPrediction({
+          structuredText: baziStructuredText,
+          jsonPayload: baziJsonPayload,
+          repairHint,
+        });
+        return { analysis: second, prediction: parsePredictionJson(second.content) };
+      }
+    };
+
+    const runZiweiAgentSafe = async (): Promise<ZiweiPersonalityResult | null> => {
+      if (!ziweiPayload) return null;
+      try {
+        return await requestZiweiPersonalityPrediction(ziweiPayload);
+      } catch (ziweiErr) {
+        reportSwallowedError("bazi-personality", "紫微交叉校核 Agent 失败，优雅降级为单八字预测。", ziweiErr);
+        return null;
+      }
+    };
+
+    const [{ analysis, prediction }, ziweiResult] = await Promise.all([
+      runBaziAgentWithRetry(),
+      runZiweiAgentSafe(),
+    ]);
+
+    let crossSystemVerification: CrossSystemVerification = {
+      status: "bazi-only",
+      systems: ["bazi-ziping-luming"],
+      agreement_count: 0,
+      divergent_count: 0,
+    };
+    let mergedAxes = prediction.mbti_axes;
+    let mergedAxisEvidence = prediction.mbti_axis_evidence;
+    let mergedNarrative = prediction.narrative;
+
+    if (ziweiResult) {
+      const fused = fuseBaziAndZiweiPredictions(
+        prediction.mbti_axes,
+        prediction.mbti_axis_evidence,
+        ziweiResult,
+      );
+      mergedAxes = fused.fusedAxes;
+      mergedAxisEvidence = fused.fusedAxisEvidence;
+      crossSystemVerification = fused.crossSystemVerification;
+      mergedNarrative = `${fused.crossSystemNarrativeNote}\n\n${prediction.narrative}`.slice(0, 6000);
+    }
+
     const auditedDiagnosis = {
       ...prediction.chart_diagnosis,
       day_master_strength: chart.raw.structureAudit.dayMasterStrength,
@@ -450,24 +533,25 @@ export async function POST(request: Request) {
     const featureSnapshot = buildResearchFeatureSnapshot(
       chart.raw.structureAudit,
       chart.raw.boundaryAudit,
-      prediction.mbti_axes,
-      prediction.mbti_axis_evidence,
+      mergedAxes,
+      mergedAxisEvidence,
     );
     const adjusted = activeRelease
-      ? applyResearchRules(prediction.mbti_axes, featureSnapshot, activeRelease.ruleDefinition)
-      : { axes: prediction.mbti_axes, applied: [] };
+      ? applyResearchRules(mergedAxes, featureSnapshot, activeRelease.ruleDefinition)
+      : { axes: mergedAxes, applied: [] };
     const adjustedPrediction = {
       ...prediction,
+      narrative: mergedNarrative,
       mbti_axes: adjusted.axes,
       mbti_code: MBTI_AXIS_IDS.map((axis) => mbtiDirectionForScore(axis, adjusted.axes[axis])).join(""),
       mbti_axis_evidence: Object.fromEntries(MBTI_AXIS_IDS.map((axis) => [axis, {
-        ...prediction.mbti_axis_evidence[axis],
+        ...mergedAxisEvidence[axis],
         direction: mbtiDirectionForScore(axis, adjusted.axes[axis]),
       }])),
     };
     const generatedAtIso = new Date().toISOString();
     const predictionHash = createHmac("sha256", process.env.BAZI_AGENT_INTERNAL_SECRET ?? "")
-      .update(`${cacheKey}.${analysis.model}.${analysis.content}`)
+      .update(`${cacheKey}.${analysis.model}.${analysis.content}.${ziweiResult?.palace_summary ?? ""}`)
       .digest("hex");
     const pillars = Object.fromEntries(
       chart.raw.pillars.map((pillar) => [pillar.key === "time" ? "hour" : pillar.key, pillar.pillar]),
@@ -478,6 +562,7 @@ export async function POST(request: Request) {
         : BASE_PREDICTION_VERSION,
       pillars,
       ...adjustedPrediction,
+      cross_system_verification: crossSystemVerification,
       chart_audit: chart.raw.structureAudit,
       boundary_audit: chart.raw.boundaryAudit,
       chart_diagnosis: auditedDiagnosis,
@@ -486,15 +571,17 @@ export async function POST(request: Request) {
         rule_hash: activeRelease.ruleHash,
         experiment_id: activeRelease.experimentId,
         base_prediction_version: activeRelease.basePredictionVersion,
-        base_mbti_axes: prediction.mbti_axes,
+        base_mbti_axes: mergedAxes,
         applied: adjusted.applied,
       } : { applied: [] },
-      provider: "qmdj-agent",
+      provider: ziweiResult ? "qmdj-dual-ensemble" : "qmdj-agent",
       model: analysis.model,
       chart_fingerprint: cacheKey,
       prediction_hash: predictionHash,
       generated_at_iso: generatedAtIso,
-      prompt_version: "bazi-personality-v4-ziping-luming-rules",
+      prompt_version: ziweiResult
+        ? "bazi-ziwei-ensemble-v5-classics-cross-verify"
+        : "bazi-personality-v4-ziping-luming-rules",
       cache_hit: false,
     };
     if (predictionCacheEnabled) predictionCache.set(cacheEntryKey, response);

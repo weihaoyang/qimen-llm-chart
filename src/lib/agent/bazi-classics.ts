@@ -112,6 +112,30 @@ export const BAZI_CLASSIC_SUMMARIES: readonly BaziClassicSummary[] = [
     summary: "该篇将太岁作为流年的参照，比较它与大运、日主及原局之间的关系。同一种冲克还要结合其他组合分析。",
     editorial: "若五行有救、四柱有情，仍须结合原局与行运详审，不可只凭流年一字作断。",
   },
+  {
+    id: "zipingzhenquan-geju-xiangshen",
+    sourceBook: "《子平真诠》",
+    sourceUrl: "https://zh.wikisource.org/zh-hant/子平真詮",
+    section: "论用神成败救应",
+    keywords: ["格局", "月令", "用神", "相神", "成格", "破格", "救应", "官杀", "食伤", "印"],
+    summary: "格局以月令为提纲，先定月令所透之神为用，再查四柱有无护卫相神及忌神破格；成中有败、败中有救，不可一概而论。",
+  },
+  {
+    id: "ditiansui-qishi-qingzhuo",
+    sourceBook: "《滴天髓》",
+    sourceUrl: "https://zh.wikisource.org/zh-hant/滴天髓闡微",
+    section: "论清气浊气与顺逆气势",
+    keywords: ["旺衰", "气势", "清浊", "从格", "顺逆", "根气", "透藏", "身强", "身弱"],
+    summary: "审局须察全局五行气势之顺背与清浊，真从者气势纯一、无逆神破局；凡有有效根气或印比救应者，须审慎辨析假从与普通旺衰。",
+  },
+  {
+    id: "qiongtongbaojian-tiaohou",
+    sourceBook: "《穷通宝鉴》",
+    sourceUrl: "https://zh.wikisource.org/zh-hant/窮通寶鑑",
+    section: "论四季调候用神",
+    keywords: ["调候", "寒暖", "燥湿", "月令", "冬", "夏", "春", "秋", "水", "火"],
+    summary: "生于寒冬须审火暖，生于炎夏须察水润；调候与格局相辅而行，用以刻画命局在节令气候下的舒展度与应对节奏。",
+  },
 ] as const;
 
 const normalizeSearchText = (value: string) => value.toLocaleLowerCase();

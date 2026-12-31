@@ -26,6 +26,7 @@ export const requestBaziPersonalityPrediction = async (
   payload: {
     structuredText: string;
     jsonPayload: string;
+    repairHint?: string;
   },
   options?: {
     env?: AgentEnvironment;
@@ -40,11 +41,11 @@ export const requestBaziPersonalityPrediction = async (
   const messages = buildAgentMessages({
     mode: "bazi",
     question: [
-      "请基于当前已排好的八字盘和【子平与禄命规则审计】输出机器可读的性格假设。不要复述出生日期。",
+      "请基于当前已排好的八字盘、【子平与禄命规则审计】以及经典典籍框架（《子平真诠》格局相神、《滴天髓》旺衰气势、《穷通宝鉴》四季调候）输出机器可读的性格假设。不要复述出生日期。",
       "【强制分析顺序】",
       "1. 规则审计中的日主强弱、从格候选、支持证据、反证与禄命特征是锁定事实；不得改写或越过这些结论。",
-      "2. chart_diagnosis 的 day_master_strength、follow_structure、confidence、supporting_evidence、contradicting_evidence 必须逐项照抄规则审计；structure 仅能补充普通格局的描述。",
-      "3. 先评估普通格局，再独立核验特殊格局。不得因为日主弱就直接判从弱，也不得因为日主旺就直接判从强。",
+      "2. chart_diagnosis 的 day_master_strength、follow_structure、confidence、supporting_evidence、contradicting_evidence 必须逐项照抄规则审计；structure 仅能补充普通格局与调候的描述。",
+      "3. 先评估普通格局（月令提纲与相神配合）与四季调候，再独立核验特殊格局。不得因为日主弱就直接判从弱，也不得因为日主旺就直接判从强。",
       "4. 从弱/从财/从杀/从儿候选必须检查：日主是否无有效根、无有效印比救应、全局主导力量是否成势，以及合冲是否改变根气；有有效根或逆势救应时必须列为反证并降级为假从或有争议。",
       "5. 从强/专旺候选必须检查：比劫印星是否形成一致旺势、财官食伤是否有力破势；存在有效逆神时不得判纯从。化气格另列，不得与从格混用。",
       "6. 格局有流派分歧时返回候选、支持证据、反证和置信度，不得强行给唯一结论。",
@@ -60,6 +61,7 @@ export const requestBaziPersonalityPrediction = async (
       "- mbti_axis_evidence：每轴含 direction、confidence、evidence、contradictions；",
       "- trait_scores（openness、conscientiousness、extraversion、agreeableness、emotional_stability，0到100整数）；",
       "- trait_hypotheses（trait、direction、claim、reason）、narrative、disclaimer。",
+      ...(payload.repairHint ? [`【上次输出契约纠偏要求】${payload.repairHint}`] : []),
     ].join("\n"),
     structuredText: payload.structuredText,
     jsonPayload: payload.jsonPayload,
@@ -80,6 +82,7 @@ export const requestBaziPersonalityPrediction = async (
       model: config.model,
       max_tokens: BAZI_PERSONALITY_MAX_TOKENS,
       temperature: 0,
+      response_format: { type: "json_object" },
       messages,
     }),
   });
