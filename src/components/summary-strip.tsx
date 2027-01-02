@@ -4,10 +4,23 @@ import type { NormalizedQimenChart } from "@/lib/qimen/types";
 type SummaryStripProps = {
   chart: NormalizedQimenChart;
   selectedPalace?: Position | null;
+  onSelectPalace?: (position: Position) => void;
   onAskPalace?: (question: string) => void;
 };
 
-export function SummaryStrip({ chart, selectedPalace, onAskPalace }: SummaryStripProps) {
+const PALACE_DIRECTION: Record<Position, string> = {
+  4: "东南 · 木",
+  9: "正南 · 火",
+  2: "西南 · 土",
+  3: "正东 · 木",
+  5: "中宫 · 寄坤二",
+  7: "正西 · 金",
+  8: "东北 · 土",
+  1: "正北 · 水",
+  6: "西北 · 金",
+};
+
+export function SummaryStrip({ chart, selectedPalace, onSelectPalace, onAskPalace }: SummaryStripProps) {
   const solarTerm = chart.raw.timeInfo.solarTerm ?? "无";
   const xunShou = chart.raw.timeInfo.xunShou;
   const juType = chart.raw.ju.type;
@@ -23,10 +36,20 @@ export function SummaryStrip({ chart, selectedPalace, onAskPalace }: SummaryStri
   ];
 
   const signals = [
-    { label: "值符", tone: "star", value: `${chart.raw.zhiFu.star} · ${chart.raw.zhiFu.position}宫` },
-    { label: "值使", tone: "gate", value: `${chart.raw.zhiShi.gate} · ${chart.raw.zhiShi.position}宫` },
-    { label: "驿马", tone: "horse", value: `${chart.raw.postHorse.branch} · ${chart.raw.postHorse.position}宫` },
+    { label: "值符", tone: "star", position: chart.raw.zhiFu.position, value: `${chart.raw.zhiFu.star} · ${chart.raw.zhiFu.position}宫` },
+    { label: "值使", tone: "gate", position: chart.raw.zhiShi.position, value: `${chart.raw.zhiShi.gate} · ${chart.raw.zhiShi.position}宫` },
+    { label: "驿马", tone: "horse", position: chart.raw.postHorse.position, value: `${chart.raw.postHorse.branch} · ${chart.raw.postHorse.position}宫` },
   ] as const;
+
+  const focusedFlags = focusedPalace
+    ? [
+        focusedPalace.isZhiFu ? "值符" : null,
+        focusedPalace.isZhiShi ? "值使" : null,
+        focusedPalace.isPostHorse ? "驿马" : null,
+        focusedPalace.voidness.hasVoidness ? "空亡" : null,
+        focusedPalace.gatePressure && focusedPalace.gatePressure !== "无" ? focusedPalace.gatePressure : null,
+      ].filter((value): value is string => Boolean(value))
+    : [];
 
   const handleAskFocused = () => {
     if (!focusedPalace || !onAskPalace) return;
@@ -61,17 +84,39 @@ export function SummaryStrip({ chart, selectedPalace, onAskPalace }: SummaryStri
         </div>
       </section>
 
-      <dl className="summary-signals" aria-label="值符值使与驿马">
-        {signals.map((item) => (
-          <div className={`summary-signal summary-signal--${item.tone}`} key={item.label}>
-            <dt>
-              <i className="summary-signal__dot" aria-hidden="true" />
-              {item.label}
-            </dt>
-            <dd>{item.value}</dd>
-          </div>
-        ))}
-      </dl>
+      <div className="summary-signals" role="group" aria-label="值符值使与驿马">
+        {signals.map((item) => {
+          const isCurrent = selectedPalace === item.position;
+          const content = (
+            <>
+              <span className="summary-signal__label">
+                <i className="summary-signal__dot" aria-hidden="true" />
+                {item.label}
+              </span>
+              <span className="summary-signal__value">{item.value}</span>
+            </>
+          );
+          if (onSelectPalace) {
+            return (
+              <button
+                type="button"
+                className={`summary-signal summary-signal--${item.tone} is-interactive${isCurrent ? " is-active" : ""}`}
+                key={item.label}
+                aria-pressed={isCurrent}
+                aria-label={`定位${item.label}所在第 ${item.position} 宫：${item.value}`}
+                onClick={() => onSelectPalace(item.position)}
+              >
+                {content}
+              </button>
+            );
+          }
+          return (
+            <div className={`summary-signal summary-signal--${item.tone}`} key={item.label}>
+              {content}
+            </div>
+          );
+        })}
+      </div>
 
       <div className="summary-pillars" aria-label="四柱干支">
         {pillars.map((pillar) => (
@@ -85,7 +130,10 @@ export function SummaryStrip({ chart, selectedPalace, onAskPalace }: SummaryStri
       {focusedPalace ? (
         <section className="summary-focus" aria-label="当前选中宫位速览">
           <div className="summary-focus__head">
-            <strong>{focusedPalace.position}宫 · {focusedPalace.trigram}</strong>
+            <div className="summary-focus__title">
+              <strong>{focusedPalace.position}宫 · {focusedPalace.trigram}</strong>
+              <span className="summary-focus__dir">{PALACE_DIRECTION[focusedPalace.position]}</span>
+            </div>
             {onAskPalace ? (
               <button type="button" className="summary-focus__ask" onClick={handleAskFocused}>
                 问此宫 ↗
@@ -93,11 +141,21 @@ export function SummaryStrip({ chart, selectedPalace, onAskPalace }: SummaryStri
             ) : null}
           </div>
           <p className="summary-focus__line">
-            {focusedPalace.star} · {focusedPalace.gate} · {focusedPalace.deity}
+            {focusedPalace.position === 5
+              ? `${focusedPalace.star} · 中宫寄坤二`
+              : `${focusedPalace.star} · ${focusedPalace.gate} · ${focusedPalace.deity}`}
           </p>
           <p className="summary-focus__stems">
             天{formatStem(focusedPalace.heavenlyStem)} / 地{formatStem(focusedPalace.earthlyStem)} / 暗{focusedHidden}
+            {focusedPalace.position !== 5 && focusedPalace.status ? ` · 势 ${focusedPalace.status.star}/${focusedPalace.status.gate}` : ""}
           </p>
+          {focusedFlags.length > 0 ? (
+            <div className="summary-focus__flags">
+              {focusedFlags.map((flag) => (
+                <span key={flag} className="summary-focus__flag">{flag}</span>
+              ))}
+            </div>
+          ) : null}
         </section>
       ) : null}
     </div>

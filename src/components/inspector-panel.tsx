@@ -32,6 +32,7 @@ export type InspectorPanelProps = {
   onCopyText: () => Promise<void>;
   onCopyJson: () => Promise<void>;
   selectedPalace?: Position | null;
+  onSelectPalace?: (position: Position) => void;
   onRecalculate?: (datetime: string) => void;
   agentStreamConfig?: {
     chatId: string;

@@ -24,24 +24,79 @@ export function QimenPatternPanel({
   chart,
   open,
   onOpenChange,
+  onAskPattern,
 }: {
   chart: NormalizedQimenChart | null;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  onAskPattern?: (question: string) => void;
 }) {
   const [filter, setFilter] = useState<PatternFilter>("all");
+  const [localOpen, setLocalOpen] = useState(Boolean(open));
+  const effectiveOpen = open !== undefined ? open : localOpen;
   const report = chart ? evaluateQimenPatterns(chart) : null;
   const shown = report ? report.checks.filter((check) => matchesFilter(check, filter)) : [];
   const groups = GROUP_ORDER.map((group) => ({
     group,
     items: shown.filter((check) => check.group === group),
   })).filter((entry) => entry.items.length > 0);
+  const highlightPatterns =
+    report && onAskPattern && !effectiveOpen && filter !== "failed"
+      ? [...report.formed]
+          .sort((a, b) => {
+            const rank = (s?: QimenPatternStrength) => (s === "有力" ? 0 : s === "中平" ? 1 : 2);
+            return rank(a.strength) - rank(b.strength);
+          })
+          .slice(0, 4)
+      : [];
 
   return (
+    <div className="qimen-pattern-card-wrap">
+      {highlightPatterns.length > 0 ? (
+        <section className="qimen-pattern-highlights" aria-label="本局已成立核心格局速览">
+          <div className="qimen-pattern-highlights__head">
+            <span>已成格局速览</span>
+            <strong>{report?.formed.length ?? 0} 项成立</strong>
+          </div>
+          <div className="qimen-pattern-highlights__chips">
+            {highlightPatterns.map((check) =>
+              onAskPattern ? (
+                <button
+                  key={check.id}
+                  type="button"
+                  className={`qimen-pattern-chip is-${check.kind === "吉格" ? "good" : "bad"}`}
+                  title={`${check.name}（${check.kind}${check.strength ? ` · ${check.strength}` : ""}）：${check.hint}`}
+                  onClick={() =>
+                    onAskPattern(
+                      `请结合当前奇门盘解析已成立格局「${check.name}」（${check.kind}${check.strength ? `，旺衰${check.strength}` : ""}${check.evidence.length ? `，落宫：${check.evidence.join("；")}` : ""}）的实际作用边界与现实应对。`,
+                    )
+                  }
+                >
+                  <i aria-hidden="true" />
+                  <span>{check.name}</span>
+                </button>
+              ) : (
+                <span
+                  key={check.id}
+                  className={`qimen-pattern-chip is-${check.kind === "吉格" ? "good" : "bad"}`}
+                >
+                  <i aria-hidden="true" />
+                  <span>{check.name}</span>
+                </span>
+              ),
+            )}
+          </div>
+        </section>
+      ) : null}
+
     <details
       className="qimen-pattern-disclosure"
       open={open}
-      onToggle={(event) => onOpenChange?.(event.currentTarget.open)}
+      onToggle={(event) => {
+        const nextOpen = event.currentTarget.open;
+        setLocalOpen(nextOpen);
+        onOpenChange?.(nextOpen);
+      }}
     >
       <summary>
         <strong>奇门格局</strong>{" "}
@@ -156,5 +211,6 @@ export function QimenPatternPanel({
 
       <ProvenanceBlock system="qimen" />
     </details>
+    </div>
   );
 }

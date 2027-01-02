@@ -75,16 +75,17 @@ export const createAgentEventStreamResponse = (
   const encoder = new TextEncoder();
   let closed = false;
   let iterator: AsyncIterator<unknown> | null = null;
-  let cancelNotified = false;
+  let cancelPromise: Promise<void> | null = null;
 
-  const notifyCancel = async () => {
-    if (cancelNotified) return;
-    cancelNotified = true;
-    try {
-      await options?.onCancel?.();
-    } catch {
-      // Ignore cleanup errors during stream cancellation.
+  const notifyCancel = (): Promise<void> => {
+    if (!cancelPromise) {
+      cancelPromise = Promise.resolve()
+        .then(() => options?.onCancel?.())
+        .catch(() => {
+          // Ignore cleanup errors during stream cancellation.
+        });
     }
+    return cancelPromise;
   };
 
   const stream = new ReadableStream<Uint8Array>({

@@ -321,7 +321,7 @@ export async function POST(request: Request) {
     } as const;
 
     if (request.headers.get("x-agent-stream") === "1" && analysisProduct === "agent") {
-      let streamSettled = false;
+      let settleDonePromise: Promise<void> | null = null;
       const streamAbortController = new AbortController();
       const onRequestAbort = () => {
         streamAbortController.abort();
@@ -334,35 +334,29 @@ export async function POST(request: Request) {
       const cleanupAbortListener = () => {
         request.signal.removeEventListener("abort", onRequestAbort);
       };
-      // One decision point for the whole stream. The previous split between a
-      // `release` callback and a `commit` callback could mark the stream settled
-      // in `release`, notice the analysis had already been delivered, and return
-      // — which left the reservation dangling forever *and* permanently blocked
-      // `commit`, so who paid was decided by platform reconciliation instead of
-      // by us.
-      //
-      // Reading `delivered` and flipping the flag happen in the same synchronous
-      // block (no `await` in between), so the choice cannot be raced: a delivered
-      // analysis is always committed, an undelivered one is always released.
-      const settle = async () => {
+      // One decision point for the whole stream. Concurrent callers await the
+      // same in-flight settlement (preventing premature serverless freeze), while
+      // only the primary caller surfaces a rejection so a later callback never
+      // re-throws or retries a failed commit.
+      const settle = (): Promise<void> => {
         cleanupAbortListener();
-        if (streamSettled || !reservationId) return;
+        if (settleDonePromise) return settleDonePromise;
+        if (!reservationId) return Promise.resolve();
         const deliveredToClient = delivered;
-        streamSettled = true;
-        try {
+        const activeReservationId = reservationId;
+        reservationId = "";
+        const activePromise = (async () => {
           if (deliveredToClient) {
             // A settled reservation is not a failure to retry — see `settled-commit.ts`.
-            await settledCommit("agent", `reservation ${reservationId}`, () => commitPlatformUsage(accessToken, reservationId, { metric: reservationMetric }));
+            await settledCommit("agent", `reservation ${activeReservationId}`, () =>
+              commitPlatformUsage(accessToken, activeReservationId, { metric: reservationMetric }),
+            );
           } else {
-            await releasePlatformUsage(accessToken, reservationId, { metric: reservationMetric });
+            await releasePlatformUsage(accessToken, activeReservationId, { metric: reservationMetric });
           }
-        } finally {
-          // Clearing the id in `finally` is what makes this the *only* settle:
-          // a failed commit must not be retried by a later callback (that would
-          // double-charge) and a failed release must not be retried either. Both
-          // are left for platform reconciliation.
-          reservationId = "";
-        }
+        })();
+        settleDonePromise = activePromise.catch(() => undefined);
+        return activePromise;
       };
       const result = streamAgentAnalysis(analysisPayload, {
         abortSignal: streamAbortController.signal,

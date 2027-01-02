@@ -66,6 +66,65 @@ const TOOL_DISPLAY_LABELS: Record<string, string> = {
   calculate_chart: "重新排盘",
 };
 
+const PALACE_TRIGRAM_MAP: Record<number, string> = {
+  1: "坎",
+  2: "坤",
+  3: "震",
+  4: "巽",
+  5: "中",
+  6: "乾",
+  7: "兑",
+  8: "艮",
+  9: "离",
+};
+
+function extractMentionedPalaces(text: string): Array<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9> {
+  const found = new Set<1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9>();
+  const trigramMap: Record<string, 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9> = {
+    坎: 1, 坤: 2, 震: 3, 巽: 4, 中: 5, 乾: 6, 兑: 7, 艮: 8, 离: 9,
+  };
+  for (const m of text.matchAll(/(?:第\s*)?([1-9])\s*宫/g)) {
+    const n = Number(m[1]) as 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
+    if (n >= 1 && n <= 9) found.add(n);
+  }
+  for (const m of text.matchAll(/([坎坤震巽中乾兑艮离])(?:[一二三四五六七八九])?宫/g)) {
+    const n = trigramMap[m[1]];
+    if (n) found.add(n);
+  }
+  return [...found].slice(0, 5);
+}
+
+function buildGuidedFollowUps(mode: string, conversationMode: AgentConversationMode): string[] {
+  if (conversationMode === "counseling") {
+    return [
+      "用 CBT 三栏表把刚才这个担忧拆成客观事实与替代视角",
+      "给我一个今晚 5 分钟内可执行的低负担减压动作",
+    ];
+  }
+  if (mode === "qimen") {
+    return [
+      "调用跨体系工具，核验八字与紫微对同一议题是否共振",
+      "列出最需要防范的阻滞宫位与现实可验证的时间窗口",
+    ];
+  }
+  if (mode === "bazi") {
+    return [
+      "检索五部典籍原文印证这个格局，并标明古籍适用边界",
+      "精算未来 7 年流年大运的关键转折窗口与风险提示",
+    ];
+  }
+  if (mode === "ziwei") {
+    return [
+      "调用三盘交叉校核工具，比对紫微命宫与八字日主是否一致",
+      "拆解当前运限三方四正与四化飞星的现实触发信号",
+    ];
+  }
+  return [
+    "把上述判断压缩成 3 条可验证的现实观察信号与止损边界",
+    "针对当前盘面最容易被忽略的盲区做一次反向复核",
+  ];
+}
+
 function getToolDisplayLabel(toolName: string): string {
   return TOOL_DISPLAY_LABELS[toolName] ?? toolName;
 }
@@ -1488,16 +1547,14 @@ export function AgentConversation(props: InspectorPanelProps) {
               <section className={styles.desktopValueCard} aria-label="盘面速览与免费静心体验">
                 <div className={styles.desktopValueHead}>
                   <strong>当前盘面速览</strong>
-                  <span>{props.chartSummary ? "实时同步" : "即刻可用"}</span>
+                  <span className={styles.agentEngineBadge}>
+                    <i aria-hidden="true" />
+                    {props.chartSummary ? "6 工具引擎 · 实时同步" : "6 工具引擎 · 就绪"}
+                  </span>
                 </div>
                 {props.chartSummary ? (
                   <p className={styles.desktopValueSummary}>{props.chartSummary}</p>
                 ) : null}
-                <ul className={styles.desktopValueList}>
-                  <li><strong>先列事实</strong><span>逐项对齐当前盘面结构与关键落宫</span></li>
-                  <li><strong>可验证窗</strong><span>区分客观依据、待核假设与行动边界</span></li>
-                  <li><strong>静心调频</strong><span>内置 4-7-8 呼吸与 CBT 情绪整理室</span></li>
-                </ul>
                 <div className={styles.desktopValueCtaRow}>
                   <span>
                     {isUnauthenticated && !guestCbtTrialUsed
@@ -1525,6 +1582,56 @@ export function AgentConversation(props: InspectorPanelProps) {
       <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage }} />
       <ThreadPrimitive.If running><p className={styles.generating} role="status">● 正在生成回答…</p></ThreadPrimitive.If>
       {toolStatus ? <p className={styles.toolStatus} role="status">◇ {toolStatus}</p> : null}
+      {!props.agentLoading && props.agentConversation.length > 0 && props.agentConversation.at(-1)?.role === "assistant" ? (() => {
+        const lastReply = props.agentConversation.at(-1)?.content ?? "";
+        const mentionedPalaces = props.mode === "qimen" && props.onSelectPalace
+          ? extractMentionedPalaces(lastReply)
+          : [];
+        const guided = buildGuidedFollowUps(props.mode, conversationMode);
+        const followUps = (
+          conversationMode === "counseling"
+            ? guided
+            : [...guided, ...props.agentFollowUps].filter((q, idx, arr) => arr.indexOf(q) === idx)
+        ).slice(0, 2);
+        return (
+          <div className={styles.postReplyRail} aria-label="延伸交互与宫位定位">
+            {mentionedPalaces.length > 0 ? (
+              <div className={styles.palaceJumpStrip}>
+                <span className={styles.palaceJumpLabel}>提及宫位</span>
+                {mentionedPalaces.map((pos) => (
+                  <button
+                    key={pos}
+                    type="button"
+                    aria-pressed={props.selectedPalace === pos}
+                    className={`${styles.palaceJumpChip}${props.selectedPalace === pos ? ` ${styles.palaceJumpChipActive}` : ""}`}
+                    onClick={() => props.onSelectPalace?.(pos)}
+                  >
+                    {pos}宫·{PALACE_TRIGRAM_MAP[pos]}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            {followUps.length > 0 ? (
+              <div className={styles.followUpStrip}>
+                {followUps.map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    className={styles.followUpChip}
+                    onClick={() => {
+                      runtime.thread.composer.setText(q);
+                      setComposerDraft(q);
+                    }}
+                  >
+                    <span>{q}</span>
+                    <em aria-hidden="true">↗</em>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        );
+      })() : null}
     </ThreadPrimitive.Viewport>
     {acuteCrisisDetected ? (
       <div className={styles.crisisAlert} role="alert" aria-label="即时心理危机援助提示">

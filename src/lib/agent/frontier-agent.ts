@@ -1704,6 +1704,7 @@ export const runFrontierAgentStream = (
 
           if (options?.abortSignal?.aborted) {
             await response.body?.cancel?.().catch(() => {});
+            settled = true;
             await options?.onAbort?.();
             return;
           }
@@ -1737,6 +1738,7 @@ export const runFrontierAgentStream = (
         if (stepOutcome.usage !== undefined) lastUsage = stepOutcome.usage;
 
         if (options?.abortSignal?.aborted) {
+          settled = true;
           await options?.onAbort?.();
           return;
         }

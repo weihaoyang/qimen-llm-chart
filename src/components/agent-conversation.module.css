@@ -2083,3 +2083,104 @@
 .root .trinityTopicFill:hover {
   background: #253347;
 }
+
+
+/* V13 Frontier Agent Engine Badge, Palace Jump Chips & Guided Follow-ups */
+.agentEngineBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #edf5f3;
+  border: 1px solid rgba(29, 92, 88, 0.22);
+  color: #164f4b;
+  font-size: 10.5px;
+  font-weight: 650;
+}
+
+.agentEngineBadge i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #1d5c58;
+  display: inline-block;
+}
+
+.postReplyRail {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(24, 33, 47, 0.12);
+}
+
+.palaceJumpStrip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.palaceJumpLabel {
+  font-size: 10.5px;
+  font-weight: 650;
+  color: #6b6356;
+  margin-right: 2px;
+}
+
+.root .palaceJumpChip {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(194, 138, 33, 0.34);
+  background: #fdf9ed;
+  color: #7c561a;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.root .palaceJumpChip:hover,
+.root .palaceJumpChipActive {
+  background: #f8e9be;
+  border-color: #c28a21;
+  color: #5c3e0c;
+}
+
+.followUpStrip {
+  display: grid;
+  gap: 6px;
+}
+
+.root .followUpChip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(24, 33, 47, 0.12);
+  background: #fffef9;
+  color: #18212f;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.root .followUpChip em {
+  font-style: normal;
+  color: #1d5c58;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.root .followUpChip:hover {
+  border-color: rgba(29, 92, 88, 0.38);
+  background: #f2f8f7;
+}

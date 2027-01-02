@@ -2311,8 +2311,9 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
     agentState[mode].question && agentState[mode].question !== DEFAULT_AGENT_QUESTIONS[mode]
       ? agentState[mode].question
       : trinityContext?.topic;
+  const focusedQimenPalace = activeQimenChart && selectedPalace ? activeQimenChart.palaceMap[selectedPalace] : null;
   const liveQimenChartSummary = activeQimenChart
-    ? `${activeQimenChart.raw.ju.type}${activeQimenChart.raw.ju.number}局 · ${activeQimenChart.raw.yuan} · 值符${activeQimenChart.raw.zhiFu.star}(${activeQimenChart.raw.zhiFu.position}宫) · 值使${activeQimenChart.raw.zhiShi.gate}(${activeQimenChart.raw.zhiShi.position}宫)`
+    ? `${activeQimenChart.raw.ju.type}${activeQimenChart.raw.ju.number}局 · ${activeQimenChart.raw.yuan} · 值符${activeQimenChart.raw.zhiFu.star}(${activeQimenChart.raw.zhiFu.position}宫) · 值使${activeQimenChart.raw.zhiShi.gate}(${activeQimenChart.raw.zhiShi.position}宫)${focusedQimenPalace ? ` · 聚焦${focusedQimenPalace.position}宫${focusedQimenPalace.trigram}(${focusedQimenPalace.gate})` : ""}`
     : undefined;
   const liveChartSummary =
     mode === "qimen"
@@ -2423,6 +2424,7 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
       onCopyText={handleCopyText}
       onAgentQuestionChange={handleAgentQuestionChange}
       selectedPalace={mode === "qimen" ? selectedPalace : null}
+      onSelectPalace={mode === "qimen" ? setSelectedPalace : undefined}
       structuredText={structuredText}
       agentStreamConfig={agentStreamConfig}
       conversationMode={conversationModes[mode]}
@@ -2654,14 +2656,25 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
                 <SummaryStrip
                   chart={activeQimenChart}
                   selectedPalace={selectedPalace}
+                  onSelectPalace={setSelectedPalace}
                   onAskPalace={(question) => {
+                    setConversationModes((current) => ({ ...current, qimen: "free" }));
                     setAgentState((current) => ({
                       ...current,
                       qimen: { ...current.qimen, question },
                     }));
                   }}
                 />
-                <QimenPatternPanel chart={activeQimenChart} />
+                <QimenPatternPanel
+                  chart={activeQimenChart}
+                  onAskPattern={(question) => {
+                    setConversationModes((current) => ({ ...current, qimen: "free" }));
+                    setAgentState((current) => ({
+                      ...current,
+                      qimen: { ...current.qimen, question },
+                    }));
+                  }}
+                />
               </aside>
             ) : null}
           </>
@@ -3176,7 +3189,9 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
         <SummaryStrip
           chart={activeQimenChart}
           selectedPalace={selectedPalace}
+          onSelectPalace={setSelectedPalace}
           onAskPalace={(question) => {
+            setConversationModes((current) => ({ ...current, qimen: "free" }));
             setAgentState((current) => ({
               ...current,
               qimen: { ...current.qimen, question },
@@ -3184,7 +3199,17 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
             setChartAnalysisOpen(true);
           }}
         />
-        <QimenPatternPanel chart={activeQimenChart} />
+        <QimenPatternPanel
+          chart={activeQimenChart}
+          onAskPattern={(question) => {
+            setConversationModes((current) => ({ ...current, qimen: "free" }));
+            setAgentState((current) => ({
+              ...current,
+              qimen: { ...current.qimen, question },
+            }));
+            setChartAnalysisOpen(true);
+          }}
+        />
       </div>
     ) : undefined;
 
