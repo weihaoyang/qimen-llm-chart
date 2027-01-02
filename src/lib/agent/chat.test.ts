@@ -671,6 +671,40 @@ describe("agent chat helpers", () => {
     }
   });
 
+  it("handles client stream cancel cleanly without ERR_INVALID_STATE, invokes onCancel, and returns upstream generator", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const onCancel = vi.fn();
+    let generatorReturned = false;
+    let releaseNextChunk: () => void = () => {};
+    try {
+      async function* slowStream() {
+        try {
+          yield { type: "text-delta", textDelta: "第一段" };
+          await new Promise<void>((resolve) => {
+            releaseNextChunk = resolve;
+          });
+          yield { type: "text-delta", textDelta: "第二段（不应抛 Controller closed）" };
+        } finally {
+          generatorReturned = true;
+        }
+      }
+
+      const response = createAgentEventStreamResponse({ fullStream: slowStream() }, { onCancel });
+      const reader = response.body!.getReader();
+      const first = await reader.read();
+      expect(first.done).toBe(false);
+      await reader.cancel();
+      releaseNextChunk();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+
+      expect(onCancel).toHaveBeenCalledTimes(1);
+      expect(generatorReturned).toBe(true);
+      expect(errorSpy).not.toHaveBeenCalled();
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
   it("short-circuits crisis messages deterministically in requestAgentAnalysis without calling upstream fetch", async () => {
     const fetchImpl = vi.fn();
     const result = await requestAgentAnalysis(

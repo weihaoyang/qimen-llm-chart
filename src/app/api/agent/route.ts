@@ -322,6 +322,18 @@ export async function POST(request: Request) {
 
     if (request.headers.get("x-agent-stream") === "1" && analysisProduct === "agent") {
       let streamSettled = false;
+      const streamAbortController = new AbortController();
+      const onRequestAbort = () => {
+        streamAbortController.abort();
+      };
+      if (request.signal.aborted) {
+        streamAbortController.abort();
+      } else {
+        request.signal.addEventListener("abort", onRequestAbort, { once: true });
+      }
+      const cleanupAbortListener = () => {
+        request.signal.removeEventListener("abort", onRequestAbort);
+      };
       // One decision point for the whole stream. The previous split between a
       // `release` callback and a `commit` callback could mark the stream settled
       // in `release`, notice the analysis had already been delivered, and return
@@ -333,6 +345,7 @@ export async function POST(request: Request) {
       // block (no `await` in between), so the choice cannot be raced: a delivered
       // analysis is always committed, an undelivered one is always released.
       const settle = async () => {
+        cleanupAbortListener();
         if (streamSettled || !reservationId) return;
         const deliveredToClient = delivered;
         streamSettled = true;
@@ -352,7 +365,7 @@ export async function POST(request: Request) {
         }
       };
       const result = streamAgentAnalysis(analysisPayload, {
-        abortSignal: request.signal,
+        abortSignal: streamAbortController.signal,
         ...(isGuestCbtTrial ? { maxSteps: 2 } : {}),
         onChunk: () => { delivered = true; },
         onResetDelivery: () => { delivered = false; },
@@ -360,7 +373,15 @@ export async function POST(request: Request) {
         onError: async () => { await settle(); },
         onAbort: async () => { await settle(); },
       });
-      const streamResponse = createAgentEventStreamResponse(result as { fullStream: AsyncIterable<unknown> });
+      const streamResponse = createAgentEventStreamResponse(
+        result as { fullStream: AsyncIterable<unknown> },
+        {
+          onCancel: async () => {
+            streamAbortController.abort();
+            await settle();
+          },
+        },
+      );
       if (isGuestCbtTrial) {
         streamResponse.headers.append("Set-Cookie", buildGuestCbtCookieHeader(request));
       }

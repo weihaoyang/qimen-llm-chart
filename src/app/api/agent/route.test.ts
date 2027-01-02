@@ -656,6 +656,39 @@ describe("POST /api/agent (streaming settle)", () => {
     expect(commitPlatformUsageMock).not.toHaveBeenCalled();
   });
 
+  it("aborts upstream stream signal and settles reservation when stream response is cancelled mid-flight", async () => {
+    readBearerTokenMock.mockReturnValue("token-1");
+    reservePlatformUsageMock.mockResolvedValue({ reservation_id: "reservation-cancel" });
+    releasePlatformUsageMock.mockResolvedValue({ available: 1, reserved: 0, consumed: 0 });
+
+    let capturedSignal: AbortSignal | undefined;
+    streamAgentAnalysisMock.mockImplementation(
+      (_payload: unknown, options: { abortSignal?: AbortSignal }) => {
+        capturedSignal = options.abortSignal;
+        return { fullStream: (async function* () {})() };
+      },
+    );
+
+    const response = await POST(streamRequest());
+    expect(response.status).toBe(200);
+    expect(capturedSignal?.aborted).toBe(false);
+
+    const streamCall = createAgentEventStreamResponseMock.mock.calls.at(-1) as unknown as [
+      unknown,
+      { onCancel?: () => Promise<void> } | undefined,
+    ];
+    expect(typeof streamCall?.[1]?.onCancel).toBe("function");
+
+    await streamCall[1]!.onCancel!();
+
+    expect(capturedSignal?.aborted).toBe(true);
+    expect(releasePlatformUsageMock).toHaveBeenCalledTimes(1);
+    expect(releasePlatformUsageMock).toHaveBeenCalledWith("token-1", "reservation-cancel", {
+      metric: "analysis_turn",
+    });
+    expect(commitPlatformUsageMock).not.toHaveBeenCalled();
+  });
+
   it("bypasses guest CBT 401 gate for acute crisis messages and delivers 24h hotlines without consuming quota", async () => {
     readBearerTokenMock.mockReturnValue(null);
     readCookieValueMock.mockImplementation((_header: string | null, name: string) =>

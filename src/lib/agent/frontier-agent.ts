@@ -1602,7 +1602,9 @@ export const runFrontierAgentStream = (
   options?: FrontierAgentStreamOptions,
 ): { fullStream: AsyncGenerator<FrontierStreamPart, void, void> } => {
   const fullStream = (async function* (): AsyncGenerator<FrontierStreamPart, void, void> {
+    let settled = false;
     if (options?.abortSignal?.aborted) {
+      settled = true;
       await options?.onAbort?.();
       return;
     }
@@ -1646,6 +1648,7 @@ export const runFrontierAgentStream = (
           };
           const crisisMessage = buildCrisisSupportMessage();
           yield { type: "text-delta", textDelta: crisisMessage };
+          settled = true;
           await options?.onFinish?.(crisisMessage, undefined, "safety-guard");
           return;
         }
@@ -1665,6 +1668,7 @@ export const runFrontierAgentStream = (
 
       for (let step = 0; step < maxSteps; step += 1) {
         if (options?.abortSignal?.aborted) {
+          settled = true;
           await options?.onAbort?.();
           return;
         }
@@ -1760,6 +1764,7 @@ export const runFrontierAgentStream = (
 
         for (const tc of stepOutcome.toolCalls) {
           if (options?.abortSignal?.aborted) {
+            settled = true;
             await options?.onAbort?.();
             return;
           }
@@ -1854,14 +1859,22 @@ export const runFrontierAgentStream = (
         yield { type: "text-delta", textDelta: CRISIS_HOTLINE_FOOTER };
       }
 
+      settled = true;
       await options?.onFinish?.(finalAnswerText, lastUsage, resolvedModel);
     } catch (error) {
       if (options?.abortSignal?.aborted) {
+        settled = true;
         await options?.onAbort?.();
         return;
       }
+      settled = true;
       await options?.onError?.(error);
       throw error;
+    } finally {
+      if (!settled) {
+        settled = true;
+        await options?.onAbort?.();
+      }
     }
   })();
 

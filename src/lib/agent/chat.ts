@@ -68,34 +68,78 @@ const summarizeToolInput = (input: unknown) => {
 };
 
 /** Convert Frontier Agent & AI SDK fullStream parts to the NDJSON protocol consumed by the workbench. */
-export const createAgentEventStreamResponse = (result: { fullStream: AsyncIterable<unknown> }) => {
+export const createAgentEventStreamResponse = (
+  result: { fullStream: AsyncIterable<unknown> },
+  options?: { onCancel?: () => void | Promise<void> },
+) => {
   const encoder = new TextEncoder();
+  let closed = false;
+  let iterator: AsyncIterator<unknown> | null = null;
+  let cancelNotified = false;
+
+  const notifyCancel = async () => {
+    if (cancelNotified) return;
+    cancelNotified = true;
+    try {
+      await options?.onCancel?.();
+    } catch {
+      // Ignore cleanup errors during stream cancellation.
+    }
+  };
+
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
+      const safeEnqueue = (event: AgentStreamEvent): boolean => {
+        if (closed) return false;
+        try {
+          controller.enqueue(encoder.encode(eventLine(event)));
+          return true;
+        } catch {
+          closed = true;
+          return false;
+        }
+      };
+
+      const safeClose = () => {
+        if (closed) return;
+        closed = true;
+        try {
+          controller.close();
+        } catch {
+          // Stream may already be closed or cancelled by the client.
+        }
+      };
+
       const id = crypto.randomUUID();
-      controller.enqueue(encoder.encode(eventLine({ type: "message_start", id })));
+      if (!safeEnqueue({ type: "message_start", id })) {
+        await notifyCancel();
+        return;
+      }
       let sentDone = false;
+      iterator = result.fullStream[Symbol.asyncIterator]();
       try {
-        for await (const raw of result.fullStream) {
-          const part = raw as Record<string, unknown>;
+        while (!closed) {
+          const step = await iterator.next();
+          if (step.done || closed) break;
+          const part = step.value as Record<string, unknown>;
           if (part.type === "text-delta" && typeof part.textDelta === "string") {
-            controller.enqueue(encoder.encode(eventLine({ type: "text_delta", text: part.textDelta })));
+            if (!safeEnqueue({ type: "text_delta", text: part.textDelta })) break;
           } else if (part.type === "text_delta" && typeof part.text === "string") {
-            controller.enqueue(encoder.encode(eventLine({ type: "text_delta", text: part.text })));
+            if (!safeEnqueue({ type: "text_delta", text: part.text })) break;
           } else if (part.type === "tool-call" || part.type === "tool_start") {
             const inputSummary =
               typeof part.inputSummary === "string" && part.inputSummary
                 ? part.inputSummary
                 : summarizeToolInput(part.input);
-            controller.enqueue(
-              encoder.encode(
-                eventLine({
-                  type: "tool_start",
-                  toolName: String(part.toolName ?? "tool"),
-                  inputSummary,
-                }),
-              ),
-            );
+            if (
+              !safeEnqueue({
+                type: "tool_start",
+                toolName: String(part.toolName ?? "tool"),
+                inputSummary,
+              })
+            ) {
+              break;
+            }
           } else if (part.type === "tool_result") {
             const toolName = String(part.toolName ?? "tool");
             const status = part.status === "error" ? "error" : "success";
@@ -109,17 +153,17 @@ export const createAgentEventStreamResponse = (result: { fullStream: AsyncIterab
               typeof part.inputSummary === "string" && part.inputSummary
                 ? part.inputSummary
                 : summarizeToolInput(part.input);
-            controller.enqueue(
-              encoder.encode(
-                eventLine({
-                  type: "tool_result",
-                  toolName,
-                  inputSummary,
-                  status,
-                  summary,
-                }),
-              ),
-            );
+            if (
+              !safeEnqueue({
+                type: "tool_result",
+                toolName,
+                inputSummary,
+                status,
+                summary,
+              })
+            ) {
+              break;
+            }
           } else if (part.type === "chart_update") {
             const chart = part as unknown as AgentChartUpdate;
             if (
@@ -127,19 +171,19 @@ export const createAgentEventStreamResponse = (result: { fullStream: AsyncIterab
               typeof chart.structuredText === "string" &&
               typeof chart.jsonPayload === "string"
             ) {
-              controller.enqueue(
-                encoder.encode(
-                  eventLine({
-                    type: "chart_update",
-                    mode: chart.mode,
-                    structuredText: chart.structuredText,
-                    jsonPayload: chart.jsonPayload,
-                    summary: typeof chart.summary === "string" ? chart.summary : "盘面已更新。",
-                    ...(chart.profile ? { profile: chart.profile } : {}),
-                    ...(chart.calibration ? { calibration: chart.calibration } : {}),
-                  }),
-                ),
-              );
+              if (
+                !safeEnqueue({
+                  type: "chart_update",
+                  mode: chart.mode,
+                  structuredText: chart.structuredText,
+                  jsonPayload: chart.jsonPayload,
+                  summary: typeof chart.summary === "string" ? chart.summary : "盘面已更新。",
+                  ...(chart.profile ? { profile: chart.profile } : {}),
+                  ...(chart.calibration ? { calibration: chart.calibration } : {}),
+                })
+              ) {
+                break;
+              }
             }
           } else if (part.type === "tool-result") {
             const output = part.output;
@@ -148,52 +192,74 @@ export const createAgentEventStreamResponse = (result: { fullStream: AsyncIterab
             const summary = isCalibration ? "候选时辰盘已生成，等待逐轮核验。" : "新盘已生成并可注入当前工作台。";
             // Keep large chart payloads in chart_update. tool_result is a small
             // status event that can be rendered safely in the conversation.
-            controller.enqueue(encoder.encode(eventLine({ type: "tool_result", toolName, inputSummary: summarizeToolInput(part.input), status: "success", summary })));
+            if (!safeEnqueue({ type: "tool_result", toolName, inputSummary: summarizeToolInput(part.input), status: "success", summary })) {
+              break;
+            }
             if (output && typeof output === "object" && "structuredText" in output && "jsonPayload" in output) {
               const chart = output as { mode?: "qimen" | "bazi" | "ziwei"; structuredText: string; jsonPayload: string; profile?: ProfileInput };
               if (chart.mode && typeof chart.structuredText === "string" && typeof chart.jsonPayload === "string") {
-                controller.enqueue(encoder.encode(eventLine({ type: "chart_update", mode: chart.mode, structuredText: chart.structuredText, jsonPayload: chart.jsonPayload, summary, profile: chart.profile })));
+                if (!safeEnqueue({ type: "chart_update", mode: chart.mode, structuredText: chart.structuredText, jsonPayload: chart.jsonPayload, summary, profile: chart.profile })) {
+                  break;
+                }
               }
             } else if (isCalibration) {
               const calibration = output as { candidates: Array<{ time?: unknown; structuredText?: unknown; jsonPayload?: unknown; profile?: ProfileInput }>; evidence?: unknown; instruction?: unknown };
               const candidates = calibration.candidates.filter((candidate) => typeof candidate.time === "string" && typeof candidate.structuredText === "string" && typeof candidate.jsonPayload === "string").map((candidate) => ({ time: candidate.time as string, structuredText: candidate.structuredText as string, jsonPayload: candidate.jsonPayload as string, profile: candidate.profile }));
               const first = candidates[0];
-              if (first) controller.enqueue(encoder.encode(eventLine({ type: "chart_update", mode: "bazi", structuredText: first.structuredText, jsonPayload: first.jsonPayload, summary, profile: first.profile, calibration: { candidates, evidence: typeof calibration.evidence === "string" ? calibration.evidence : "", instruction: typeof calibration.instruction === "string" ? calibration.instruction : "" } })));
+              if (first && !safeEnqueue({ type: "chart_update", mode: "bazi", structuredText: first.structuredText, jsonPayload: first.jsonPayload, summary, profile: first.profile, calibration: { candidates, evidence: typeof calibration.evidence === "string" ? calibration.evidence : "", instruction: typeof calibration.instruction === "string" ? calibration.instruction : "" } })) {
+                break;
+              }
             }
           } else if (part.type === "tool-error") {
             const toolName = String(part.toolName ?? "tool");
             const message = part.error instanceof UserFacingError ? part.error.message : "工具执行失败。";
-            controller.enqueue(encoder.encode(eventLine({ type: "tool_result", toolName, inputSummary: summarizeToolInput(part.input), status: "error", summary: message })));
-            controller.enqueue(encoder.encode(eventLine({ type: "error", message })));
+            if (!safeEnqueue({ type: "tool_result", toolName, inputSummary: summarizeToolInput(part.input), status: "error", summary: message })) {
+              break;
+            }
+            if (!safeEnqueue({ type: "error", message })) break;
           } else if (part.type === "error") {
             const message = part.error instanceof UserFacingError
               ? part.error.message
               : "AI 分析请求失败，请稍后再试。";
-            controller.enqueue(encoder.encode(eventLine({ type: "error", message })));
+            if (!safeEnqueue({ type: "error", message })) break;
           } else if (part.type === "message_done") {
             if (!sentDone) {
               sentDone = true;
-              controller.enqueue(encoder.encode(eventLine({ type: "message_done" })));
+              if (!safeEnqueue({ type: "message_done" })) break;
             }
           }
         }
-        if (!sentDone) {
-          controller.enqueue(encoder.encode(eventLine({ type: "message_done" })));
+        if (closed) {
+          await notifyCancel();
+          void iterator?.return?.().catch(() => undefined);
+          return;
         }
-        controller.close();
+        if (!sentDone) {
+          safeEnqueue({ type: "message_done" });
+        }
+        safeClose();
       } catch (error) {
+        if (closed) {
+          await notifyCancel();
+          return;
+        }
         const message = error instanceof UserFacingError
           ? error.message
           : "AI 分析请求失败，请稍后再试。";
         if (!(error instanceof UserFacingError)) {
           reportSwallowedError("agent-stream", "未映射的流式内部错误已降级为通用错误帧。", error);
         }
-        try {
-          controller.enqueue(encoder.encode(eventLine({ type: "error", message })));
-          controller.close();
-        } catch {
-          // Stream may already be closed or cancelled by the client.
-        }
+        safeEnqueue({ type: "error", message });
+        safeClose();
+      }
+    },
+    async cancel() {
+      closed = true;
+      await notifyCancel();
+      try {
+        await iterator?.return?.();
+      } catch {
+        // Ignore generator return errors after client disconnect.
       }
     },
   });
