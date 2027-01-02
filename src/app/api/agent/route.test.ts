@@ -740,7 +740,7 @@ describe("POST /api/agent (streaming settle)", () => {
           mode: "qimen",
           conversationMode: "free",
           question: "超大载荷测试",
-          structuredText: "x".repeat(13_000),
+          structuredText: "x".repeat(27_000),
           jsonPayload: "{}",
         }),
       }),

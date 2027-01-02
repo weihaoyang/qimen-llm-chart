@@ -8792,12 +8792,35 @@ html body :is(.product-chart[data-mode="qimen"], .mobile-qimen-detail-sheet) .su
 }
 
 html body :is(.product-chart[data-mode="qimen"], .mobile-qimen-detail-sheet) .summary-signal {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
   width: 100% !important;
   border: 0 !important;
   border-bottom: 1px solid rgba(29, 27, 24, 0.075) !important;
   background: transparent !important;
   font-family: var(--paipan-font) !important;
   text-align: left !important;
+}
+
+html body .mobile-qimen-detail-sheet .summary-signal {
+  padding: 9px 12px !important;
+}
+
+html body .mobile-qimen-detail-sheet .summary-signal__label {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: #544e43 !important;
+}
+
+html body .mobile-qimen-detail-sheet .summary-signal__value {
+  font-size: 13px !important;
+  font-weight: 650 !important;
+  color: #18212f !important;
 }
 
 html body :is(.product-chart[data-mode="qimen"], .mobile-qimen-detail-sheet) .summary-signal:last-child {

@@ -32,9 +32,12 @@ const MAX_STRUCTURED_TEXT_LENGTH = 60_000;
 const MAX_JSON_LENGTH = 80_000;
 const MAX_TOTAL_PAYLOAD_LENGTH = 120_000;
 const GUEST_FREE_MODES: ReadonlySet<WorkbenchMode> = new Set(["qimen", "bazi", "ziwei"]);
-const GUEST_MAX_STRUCTURED_TEXT_LENGTH = 12_000;
+// Measured single-chart sizes: qimen ~18.5k text + ~8.6k JSON (~27.1k total);
+// bazi ~2.3k + ~6.4k; ziwei ~3.0k + ~9.6k. Bound guest payloads tightly above
+// the real single-chart ceiling while cutting >68% off the 120k paid cap.
+const GUEST_MAX_STRUCTURED_TEXT_LENGTH = 26_000;
 const GUEST_MAX_JSON_LENGTH = 16_000;
-const GUEST_MAX_TOTAL_PAYLOAD_LENGTH = 24_000;
+const GUEST_MAX_TOTAL_PAYLOAD_LENGTH = 38_000;
 const GUEST_MAX_TOKENS = 900;
 
 const extractIncomingUserText = (body: {
