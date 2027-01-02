@@ -33,7 +33,9 @@ describe("guest-cbt security guard", () => {
         "cf-connecting-ip": "203.0.113.77",
       },
     });
-    expect(extractGuestClientIp(withCfIp)).toBe("203.0.113.77");
+    // Without TRUST_CF_CONNECTING_IP=1, spoofable cf-connecting-ip is ignored in favor of x-real-ip
+    expect(extractGuestClientIp(withCfIp)).toBe("10.0.0.2");
+    expect(extractGuestClientIp(withCfIp, { TRUST_CF_CONNECTING_IP: "1" })).toBe("203.0.113.77");
   });
 
   it("enforces per-IP limit despite rotated leftmost XFF and bounds cache size via LRU eviction", () => {

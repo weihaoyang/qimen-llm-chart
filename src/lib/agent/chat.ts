@@ -1143,6 +1143,7 @@ export const requestAgentAnalysis = async (
   options?: {
     env?: AgentEnvironment;
     fetchImpl?: typeof fetch;
+    maxTokens?: number;
   },
 ) => {
   const env = options?.env ?? process.env;
@@ -1160,7 +1161,10 @@ export const requestAgentAnalysis = async (
   const endpoint = new URL("chat/completions", baseUrl);
   // Keep narrative analysis readable and bound K-line generation separately;
   // the research choice contract should never spend tokens on prose.
-  const maxTokens = isChoiceContract ? 900 : payload.analysisProduct === "kline" ? 3_800 : 2_600;
+  const defaultMaxTokens = isChoiceContract ? 900 : payload.analysisProduct === "kline" ? 3_800 : 2_600;
+  const maxTokens = options?.maxTokens !== undefined
+    ? Math.max(256, Math.min(defaultMaxTokens, Math.floor(options.maxTokens)))
+    : defaultMaxTokens;
 
   const response = await fetchImpl(endpoint, {
     method: "POST",
@@ -1214,6 +1218,7 @@ export const streamAgentAnalysis = (
     fetchImpl?: typeof fetch;
     abortSignal?: AbortSignal;
     maxSteps?: number;
+    maxTokens?: number;
     stepTimeoutMs?: number;
     onChunk?: () => void;
     onResetDelivery?: () => void;

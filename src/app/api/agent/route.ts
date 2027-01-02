@@ -31,6 +31,11 @@ const MAX_HISTORY_MESSAGES = 18;
 const MAX_STRUCTURED_TEXT_LENGTH = 60_000;
 const MAX_JSON_LENGTH = 80_000;
 const MAX_TOTAL_PAYLOAD_LENGTH = 120_000;
+const GUEST_FREE_MODES: ReadonlySet<WorkbenchMode> = new Set(["qimen", "bazi", "ziwei"]);
+const GUEST_MAX_STRUCTURED_TEXT_LENGTH = 12_000;
+const GUEST_MAX_JSON_LENGTH = 16_000;
+const GUEST_MAX_TOTAL_PAYLOAD_LENGTH = 24_000;
+const GUEST_MAX_TOKENS = 900;
 
 const extractIncomingUserText = (body: {
   question?: unknown;
@@ -158,8 +163,12 @@ export async function POST(request: Request) {
     }
 
     if (!accessToken) {
+      const isGuestFreeCoreMode =
+        body.conversationMode === "free" &&
+        isWorkbenchMode(body.mode) &&
+        GUEST_FREE_MODES.has(body.mode);
       const isGuestTrialEligibleMode =
-        (body.conversationMode === "counseling" || body.conversationMode === "free") &&
+        (body.conversationMode === "counseling" || isGuestFreeCoreMode) &&
         (body.analysisProduct === undefined || body.analysisProduct === "agent");
       const hasPriorHistory =
         (Array.isArray(body.history) && body.history.length > 0) ||
@@ -213,19 +222,22 @@ export async function POST(request: Request) {
     if (typeof body.structuredText !== "string" || !body.structuredText.trim()) {
       return noStore({ error: "缺少结构化文本。" }, { status: 400 });
     }
-    if (body.structuredText.length > MAX_STRUCTURED_TEXT_LENGTH) {
+    const maxStructuredLen = isGuestCbtTrial ? GUEST_MAX_STRUCTURED_TEXT_LENGTH : MAX_STRUCTURED_TEXT_LENGTH;
+    const maxJsonLen = isGuestCbtTrial ? GUEST_MAX_JSON_LENGTH : MAX_JSON_LENGTH;
+    const maxTotalLen = isGuestCbtTrial ? GUEST_MAX_TOTAL_PAYLOAD_LENGTH : MAX_TOTAL_PAYLOAD_LENGTH;
+    if (body.structuredText.length > maxStructuredLen) {
       return noStore({ error: "结构化盘面过大，请缩小序列范围后再分析。" }, { status: 413 });
     }
 
     if (typeof body.jsonPayload !== "string" || !body.jsonPayload.trim()) {
       return noStore({ error: "缺少 JSON 载荷。" }, { status: 400 });
     }
-    if (body.jsonPayload.length > MAX_JSON_LENGTH) {
+    if (body.jsonPayload.length > maxJsonLen) {
       return noStore({ error: "JSON 盘面过大，请缩小序列范围后再分析。" }, { status: 413 });
     }
     // Bound the prompt as a whole, not just each field independently: the two
     // limits above could otherwise be combined into one oversized request.
-    if (body.structuredText.length + body.jsonPayload.length > MAX_TOTAL_PAYLOAD_LENGTH) {
+    if (body.structuredText.length + body.jsonPayload.length > maxTotalLen) {
       return noStore({ error: "盘面上下文总量过大，请缩小序列范围后再分析。" }, { status: 413 });
     }
     try {
@@ -363,7 +375,7 @@ export async function POST(request: Request) {
       };
       const result = streamAgentAnalysis(analysisPayload, {
         abortSignal: streamAbortController.signal,
-        ...(isGuestCbtTrial ? { maxSteps: 2 } : {}),
+        ...(isGuestCbtTrial ? { maxSteps: 1, maxTokens: GUEST_MAX_TOKENS } : {}),
         onChunk: () => { delivered = true; },
         onResetDelivery: () => { delivered = false; },
         onFinish: async () => settle(),
@@ -385,7 +397,9 @@ export async function POST(request: Request) {
       return streamResponse;
     }
 
-    const result = await requestAgentAnalysis(analysisPayload);
+    const result = isGuestCbtTrial
+      ? await requestAgentAnalysis(analysisPayload, { maxTokens: GUEST_MAX_TOKENS })
+      : await requestAgentAnalysis(analysisPayload);
     // The analysis now exists, so the reservation is no longer releasable.
     delivered = true;
 

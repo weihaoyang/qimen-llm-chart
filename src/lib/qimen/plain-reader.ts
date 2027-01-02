@@ -12,50 +12,50 @@ export type QimenPalacePlainDigest = {
 const GATE_PLAIN: Record<string, { role: string; doHint: string; avoidHint: string; score: number }> = {
   开门: {
     role: "开局破冰、公开推进与立项签约",
-    doHint: "主动沟通、公开推进关键事项",
+    doHint: "主动沟通、公开推进",
     avoidHint: "犹豫观望错失窗口",
     score: 2,
   },
   休门: {
     role: "休整蓄力、人脉协调与柔性谈判",
-    doHint: "先稳节奏、借力贵人与人脉沟通",
-    avoidHint: "硬碰硬或透支体力硬扛",
+    doHint: "先稳节奏、借力协调",
+    avoidHint: "硬碰硬或透支硬扛",
     score: 2,
   },
   生门: {
     role: "资源增长、落地变现与新机会培育",
-    doHint: "聚焦产出、谈条件与落实现实收益",
-    avoidHint: "只谈虚概念不设落地指标",
+    doHint: "聚焦产出与落地指标",
+    avoidHint: "空谈概念不设抓手",
     score: 2,
   },
   景门: {
     role: "表达展示、方案提案与信息曝光",
-    doHint: "用清晰材料、书面方案与演示说服对方",
-    avoidHint: "情绪化争辩或口头夸大承诺",
+    doHint: "书面方案与演示说服",
+    avoidHint: "情绪争辩或口头夸大",
     score: 0,
   },
   杜门: {
     role: "收口复盘、技术攻坚与低调筹备",
-    doHint: "先内部打磨底牌、查漏补缺再出手",
-    avoidHint: "强行摊牌或急于对外公开",
+    doHint: "内部打磨底牌再出手",
+    avoidHint: "强行摊牌急于公开",
     score: 0,
   },
   伤门: {
     role: "竞争博弈、直面分歧与推进阻力",
-    doHint: "提前明确底线、用事实拆解博弈点",
-    avoidHint: "意气用事或把摩擦升级为对抗",
+    doHint: "明底线、用事实拆解",
+    avoidHint: "意气用事升级对抗",
     score: -1,
   },
   惊门: {
     role: "信息噪音、口舌疑虑与突发变数",
-    doHint: "逐条核实一手信息、书面确认关键条款",
-    avoidHint: "听风就是雨或焦虑下仓促拍板",
+    doHint: "核实一手、书面确认",
+    avoidHint: "轻信传言仓促拍板",
     score: -1,
   },
   死门: {
     role: "旧局停滞、止损复盘与断舍离",
-    doHint: "及时止损收束无效投入、重审前提假设",
-    avoidHint: "因沉没成本继续加码僵局",
+    doHint: "及时止损、重审前提",
+    avoidHint: "因沉没成本继续加码",
     score: -2,
   },
 };
@@ -69,6 +69,7 @@ const STAR_PLAIN: Record<string, string> = {
   天蓬: "敢于突破边界但需严控风控",
   天芮: "暴露隐患与短板，宜先体检修补",
   天芮天禽: "隐患与核心资源并存，宜修短板再发力",
+  天禽天芮: "隐患与核心资源并存，宜修短板再发力",
   天禽: "中正统筹、稳住全局重心",
   天柱: "直言争鸣、细节挑刺与防口舌",
 };
@@ -166,11 +167,11 @@ export function buildQimenPalacePlainDigest(
   const summary = `侧重${gateMeta.role}；临${starKey}（${starText}）与${palace.deity}（${deityText}）${qualifierNote}。`;
 
   const doAction = palace.voidness.hasVoidness
-    ? `${gateMeta.doHint}，但先预留缓冲期核验前提`
+    ? `${gateMeta.doHint}（逢空预留缓冲）`
     : gateMeta.doHint;
   const avoidAction =
     palace.gatePressure && palace.gatePressure.includes("迫")
-      ? `${gateMeta.avoidHint}，忌强压节奏硬推`
+      ? `${gateMeta.avoidHint}（门迫忌硬推）`
       : gateMeta.avoidHint;
 
   return {

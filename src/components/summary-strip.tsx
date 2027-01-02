@@ -155,10 +155,10 @@ export function SummaryStrip({ chart, selectedPalace, onSelectPalace, onAskPalac
             {focusedPalace.position !== 5 && focusedPalace.status ? ` · 势 ${focusedPalace.status.star}/${focusedPalace.status.gate}` : ""}
           </p>
           <div className="summary-focus__plain" aria-label="白话局势速读">
-            <p className="summary-focus__plain-summary">{plain.summary}</p>
+            <p className="summary-focus__plain-summary" title={plain.summary}>{plain.summary}</p>
             <div className="summary-focus__plain-actions">
-              <span className="is-do"><b>宜</b>{plain.doAction}</span>
-              <span className="is-avoid"><b>慎</b>{plain.avoidAction}</span>
+              <span className="is-do" title={`宜：${plain.doAction}`}><b>宜</b><em>{plain.doAction}</em></span>
+              <span className="is-avoid" title={`慎：${plain.avoidAction}`}><b>慎</b><em>{plain.avoidAction}</em></span>
             </div>
           </div>
           {focusedFlags.length > 0 ? (

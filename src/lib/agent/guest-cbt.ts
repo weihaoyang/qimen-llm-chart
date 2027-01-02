@@ -19,18 +19,24 @@ const normalizeIpToken = (raw: string | null | undefined): string => {
  * the spoofable leftmost `X-Forwarded-For` entry.
  *
  * Precedence:
- * 1. Single-value ingress headers overwritten by edge/reverse proxies
- *    (`cf-connecting-ip`, `x-real-ip`, `x-envoy-external-address`, `x-vercel-forwarded-for`).
- * 2. Rightmost proxy-appended entry of `x-forwarded-for` (adjusted by optional
+ * 1. Optional Cloudflare `cf-connecting-ip` ONLY when `TRUST_CF_CONNECTING_IP=1`
+ *    (never trusted by default on non-Cloudflare k3s/nginx ingress).
+ * 2. Single-value ingress headers overwritten by reverse proxies
+ *    (`x-real-ip`, `x-envoy-external-address`, `x-vercel-forwarded-for`).
+ * 3. Rightmost proxy-appended entry of `x-forwarded-for` (adjusted by optional
  *    `TRUSTED_PROXY_HOPS`, default 1) so attacker-prepended leftmost values are ignored.
- * 3. Runtime socket IP (`request.ip`) if available, falling back to `"local"`.
+ * 4. Runtime socket IP (`request.ip`) if available, falling back to `"local"`.
  */
 export const extractGuestClientIp = (
   request: Request,
   env: Partial<NodeJS.ProcessEnv> = process.env,
 ): string => {
+  if (env.TRUST_CF_CONNECTING_IP === "1") {
+    const cfIp = normalizeIpToken(request.headers.get("cf-connecting-ip"));
+    if (cfIp) return cfIp;
+  }
+
   const directHeaders = [
-    "cf-connecting-ip",
     "x-real-ip",
     "x-envoy-external-address",
     "x-vercel-forwarded-for",

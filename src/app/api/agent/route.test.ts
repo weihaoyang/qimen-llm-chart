@@ -572,6 +572,7 @@ describe("POST /api/agent (streaming settle)", () => {
           profileNote: "易过度推演最坏情况",
         },
       }),
+      { maxTokens: 900 },
     );
 
     readBearerTokenMock.mockReturnValue("token-1");
@@ -709,6 +710,42 @@ describe("POST /api/agent (streaming settle)", () => {
     expect(first.status).toBe(200);
     expect(first.headers.get("set-cookie")).toContain("qmdj_cbt_guest_used=1");
     expect(reservePlatformUsageMock).not.toHaveBeenCalled();
+    expect(streamAgentAnalysisMock).toHaveBeenCalledWith(
+      expect.objectContaining({ mode: "qimen", conversationMode: "free" }),
+      expect.objectContaining({ maxSteps: 1, maxTokens: 900 }),
+    );
+
+    // Non-core heavy modes (e.g. combined) remain auth-gated in guest free mode
+    const heavyModeDenied = await POST(
+      new Request("https://qmdj.singseq.com/api/agent", {
+        method: "POST",
+        headers: { "x-agent-stream": "1", "x-real-ip": "198.51.100.89" },
+        body: JSON.stringify({
+          mode: "combined",
+          conversationMode: "free",
+          question: "三盘联合",
+          structuredText: "structured",
+          jsonPayload: "{}",
+        }),
+      }),
+    );
+    expect(heavyModeDenied.status).toBe(401);
+
+    // Oversized guest payload is rejected with 413 to prevent unauthenticated cost amplification
+    const oversizedGuest = await POST(
+      new Request("https://qmdj.singseq.com/api/agent", {
+        method: "POST",
+        headers: { "x-agent-stream": "1", "x-real-ip": "198.51.100.90" },
+        body: JSON.stringify({
+          mode: "qimen",
+          conversationMode: "free",
+          question: "超大载荷测试",
+          structuredText: "x".repeat(13_000),
+          jsonPayload: "{}",
+        }),
+      }),
+    );
+    expect(oversizedGuest.status).toBe(413);
 
     readCookieValueMock.mockImplementation((_header: string | null, name: string) =>
       name === "qmdj_cbt_guest_used" ? "1" : "",

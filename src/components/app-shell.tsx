@@ -2228,7 +2228,11 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
     },
   } : undefined;
 
-  const guestCbtStreamConfig = !agentStreamConfig ? {
+  const isGuestTrialModeSupported =
+    conversationModes[mode] === "counseling" ||
+    (conversationModes[mode] === "free" && (mode === "qimen" || mode === "bazi" || mode === "ziwei"));
+
+  const guestCbtStreamConfig = !agentStreamConfig && platformWorkspace.status !== "authenticated" && isGuestTrialModeSupported ? {
     chatId: `qmdj-guest-${mode}-${conversationModes[mode]}`,
     requestBody: {
       mode,

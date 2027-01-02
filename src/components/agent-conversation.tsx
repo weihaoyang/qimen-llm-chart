@@ -664,9 +664,15 @@ export function AgentConversation(props: InspectorPanelProps) {
   const [adapter] = useState<ChatModelAdapter>(() => ({
     async *run({ messages, abortSignal }) {
       const current = latest.current;
+      const isCurrentUnauthenticated =
+        current.platformStatus === "unauthenticated" || current.platformStatus === "error";
+      const isCurrentGuestFreeMode =
+        conversationModeRef.current === "free" &&
+        (current.mode === "qimen" || current.mode === "bazi" || current.mode === "ziwei");
       const isGuestTrialEligible =
+        isCurrentUnauthenticated &&
         !current.agentStreamConfig &&
-        (conversationModeRef.current === "counseling" || conversationModeRef.current === "free") &&
+        (conversationModeRef.current === "counseling" || isCurrentGuestFreeMode) &&
         !getGuestCbtTrialUsedSnapshot() &&
         Boolean(current.guestCbtStreamConfig);
       const config = current.agentStreamConfig ?? (isGuestTrialEligible ? current.guestCbtStreamConfig : undefined);
@@ -887,9 +893,12 @@ export function AgentConversation(props: InspectorPanelProps) {
   }), [props.agentConversation, props.agentQuestion, props.defaultAgentQuestion, runtime]);
   const isUnauthenticated =
     props.platformStatus === "unauthenticated" || props.platformStatus === "error";
+  const isGuestFreeCoreMode =
+    conversationMode === "free" &&
+    (props.mode === "qimen" || props.mode === "bazi" || props.mode === "ziwei");
   const canUseGuestCbtTrial =
     isUnauthenticated &&
-    (conversationMode === "counseling" || conversationMode === "free") &&
+    (conversationMode === "counseling" || isGuestFreeCoreMode) &&
     !guestCbtTrialUsed &&
     Boolean(props.guestCbtStreamConfig);
   const liveTopic =
@@ -1573,7 +1582,7 @@ export function AgentConversation(props: InspectorPanelProps) {
                 <div className={styles.desktopValueCtaRow}>
                   <span>
                     {isUnauthenticated && !guestCbtTrialUsed
-                      ? "先免登录体验 1 轮 CBT 情绪降噪引导"
+                      ? "免登录共享 1 轮 AI 解盘或 CBT 降噪体验"
                       : "情绪紧绷或拿不定主意？先做 19 秒呼吸稳态"}
                   </span>
                   <button
@@ -1636,6 +1645,12 @@ export function AgentConversation(props: InspectorPanelProps) {
                     onClick={() => {
                       runtime.thread.composer.setText(q);
                       setComposerDraft(q);
+                      const canInstantFollowUp =
+                        Boolean(props.structuredText) &&
+                        (Boolean(props.agentStreamConfig) || canUseGuestCbtTrial);
+                      if (canInstantFollowUp) {
+                        runtime.thread.composer.send();
+                      }
                     }}
                   >
                     <span>{q}</span>

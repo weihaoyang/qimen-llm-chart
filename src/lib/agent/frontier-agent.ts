@@ -91,6 +91,7 @@ export type FrontierAgentStreamOptions = {
   fetchImpl?: typeof fetch;
   abortSignal?: AbortSignal;
   maxSteps?: number;
+  maxTokens?: number;
   stepTimeoutMs?: number;
   onChunk?: () => void;
   onResetDelivery?: () => void;
@@ -1659,7 +1660,10 @@ export const runFrontierAgentStream = (
       const baseUrl = config.baseUrl.endsWith("/") ? config.baseUrl : `${config.baseUrl}/`;
       const endpoint = new URL("chat/completions", baseUrl);
 
-      const maxTokens = isChoiceContract ? 900 : payload.analysisProduct === "kline" ? 3_800 : 2_600;
+      const defaultMaxTokens = isChoiceContract ? 900 : payload.analysisProduct === "kline" ? 3_800 : 2_600;
+      const maxTokens = options?.maxTokens !== undefined
+        ? Math.max(256, Math.min(defaultMaxTokens, Math.floor(options.maxTokens)))
+        : defaultMaxTokens;
       const selectedTools = selectFrontierTools(payload);
       const conversationMessages: OpenAIMessage[] = buildAgentMessages(payload).map((msg) => ({
         role: msg.role,
