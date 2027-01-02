@@ -8782,3 +8782,99 @@ html body .product-chart[data-mode="qimen"] .qimen-pattern-chip.is-bad:hover {
 
 
 
+
+
+/* V14 PM Upgrade: Zero-Latency Plain-Language Palace Digest (宜 / 慎) */
+html body .product-chart[data-mode="qimen"] .summary-focus__line {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 6px !important;
+  flex-wrap: wrap !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-focus__tone {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 1px 6px !important;
+  border-radius: 999px !important;
+  font-size: 9.5px !important;
+  font-weight: 700 !important;
+  white-space: nowrap !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-focus__tone.is-favorable {
+  background: #e6f3ef !important;
+  color: #14534d !important;
+  border: 1px solid rgba(20, 83, 77, 0.25) !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-focus__tone.is-balanced {
+  background: #f5efe1 !important;
+  color: #6b4d1b !important;
+  border: 1px solid rgba(180, 128, 34, 0.28) !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-focus__tone.is-caution {
+  background: #fbece8 !important;
+  color: #9a2f20 !important;
+  border: 1px solid rgba(180, 59, 43, 0.28) !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-focus__plain {
+  margin-top: 5px !important;
+  padding-top: 5px !important;
+  border-top: 1px dashed rgba(24, 33, 47, 0.12) !important;
+  display: grid !important;
+  gap: 4px !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-focus__plain-summary {
+  margin: 0 !important;
+  font-size: 10.5px !important;
+  line-height: 1.42 !important;
+  color: #3f3a32 !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-focus__plain-actions {
+  display: grid !important;
+  gap: 3px !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-focus__plain-actions > span {
+  display: flex !important;
+  align-items: baseline !important;
+  gap: 5px !important;
+  font-size: 10px !important;
+  line-height: 1.35 !important;
+  color: #2b2722 !important;
+  min-width: 0 !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-focus__plain-actions b {
+  display: inline-grid !important;
+  place-items: center !important;
+  width: 15px !important;
+  height: 15px !important;
+  border-radius: 3px !important;
+  font-size: 9px !important;
+  font-weight: 700 !important;
+  flex-shrink: 0 !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-focus__plain-actions .is-do b {
+  background: #e3f2ee !important;
+  color: #14534d !important;
+}
+
+html body .product-chart[data-mode="qimen"] .summary-focus__plain-actions .is-avoid b {
+  background: #fbeae7 !important;
+  color: #9e2d20 !important;
+}

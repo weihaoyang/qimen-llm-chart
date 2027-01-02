@@ -689,6 +689,47 @@ describe("POST /api/agent (streaming settle)", () => {
     expect(commitPlatformUsageMock).not.toHaveBeenCalled();
   });
 
+  it("allows 1 free guest chart reading turn in free mode and blocks a second turn via HttpOnly cookie", async () => {
+    readBearerTokenMock.mockReturnValue(null);
+    streamAgentAnalysisMock.mockReturnValue({ fullStream: (async function* () {})() });
+
+    const first = await POST(
+      new Request("https://qmdj.singseq.com/api/agent", {
+        method: "POST",
+        headers: { "x-agent-stream": "1", "x-real-ip": "198.51.100.88" },
+        body: JSON.stringify({
+          mode: "qimen",
+          conversationMode: "free",
+          question: "请做当前奇门盘总览",
+          structuredText: "structured",
+          jsonPayload: "{}",
+        }),
+      }),
+    );
+    expect(first.status).toBe(200);
+    expect(first.headers.get("set-cookie")).toContain("qmdj_cbt_guest_used=1");
+    expect(reservePlatformUsageMock).not.toHaveBeenCalled();
+
+    readCookieValueMock.mockImplementation((_header: string | null, name: string) =>
+      name === "qmdj_cbt_guest_used" ? "1" : "",
+    );
+    const second = await POST(
+      new Request("https://qmdj.singseq.com/api/agent", {
+        method: "POST",
+        headers: { "x-agent-stream": "1", Cookie: "qmdj_cbt_guest_used=1", "x-real-ip": "198.51.100.88" },
+        body: JSON.stringify({
+          mode: "qimen",
+          conversationMode: "free",
+          question: "再看第二轮",
+          structuredText: "structured",
+          jsonPayload: "{}",
+        }),
+      }),
+    );
+    expect(second.status).toBe(401);
+    await expect(second.json()).resolves.toMatchObject({ reasonCode: "guest_cbt_trial_exhausted" });
+  });
+
   it("bypasses guest CBT 401 gate for acute crisis messages and delivers 24h hotlines without consuming quota", async () => {
     readBearerTokenMock.mockReturnValue(null);
     readCookieValueMock.mockImplementation((_header: string | null, name: string) =>

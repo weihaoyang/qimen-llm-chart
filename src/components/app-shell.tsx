@@ -2229,10 +2229,10 @@ export function AppShell({ platformConfig, initialNowIso }: AppShellProps) {
   } : undefined;
 
   const guestCbtStreamConfig = !agentStreamConfig ? {
-    chatId: `qmdj-cbt-guest-${mode}`,
+    chatId: `qmdj-guest-${mode}-${conversationModes[mode]}`,
     requestBody: {
       mode,
-      focus: "心理倾诉",
+      focus: conversationModes[mode] === "counseling" ? "心理倾诉" : agentState[mode].focus,
       structuredText: agentState[mode].sessionStructuredText || structuredText,
       jsonPayload: agentState[mode].sessionJsonPayload || jsonPayload,
       ...(trinityContext ? { trinityContext } : {}),

@@ -664,12 +664,12 @@ export function AgentConversation(props: InspectorPanelProps) {
   const [adapter] = useState<ChatModelAdapter>(() => ({
     async *run({ messages, abortSignal }) {
       const current = latest.current;
-      const isGuestCbtEligible =
+      const isGuestTrialEligible =
         !current.agentStreamConfig &&
-        conversationModeRef.current === "counseling" &&
+        (conversationModeRef.current === "counseling" || conversationModeRef.current === "free") &&
         !getGuestCbtTrialUsedSnapshot() &&
         Boolean(current.guestCbtStreamConfig);
-      const config = current.agentStreamConfig ?? (isGuestCbtEligible ? current.guestCbtStreamConfig : undefined);
+      const config = current.agentStreamConfig ?? (isGuestTrialEligible ? current.guestCbtStreamConfig : undefined);
       const history = messages.filter(m => m.role === "user" || m.role === "assistant").map(m => ({ role: m.role as "user" | "assistant", content: m.content.filter(p => p.type === "text").map(p => p.text).join("") })).filter(m => m.content);
       const question = history.at(-1)?.content ?? "";
       setComposerDraftState({ mode: current.mode, text: "" });
@@ -680,7 +680,7 @@ export function AgentConversation(props: InspectorPanelProps) {
       let text = "";
       let turnHasChartUpdate = false;
       try {
-        const requestHistory = isGuestCbtEligible
+        const requestHistory = isGuestTrialEligible
           ? []
           : history.slice(0, -1).slice(-16).map(m => ({ ...m, content: m.content.slice(-4000) }));
         const outboundTrinityContext = current.trinityContext
@@ -784,7 +784,7 @@ export function AgentConversation(props: InspectorPanelProps) {
         }
         if (abortSignal.aborted) return;
         if (!text.trim()) throw new Error("未收到有效回答，请重试。");
-        if (isGuestCbtEligible) {
+        if (isGuestTrialEligible) {
           markGuestCbtTrialUsed();
         }
         yield { content: [{ type: "text", text }] };
@@ -889,7 +889,7 @@ export function AgentConversation(props: InspectorPanelProps) {
     props.platformStatus === "unauthenticated" || props.platformStatus === "error";
   const canUseGuestCbtTrial =
     isUnauthenticated &&
-    conversationMode === "counseling" &&
+    (conversationMode === "counseling" || conversationMode === "free") &&
     !guestCbtTrialUsed &&
     Boolean(props.guestCbtStreamConfig);
   const liveTopic =
@@ -1534,7 +1534,22 @@ export function AgentConversation(props: InspectorPanelProps) {
             <p className={styles.welcomeSubtitle}>{modeDisplay.subtitle}</p>
             <div>
               {modeDisplay.prompts.map((prompt) => (
-                <button type="button" key={prompt.label} onClick={() => runtime.thread.composer.setText(prompt.question)}>
+                <button
+                  type="button"
+                  key={prompt.label}
+                  onClick={() => {
+                    const hasBlankTemplate = prompt.question.includes("____");
+                    const canInstantSend =
+                      !hasBlankTemplate &&
+                      Boolean(props.structuredText) &&
+                      (Boolean(props.agentStreamConfig) || canUseGuestCbtTrial);
+                    runtime.thread.composer.setText(prompt.question);
+                    setComposerDraft(prompt.question);
+                    if (canInstantSend) {
+                      runtime.thread.composer.send();
+                    }
+                  }}
+                >
                   <span className={styles.promptTop}>
                     <span className={styles.promptTitle}>{prompt.label}</span>
                     <b aria-hidden="true">↗</b>
@@ -1653,9 +1668,13 @@ export function AgentConversation(props: InspectorPanelProps) {
       >
         <span>
           {canUseGuestCbtTrial
-            ? "免登录可免费体验 1 轮 CBT 情绪降噪引导"
-            : conversationMode === "counseling" && guestCbtTrialUsed
-              ? "免费 1 轮 CBT 引导已体验 · 登录后继续深度对话"
+            ? conversationMode === "counseling"
+              ? "免登录可免费体验 1 轮 CBT 情绪降噪引导"
+              : "免登录可免费体验 1 轮 AI 深度解盘"
+            : guestCbtTrialUsed && (conversationMode === "counseling" || conversationMode === "free")
+              ? conversationMode === "counseling"
+                ? "免费 1 轮 CBT 引导已体验 · 登录后继续深度对话"
+                : "免费 1 轮 AI 解盘已体验 · 登录后继续多轮推演"
               : "登录后开启 AI 解读"}
         </span>
         {props.onLogin ? (
@@ -1683,7 +1702,7 @@ export function AgentConversation(props: InspectorPanelProps) {
         maxLength={2000}
         onChange={(event) => setComposerDraft(event.currentTarget.value)}
       />
-      <div className={styles.composerFoot}><small title="Shift + Enter 换行">Enter 发送</small><ThreadPrimitive.If running={false}><ComposerPrimitive.Send disabled={!props.structuredText} className={styles.send}>{canUseGuestCbtTrial ? "免费体验 CBT ↑" : "提交分析 ↑"}</ComposerPrimitive.Send></ThreadPrimitive.If><ThreadPrimitive.If running><ComposerPrimitive.Cancel className={styles.send}>停止 ■</ComposerPrimitive.Cancel></ThreadPrimitive.If></div>
+      <div className={styles.composerFoot}><small title="Shift + Enter 换行">Enter 发送</small><ThreadPrimitive.If running={false}><ComposerPrimitive.Send disabled={!props.structuredText} className={styles.send}>{canUseGuestCbtTrial ? (conversationMode === "counseling" ? "免费体验 CBT ↑" : "免费体验 AI 解盘 ↑") : "提交分析 ↑"}</ComposerPrimitive.Send></ThreadPrimitive.If><ThreadPrimitive.If running><ComposerPrimitive.Cancel className={styles.send}>停止 ■</ComposerPrimitive.Cancel></ThreadPrimitive.If></div>
     </ComposerPrimitive.Root>
     {showHandoffBar ? (
       <div className={styles.handoffBar} aria-label="奇点序列三位一体联动">

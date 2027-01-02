@@ -1,5 +1,6 @@
 import type { Position } from "3meta";
 import type { NormalizedQimenChart } from "@/lib/qimen/types";
+import { buildQimenPalacePlainDigest } from "@/lib/qimen/plain-reader";
 
 type SummaryStripProps = {
   chart: NormalizedQimenChart;
@@ -127,7 +128,10 @@ export function SummaryStrip({ chart, selectedPalace, onSelectPalace, onAskPalac
         ))}
       </div>
 
-      {focusedPalace ? (
+      {focusedPalace ? (() => {
+        const plain = buildQimenPalacePlainDigest(chart, focusedPalace.position);
+        const toneText = plain.tone === "favorable" ? "顺势可推" : plain.tone === "caution" ? "谨慎控险" : "稳中观察";
+        return (
         <section className="summary-focus" aria-label="当前选中宫位速览">
           <div className="summary-focus__head">
             <div className="summary-focus__title">
@@ -144,11 +148,19 @@ export function SummaryStrip({ chart, selectedPalace, onSelectPalace, onAskPalac
             {focusedPalace.position === 5
               ? `${focusedPalace.star} · 中宫寄坤二`
               : `${focusedPalace.star} · ${focusedPalace.gate} · ${focusedPalace.deity}`}
+            <span className={`summary-focus__tone is-${plain.tone}`}>{toneText}</span>
           </p>
           <p className="summary-focus__stems">
             天{formatStem(focusedPalace.heavenlyStem)} / 地{formatStem(focusedPalace.earthlyStem)} / 暗{focusedHidden}
             {focusedPalace.position !== 5 && focusedPalace.status ? ` · 势 ${focusedPalace.status.star}/${focusedPalace.status.gate}` : ""}
           </p>
+          <div className="summary-focus__plain" aria-label="白话局势速读">
+            <p className="summary-focus__plain-summary">{plain.summary}</p>
+            <div className="summary-focus__plain-actions">
+              <span className="is-do"><b>宜</b>{plain.doAction}</span>
+              <span className="is-avoid"><b>慎</b>{plain.avoidAction}</span>
+            </div>
+          </div>
           {focusedFlags.length > 0 ? (
             <div className="summary-focus__flags">
               {focusedFlags.map((flag) => (
@@ -157,7 +169,8 @@ export function SummaryStrip({ chart, selectedPalace, onSelectPalace, onAskPalac
             </div>
           ) : null}
         </section>
-      ) : null}
+        );
+      })() : null}
     </div>
   );
 }

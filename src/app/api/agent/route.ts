@@ -158,13 +158,13 @@ export async function POST(request: Request) {
     }
 
     if (!accessToken) {
-      const isCounselingAgent =
-        body.conversationMode === "counseling" &&
+      const isGuestTrialEligibleMode =
+        (body.conversationMode === "counseling" || body.conversationMode === "free") &&
         (body.analysisProduct === undefined || body.analysisProduct === "agent");
       const hasPriorHistory =
         (Array.isArray(body.history) && body.history.length > 0) ||
         (Array.isArray(body.messages) && body.messages.length > 1);
-      if (!isCounselingAgent || hasPriorHistory) {
+      if (!isGuestTrialEligibleMode || hasPriorHistory) {
         return noStore(
           { error: "请先登录平台账户并开通 AI 分析。", reasonCode: "analysis_access_required" },
           { status: 401 },
@@ -175,7 +175,10 @@ export async function POST(request: Request) {
       if (guestCookieUsed || !allowGuestCbtByIp(request)) {
         return noStore(
           {
-            error: "免费 1 轮 CBT 情绪引导已体验，登录后可继续深度对话并保存记录。",
+            error:
+              body.conversationMode === "counseling"
+                ? "免费 1 轮 CBT 情绪引导已体验，登录后可继续深度对话并保存记录。"
+                : "免费 1 轮 AI 深度解盘已体验，登录奇点序列账户即可继续多轮推演并云端存档。",
             reasonCode: "guest_cbt_trial_exhausted",
           },
           { status: 401 },
